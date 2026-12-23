@@ -19,6 +19,7 @@ import (
 	"github.com/adegoodyer/lookout/internal/config"
 	"github.com/adegoodyer/lookout/internal/http"
 	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/lookout/internal/selfcheck"
 	"github.com/adegoodyer/lookout/internal/version"
 )
 
@@ -48,12 +49,20 @@ func versionCmd(v version.Info) *cobra.Command {
 	}
 }
 
-// checkCmd validates the settings and lookout.yaml - the one named, or LOOKOUT_CONFIG.
+// checkCmd validates the settings and lookout.yaml - the one named, or LOOKOUT_CONFIG - then the setup it describes.
 func checkCmd(getenv func(string) string) *cobra.Command {
-	return &cobra.Command{
+	var events bool
+	var wait time.Duration
+	cmd := &cobra.Command{
 		Use:   "check [lookout.yaml]",
-		Short: "Check lookout's settings and its config file - every problem, with its line",
-		Args:  cobra.MaximumNArgs(1),
+		Short: "Check lookout's settings, its config file and the setup: repos, mounts, file events, sync targets",
+		Long: `Check lookout's settings and its config file - every problem, with its line - then what the config
+describes: each repo it can read and why not, whether repos are mounted at the same path as on your machine,
+whether file events can arrive and whether the sync targets answer. It changes nothing. With --events it waits
+for a file event while you save a doc. The exit code is 1 when anything is a problem; warnings leave it 0.`,
+		Args:          cobra.MaximumNArgs(1),
+		SilenceUsage:  true,
+		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := config.Load(getenv)
 			if err != nil {
@@ -81,9 +90,25 @@ func checkCmd(getenv func(string) string) *cobra.Command {
 				return err
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "ok: %s - %d repo(s): %s; %d sync target(s)\n", file, len(rc.Repos), strings.Join(repoNames(rc), ", "), len(rc.Targets))
+			o := selfcheck.Options{}
+			if events {
+				o.Events = wait
+			}
+			report := selfcheck.Run(cmd.Context(), rc, o)
+			for _, l := range report.Lines {
+				fmt.Fprintf(cmd.OutOrStdout(), "%s: %s\n", l.Level, l.Text)
+			}
+			if report.Failed() {
+				err := errors.New("the setup has problems")
+				fmt.Fprintln(cmd.ErrOrStderr(), "lookout:", err)
+				return err
+			}
 			return nil
 		},
 	}
+	cmd.Flags().BoolVar(&events, "events", false, "wait for a file event while you save a doc")
+	cmd.Flags().DurationVar(&wait, "wait", 30*time.Second, "how long --events waits")
+	return cmd
 }
 
 // loadRepos reads lookout.yaml, returning every problem as one error, a line each.

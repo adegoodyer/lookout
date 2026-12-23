@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	git "github.com/go-git/go-git/v5"
+
 	"github.com/adegoodyer/lookout/internal/config"
 	"github.com/adegoodyer/lookout/internal/version"
 )
@@ -94,11 +96,20 @@ func TestCheckAndVersion(t *testing.T) {
 
 // UAT 1.1: check names the file, line and field of every problem, and exits non-zero.
 func TestCheckConfig(t *testing.T) {
+	// a real, empty repo made by go-git, and no sync targets - the check reaches nothing outside the test
+	repoDir := t.TempDir()
+	if _, err := git.PlainInit(repoDir, false); err != nil {
+		t.Fatal(err)
+	}
+	good := filepath.Join(t.TempDir(), "lookout.yaml")
+	if err := os.WriteFile(good, []byte("repos:\n  - name: example\n    path: "+repoDir+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	var out bytes.Buffer
 	c := checkCmd(func(string) string { return "" })
-	c.SetArgs([]string{"../repoconfig/testdata/good.yaml"})
+	c.SetArgs([]string{good})
 	c.SetOut(&out)
-	if err := c.Execute(); err != nil || !strings.Contains(out.String(), "2 repo(s): example, ledger; 2 sync target(s)") {
+	if err := c.Execute(); err != nil || !strings.Contains(out.String(), "1 repo(s): example; 0 sync target(s)") || !strings.Contains(out.String(), "ok: example: 1 checkout(s)") {
 		t.Errorf("good: %v %q", err, out.String())
 	}
 

@@ -15,6 +15,7 @@ internal/
   hosts/             the Host allow-list that stops DNS rebinding
   repoconfig/        lookout.yaml: checked against the schema, then the rules a schema can't express
   repos/             finding checkouts, worktrees, projects and docs; the reader that never leaves a checkout
+  selfcheck/         lookout check's view of the setup: repos, mounts, file events, sync targets
   http/              the server: routes, the Host guard, the security headers and CSP, the image route, metrics, logging
   render/            a doc to safe HTML: goldmark, links and pictures rewritten, then bluemonday's allow-list
   version/           the release and commit stamped in at build time

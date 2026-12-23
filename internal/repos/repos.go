@@ -134,6 +134,12 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 			}
 			wt, wgr, closeWT, err := open(r.Name, Worktree, filepath.Base(d), d)
 			if err != nil {
+				if mountedElsewhere(r.Path, d) {
+					// the repo has this worktree's git data, but the path its .git file names isn't here: the repo is
+					// mounted at a different path than on the machine that made the worktree (ADR 0005)
+					s.warn("%s: worktree %s can't be read - the repo is mounted at a different path here than on your machine; mount it at the same path (%s)", r.Name, filepath.Base(d), r.Path)
+					continue
+				}
 				s.warn("%s: worktree %s can't be read: %v", r.Name, filepath.Base(d), err)
 				continue
 			}
@@ -167,6 +173,24 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 	for _, n := range order {
 		s.Projects = append(s.Projects, byName[n])
 	}
+}
+
+// mountedElsewhere reports whether a worktree's .git file names a git directory that isn't here while the repo holds
+// that worktree's data under .git/worktrees - the sign of a repo mounted at a different path.
+func mountedElsewhere(repo, worktree string) bool {
+	if _, _, err := gitDirs(worktree); err == nil {
+		return false
+	}
+	b, err := os.ReadFile(filepath.Join(worktree, ".git"))
+	if err != nil {
+		return false
+	}
+	named := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(string(b)), "gitdir:"))
+	if _, err := os.Stat(named); err == nil {
+		return false
+	}
+	_, err = os.Stat(filepath.Join(repo, ".git", "worktrees", filepath.Base(named)))
+	return err == nil
 }
 
 type projectDir struct {
