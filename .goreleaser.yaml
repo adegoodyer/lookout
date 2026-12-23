@@ -1,0 +1,37 @@
+version: 2
+
+project_name: lookout
+
+builds:
+  - main: ./cmd/lookout
+    binary: lookout
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      # a release reports its tag (v0.1.0), a snapshot its own version
+      - -s -w -X main.release={{ if .IsSnapshot }}{{ .Version }}{{ else }}{{ .Tag }}{{ end }} -X main.commit={{ .ShortCommit }}
+
+archives:
+  - formats: [tar.gz]
+    name_template: "lookout_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+
+nfpms:
+  - package_name: lookout
+    file_name_template: "lookout_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    maintainer: Adrian Goodyer <7689250+adegoodyer@users.noreply.github.com>
+    homepage: https://github.com/adegoodyer/lookout
+    description: A live, read-only board over the planning docs in your git repos and their worktrees
+    license: MIT
+    formats: [deb, rpm, apk]
+    bindir: /usr/bin
+
+checksum:
+  name_template: checksums.txt
