@@ -11,6 +11,7 @@ cmd/lookout/         the entry point: wiring only -> internal/cli
 internal/
   cli/               the commands: serve, check, healthcheck, version
   config/            settings from environment variables, checked at start-up
+  docs/              the parsers: README, specification, acceptance tests, roadmap and decision records
   hosts/             the Host allow-list that stops DNS rebinding
   repoconfig/        lookout.yaml: checked against the schema, then the rules a schema can't express
   repos/             finding checkouts, worktrees, projects and docs; the reader that never leaves a checkout
@@ -44,6 +45,7 @@ task run       # serve this checkout on http://127.0.0.1:8080
 
 ## Rules
 - write the test first and name the acceptance criterion it covers where there is one (`// UAT 1.4`)
+- the parsers' tests use made-up docs in `internal/docs/testdata`. To check them against a real repo's docs, run `LOOKOUT_FIXTURES=/path/to/repo go test -run TestFixtures -v ./internal/docs` - every row with a tick mark must be parsed or reported and problems in the docs themselves are logged
 - every inline script in a template is allowed by its hash, which the server works out at start-up; an inline script must be static text, so pass values through `data-` attributes
 - nothing personal in logs: the route, the method and the status, never a query string, a doc's contents, a path from your repos or a client's address
 - settings are environment variables, checked at start-up; a bad one stops the start and names the variable

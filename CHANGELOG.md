@@ -8,6 +8,7 @@
 - `LOOKOUT_TOKEN_FILE`: a host beyond this machine now asks for it by name
 - finding what to read: each repo's main checkout and its worktrees (through go-git, with no git binary), the projects in each, drafts that exist only in a worktree and for each worktree the docs it changed since its branch left the default branch
 - reading git maintenance's `loose-*.pack` files, which go-git doesn't look for: without them, recent commits in a repo where `git maintenance` runs can't be found
+- reading the docs: a README's title, facts and status; a specification's decisions (with the decision records each links to) and open questions, closed when struck through or answered "closed"; acceptance criteria per phase with their ticks, dates and `[A]`; roadmap steps per phase with their criteria (ranges expanded) and an optional `Needs` column; decision records' number, title, status and what they supersede. N/A, ➖, dropped and superseded rows count as set aside, not open; anything that can't be read - a row cut off from its table by a blank line, a status the vocabulary doesn't know - is reported with its line
 - the never-read rules: lookout opens only a project's configured docs, never a path that leaves the checkout, a link that points outside it, anything in `.git` or a file that holds secrets (`.env`, keys, token files, Terraform state), whatever the config says
 
 ## [0.0.1] - 2026-12-23
