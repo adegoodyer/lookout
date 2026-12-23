@@ -72,6 +72,12 @@ func TestRepos(t *testing.T) {
 	r := Run(context.Background(), cfg(repo("example", root), repo("missing", filepath.Join(root, "nope"))), Options{})
 	line(t, r, OK, "example: 2 checkout(s) (1 worktree(s)), 1 project(s)")
 	line(t, r, Fail, "missing: can't be read")
+	empty := filepath.Join(root, "apps/empty-submodule")
+	if err := os.MkdirAll(empty, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	sub := Run(context.Background(), cfg(repo("sub", empty)), Options{})
+	line(t, sub, Fail, "sub: "+empty+" is an empty folder - a submodule that was never filled in?")
 	line(t, r, Warn, "missing: can't read the repo at its path")
 	line(t, r, OK, "file events: watching")
 	if !r.Failed() {

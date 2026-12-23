@@ -79,6 +79,11 @@ func Run(ctx context.Context, cfg *repoconfig.Config, o Options) Report {
 	for _, repo := range cfg.Repos {
 		cs := byRepo[repo.Name]
 		if len(cs) == 0 {
+			if entries, err := os.ReadDir(repo.Path); err == nil && len(entries) == 0 {
+				// an empty folder where a repo should be is usually a submodule nobody filled in
+				r.add(Fail, "%s: %s is an empty folder - a submodule that was never filled in? git submodule update --init in the repo that holds it", repo.Name, repo.Path)
+				continue
+			}
 			r.add(Fail, "%s: can't be read - see the warnings below; is %s mounted into the container?", repo.Name, repo.Path)
 			continue
 		}
