@@ -169,3 +169,15 @@ func TestStatusInAListAndSkipped(t *testing.T) {
 		t.Errorf("progress %d / %d", done, total)
 	}
 }
+
+// The first mark in a tick cell decides, so a half-done row is still to do.
+func TestHalfDoneIsToDo(t *testing.T) {
+	r := ParseRoadmap([]byte("# R\n\n## Phase 1 - A\n| ✓ | # | Step |\n| - | - | ---- |\n| ⬜ in git ✅ 2026-12-01 - you: the rest | 1.1 | a |\n| ✅ 2026-12-02 - the ⬜ part moved to 1.3 | 1.2 | b |\n"), vocab)
+	if s := r.Phases[0].Steps; s[0].Done || s[0].Skipped || s[0].Date != "" || !s[1].Done || s[1].Date != "2026-12-02" {
+		t.Errorf("steps: %+v", s)
+	}
+	u := ParseUAT([]byte("# U\n\n## 1 - A\n| ✓ | # | Criterion |\n| - | - | --------- |\n| ⬜ N/A on dev, ✅ on prod | 1.1 | a |\n"), vocab)
+	if c := u.Phases[0].Criteria[0]; c.Ticked || c.NA {
+		t.Errorf("criterion: %+v", c)
+	}
+}

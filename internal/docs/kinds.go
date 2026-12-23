@@ -214,8 +214,8 @@ func ParseUAT(src []byte, v repoconfig.Vocabulary) UAT {
 		for _, row := range t.Rows {
 			tc, txt := row.cell(tick), row.cell(text)
 			c := Criterion{Line: row.Line, ID: plain(row.cell(num)), Phase: id, Text: plain(txt),
-				Ticked: has(tc, v.Done), Date: isoDate.FindString(tc), Automated: has(txt, v.Automated),
-				NA: notApplicable(tc) || strings.HasPrefix(strings.ToUpper(plain(txt)), "N/A")}
+				Ticked: ticked(tc, v), Date: tickDate(tc, v), Automated: has(txt, v.Automated),
+				NA: (notApplicable(tc) && !unticked(tc, v)) || strings.HasPrefix(strings.ToUpper(plain(txt)), "N/A")}
 			if c.ID == "" {
 				u.Unreadable = append(u.Unreadable, Unreadable{Line: row.Line, Why: "a criterion with no number"})
 				continue
@@ -236,6 +236,25 @@ func strayRows(p *parsed, v repoconfig.Vocabulary) []Unreadable {
 		}
 	}
 	return out
+}
+
+// unticked is a tick cell that starts with the to-do mark. The first mark decides: "⬜ in git ✅ 2026-10-21 - you: the
+// rest" is half done, so it is still to do.
+func unticked(cell string, v repoconfig.Vocabulary) bool {
+	todo, done := strings.Index(cell, v.Todo), strings.Index(cell, v.Done)
+	return todo >= 0 && (done < 0 || todo < done)
+}
+
+func ticked(cell string, v repoconfig.Vocabulary) bool {
+	return has(cell, v.Done) && !unticked(cell, v)
+}
+
+// tickDate is when a row was ticked or set aside - none for one still to do, whose date is about a part of it.
+func tickDate(cell string, v repoconfig.Vocabulary) string {
+	if unticked(cell, v) {
+		return ""
+	}
+	return isoDate.FindString(cell)
 }
 
 var skipWords = regexp.MustCompile(`(?i)^\W*(n/a|dropped|skipped|superseded|withdrawn)\b`)
@@ -323,8 +342,8 @@ func ParseRoadmap(src []byte, v repoconfig.Vocabulary) Roadmap {
 			tick = 0
 		}
 		for _, row := range t.Rows {
-			s := Step{Line: row.Line, Phase: id, Text: plain(row.cell(text)), Done: has(row.cell(tick), v.Done),
-				Skipped: notApplicable(row.cell(tick)), Date: isoDate.FindString(row.cell(tick))}
+			s := Step{Line: row.Line, Phase: id, Text: plain(row.cell(text)), Done: ticked(row.cell(tick), v),
+				Skipped: notApplicable(row.cell(tick)) && !unticked(row.cell(tick), v), Date: tickDate(row.cell(tick), v)}
 			s.ID = plain(row.cell(num))
 			if num < 0 || s.ID == "" {
 				s.ID = id + "." + strconv.Itoa(len(r.Phases[i].Steps)+1)
