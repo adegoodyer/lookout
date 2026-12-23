@@ -24,9 +24,9 @@ type Hunk struct {
 // around is how many unchanged lines a hunk shows on each side.
 const around = 2
 
-// mostWords is the longest run compared word by word. A longer one is a rewrite, where matching up stray words is slow
+// mostText is the longest run, in bytes, compared word by word. A longer one is a rewrite, where matching up stray words is slow
 // and says nothing.
-const mostWords = 8000
+const mostText = 48 << 10
 
 // padding is what lining up a table changes: runs of spaces, and the dashes under its headings. Rewriting one row of a
 // table moves the padding of every other, which isn't a change worth showing.
@@ -98,12 +98,12 @@ func grow(s []span, n span) []span {
 }
 
 func (h *Hunk) words(from, to string) {
-	a, b := word.FindAllString(from, -1), word.FindAllString(to, -1)
-	if max(len(a), len(b)) > mostWords {
+	if max(len(from), len(to)) > mostText {
 		h.add("del", from)
 		h.add("ins", to)
 		return
 	}
+	a, b := word.FindAllString(from, -1), word.FindAllString(to, -1)
 	same := func(s string) string {
 		if s == "\n" {
 			return s
