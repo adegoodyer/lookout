@@ -58,7 +58,11 @@ func New(o Options) (*Server, error) {
 	if o.Web == nil {
 		o.Web = web.FS
 	}
-	pages, err := parsePages(o.Web)
+	a, err := loadAssets(o.Web)
+	if err != nil {
+		return nil, err
+	}
+	pages, err := parsePages(o.Web, template.FuncMap{"asset": a.path})
 	if err != nil {
 		return nil, err
 	}
@@ -76,6 +80,7 @@ func New(o Options) (*Server, error) {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.index)
+	mux.HandleFunc("GET /settings", s.settings)
 	mux.Handle("GET /static/", staticFiles(static))
 	mux.HandleFunc("GET /robots.txt", robots)
 	mux.HandleFunc("GET /img/{repo}/{checkout}/{path...}", s.image)
@@ -118,12 +123,18 @@ type page struct {
 	Repos   []string
 }
 
-func (s *Server) index(w http.ResponseWriter, _ *http.Request) {
-	s.render(w, "index", page{Title: "lookout", Footer: s.opts.Footer, Version: s.opts.Version, Repos: s.opts.Repos})
+func (s *Server) page(title string) page {
+	return page{Title: title, Footer: s.opts.Footer, Version: s.opts.Version, Repos: s.opts.Repos}
+}
+
+func (s *Server) index(w http.ResponseWriter, _ *http.Request) { s.render(w, "index", s.page("Board")) }
+
+func (s *Server) settings(w http.ResponseWriter, _ *http.Request) {
+	s.render(w, "settings", s.page("Settings"))
 }
 
 // parsePages parses each page template with the layout, as a set of its own - every page defines "content".
-func parsePages(fsys fs.FS) (map[string]*template.Template, error) {
+func parsePages(fsys fs.FS, funcs template.FuncMap) (map[string]*template.Template, error) {
 	files, err := fs.Glob(fsys, "templates/*.html")
 	if err != nil {
 		return nil, err
@@ -134,7 +145,7 @@ func parsePages(fsys fs.FS) (map[string]*template.Template, error) {
 		if name == "layout" {
 			continue
 		}
-		t, err := template.New(name).ParseFS(fsys, "templates/layout.html", f)
+		t, err := template.New(name).Funcs(funcs).ParseFS(fsys, "templates/layout.html", f)
 		if err != nil {
 			return nil, err
 		}
@@ -230,18 +241,6 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:")
 	}
 	_, _ = w.Write(b)
-}
-
-// staticFiles serves files, never a directory listing.
-func staticFiles(fsys fs.FS) http.Handler {
-	files := http.StripPrefix("/static/", http.FileServerFS(fsys))
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasSuffix(r.URL.Path, "/") {
-			http.NotFound(w, r)
-			return
-		}
-		files.ServeHTTP(w, r)
-	})
 }
 
 // guardHost refuses any request whose Host header isn't on the allow-list (DNS rebinding - see package hosts).

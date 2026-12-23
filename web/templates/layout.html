@@ -4,18 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>{{.Title}}</title>
-<script>(function(){try{var t=JSON.parse(localStorage.getItem("lookout.settings")||"{}").theme;if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
-<link rel="stylesheet" href="/static/app.css">
+<title>{{.Title}} - lookout</title>
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("lookout.settings")||"{}"),d=document.documentElement,m={theme:"data-theme",size:"data-text-size",font:"data-font"};for(var k in m)if(typeof s[k]==="string")d.setAttribute(m[k],s[k])}catch(e){}})();</script>
+<link rel="stylesheet" href="{{asset "app.css"}}">
+<script src="{{asset "app.js"}}" defer></script>
 </head>
 <body>
-<header><a class="brand" href="/">lookout</a></header>
-<main>
+<header class="sticky top-0 z-10 border-b border-line bg-surface">
+  <div class="mx-auto flex h-15 max-w-[1440px] items-center gap-3 px-4 sm:px-7">
+    <a class="brand flex items-center gap-2 font-ui text-[1.06rem] font-semibold tracking-tight text-hl no-underline" href="/">
+      <svg class="size-5 text-acc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/></svg>
+      lookout
+    </a>
+    <nav class="ml-auto flex items-center gap-1" aria-label="Page tools">
+      <button class="icon-btn" type="button" data-action="theme-toggle" aria-label="Switch between light and dark">
+        <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+      </button>
+      <a class="icon-btn" href="/settings" aria-label="Settings">
+        <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+      </a>
+    </nav>
+  </div>
+</header>
+<main class="mx-auto w-full max-w-[1440px] flex-1 px-4 py-7 sm:px-7">
 {{template "content" .}}
 </main>
-<footer>
-  <span>lookout · {{.Version.Release}} · build {{.Version.Commit}}</span>
-  {{if .Footer}}<span>{{.Footer}}</span>{{end}}
+<footer class="border-t border-line">
+  <div class="mx-auto flex max-w-[1440px] flex-col justify-between gap-1 px-4 py-3.5 font-mono text-[0.75rem] text-dim sm:flex-row sm:px-7">
+    <span>lookout · {{.Version.Release}} · build {{.Version.Commit}}</span>
+    {{if .Footer}}<span>{{.Footer}}</span>{{end}}
+  </div>
 </footer>
 </body>
 </html>

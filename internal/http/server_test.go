@@ -23,6 +23,9 @@ func newServer(t *testing.T, fsys fs.FS) (*Server, *bytes.Buffer) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if fsys == nil {
+		fsys = testWeb(t)
+	}
 	s, err := New(Options{Version: version.Info{Release: "v0.0.0-test", Commit: "1a2b3c4d"}, Log: slog.New(slog.NewJSONHandler(&logs, nil)), AllowedHosts: allowed, Web: fsys})
 	if err != nil {
 		t.Fatal(err)
@@ -49,7 +52,9 @@ func TestEndpoints(t *testing.T) {
 		{"/", "lookout · v0.0.0-test · build 1a2b3c4d", 200},
 		{"/healthz", "ok", 200},
 		{"/readyz", "ok", 200},
-		{"/static/app.css", "--bg", 200},
+		{"/settings", "Text size", 200},
+		{"/static/dist/app.test.css", "body{}", 200},
+		{"/static/dist/manifest.json", "", 404},
 		{"/static/", "", 404},
 		{"/robots.txt", "Disallow: /", 200},
 		{"/nope", "", 404},
@@ -102,7 +107,7 @@ func TestMetrics(t *testing.T) {
 // UAT X.2: the security headers are on every response, a 404 included.
 func TestSecurityHeaders(t *testing.T) {
 	s, _ := newServer(t, nil)
-	for _, path := range []string{"/", "/healthz", "/nope", "/static/app.css"} {
+	for _, path := range []string{"/", "/healthz", "/nope", "/static/dist/app.test.css"} {
 		h := get(t, s, "127.0.0.1:8686", path).Header()
 		for name, want := range map[string]string{
 			"X-Frame-Options":        "DENY",
@@ -162,12 +167,14 @@ func TestInlineScriptsHashed(t *testing.T) {
 
 func TestTemplateActionInScriptRefused(t *testing.T) {
 	fsys := fstest.MapFS{
-		"templates/layout.html": {Data: []byte(`{{define "layout"}}<script>var v = "{{.Title}}";</script>{{template "content" .}}{{end}}`)},
-		"templates/index.html":  {Data: []byte(`{{define "content"}}x{{end}}`)},
-		"static/app.css":        {Data: []byte(`body{}`)},
+		"templates/layout.html":     {Data: []byte(`{{define "layout"}}<script>var v = "{{.Title}}";</script>{{template "content" .}}{{end}}`)},
+		"templates/index.html":      {Data: []byte(`{{define "content"}}x{{end}}`)},
+		"static/dist/manifest.json": {Data: []byte(`{"app.css": "app.test.css", "app.js": "app.test.js"}`)},
+		"static/dist/app.test.css":  {Data: []byte(`body{}`)},
+		"static/dist/app.test.js":   {Data: []byte(`void 0`)},
 	}
 	allowed, _ := hosts.Parse(hosts.DefaultAllowed)
-	if _, err := New(Options{Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed, Web: fsys}); err == nil {
+	if _, err := New(Options{Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed, Web: fsys}); err == nil || !strings.Contains(err.Error(), "template action") {
 		t.Error("an inline script with a template action must stop the start")
 	}
 }
@@ -178,5 +185,56 @@ func TestLogsHoldNoQuery(t *testing.T) {
 	get(t, s, "localhost:8686", "/?q=secret-search-text")
 	if strings.Contains(logs.String(), "secret-search-text") {
 		t.Error("the query reached the log")
+	}
+}
+
+// testWeb is web.FS with a stand-in build, so the tests need neither cmd/build nor its Tailwind download
+func testWeb(t *testing.T) fs.FS {
+	t.Helper()
+	m := fstest.MapFS{}
+	err := fs.WalkDir(web.FS, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || strings.HasPrefix(p, "static/dist/") {
+			return err
+		}
+		b, err := fs.ReadFile(web.FS, p)
+		m[p] = &fstest.MapFile{Data: b}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m["static/dist/manifest.json"] = &fstest.MapFile{Data: []byte(`{"app.css": "app.test.css", "app.js": "app.test.js"}`)}
+	m["static/dist/app.test.css"] = &fstest.MapFile{Data: []byte("body{}")}
+	m["static/dist/app.test.js"] = &fstest.MapFile{Data: []byte("void 0")}
+	return m
+}
+
+// a build without its manifest fails at start, saying how to fix it - never a page with broken styles
+func TestMissingBuild(t *testing.T) {
+	allowed, _ := hosts.Parse(hosts.DefaultAllowed)
+	fsys := fstest.MapFS{
+		"templates/layout.html": {Data: []byte(`{{define "layout"}}{{template "content" .}}{{end}}`)},
+		"templates/index.html":  {Data: []byte(`{{define "content"}}x{{end}}`)},
+	}
+	if _, err := New(Options{Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed, Web: fsys}); err == nil || !strings.Contains(err.Error(), "task assets") {
+		t.Errorf("want a missing-build error naming task assets: %v", err)
+	}
+}
+
+// UAT 1.14 (the server's half): Settings offers theme, text size and font, and the layout applies the stored choice
+// before first paint with a script the CSP allows by its hash
+func TestSettingsAndNoFlash(t *testing.T) {
+	s, _ := newServer(t, nil)
+	w := get(t, s, "localhost:8686", "/settings")
+	body := w.Body.String()
+	for _, want := range []string{`data-setting="theme"`, `data-setting="size"`, `data-setting="font"`, `data-action="reset"`, `localStorage.getItem("lookout.settings")`, `/static/dist/app.test.css`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("settings lacks %s", want)
+		}
+	}
+	for _, sc := range inlineScripts(body) {
+		if !strings.Contains(w.Header().Get("Content-Security-Policy"), cspHash(sc)) {
+			t.Error("the theme script isn't allowed by the CSP")
+		}
 	}
 }

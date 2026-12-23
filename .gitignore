@@ -7,3 +7,6 @@
 .idea/
 .vscode/
 /.task/
+/.bin/
+web/static/dist/*
+!web/static/dist/.gitkeep

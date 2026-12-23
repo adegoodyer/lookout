@@ -50,7 +50,7 @@ func imageServer(t *testing.T) (*Server, string) {
 	}
 	allowed, _ := hosts.Parse(hosts.DefaultAllowed)
 	imgs := images{root: root, allowed: map[string]bool{"docs/a.png": true, "docs/arch.svg": true, "docs/link.png": true, "docs/notes.md": true, "../outside.png": true}}
-	s, err := New(Options{Version: version.Info{Release: "test", Commit: "test"}, Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed, Images: imgs})
+	s, err := New(Options{Version: version.Info{Release: "test", Commit: "test"}, Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed, Images: imgs, Web: testWeb(t)})
 	if err != nil {
 		t.Fatal(err)
 	}

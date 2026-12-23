@@ -1,4 +1,4 @@
-# lookout - one Go binary with its templates and static files embedded. Nothing environment-specific is baked in:
+# lookout - one Go binary with its templates, CSS, JavaScript and fonts embedded. Nothing environment-specific is baked in:
 # settings come from the environment at runtime.
 #
 # The build stage runs on the build machine's own platform (BUILDPLATFORM) and cross-compiles for the target, so a
@@ -7,11 +7,20 @@ FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 
 WORKDIR /src
 
+# Tailwind's musl build links the C++ runtime, which Alpine leaves out (build stage only - none of it ships)
+RUN apk add --no-cache libstdc++ libgcc
+
 # dependencies first, so a code change does not re-download modules
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 
 COPY . .
+
+# the assets: Tailwind's CSS (the pinned CLI, checked against its sha256) and the esbuild bundle, fingerprinted into
+# web/static/dist - the same command as task assets, no Node
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    --mount=type=cache,target=/src/.bin \
+    go run ./cmd/build
 
 # the release and commit are stamped in by the build (a release tag, or the commit for a branch build)
 ARG RELEASE=dev

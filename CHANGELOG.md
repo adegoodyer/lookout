@@ -12,6 +12,8 @@
 - rendering a doc: markdown with tables and heading anchors, its links and images resolved against the doc's place in the repo, GitHub's light and dark `<picture>` pairs following lookout's own theme and everything but a short allow-list removed, so script in a doc can't run on the page
 - `/img/`: serves only the images a doc shows, read under the never-read rules; an SVG gets a sandboxing Content Security Policy, so a script in it can't run even when its URL is opened
 - `lookout check` checks the setup as well as the config: each repo it can read and why not, a repo mounted at a different path inside the container than on your machine, the watches file events need (`--events` waits while you save a doc and suggests polling when none arrives), each sync target's answer - asked without its token - and a token file other users can read. It exits 1 on a problem; warnings leave it 0
+- the look: neutral surfaces, one accent colour, green, amber and red only for status, the footer at the bottom of the window, self-hosted fonts - built with Tailwind and esbuild by `cmd/build` (no Node) into fingerprinted files browsers keep for a year, with the page script held under 50 KB
+- Settings: theme (system, light or dark), text size and font (sans, serif or hyperlegible), kept in the browser and applied before the page first paints
 - the never-read rules: lookout opens only a project's configured docs, never a path that leaves the checkout, a link that points outside it, anything in `.git` or a file that holds secrets (`.env`, keys, token files, Terraform state), whatever the config says
 
 ## [0.0.1] - 2026-12-23

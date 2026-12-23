@@ -8,6 +8,7 @@
 ## Layout
 ```
 cmd/lookout/         the entry point: wiring only -> internal/cli
+cmd/build/           the asset build: Tailwind's CSS and esbuild's JavaScript, fingerprinted into web/static/dist
 internal/
   cli/               the commands: serve, check, healthcheck, version
   config/            settings from environment variables, checked at start-up
@@ -21,7 +22,9 @@ internal/
   version/           the release and commit stamped in at build time
 web/
   templates/         the pages (html/template): layout.html, then one file per page
-  static/            the stylesheet, embedded in the binary
+  tailwind.css       the styles' source - colours are variables, so the dark theme only redefines them
+  ts/                the page script (TypeScript, bundled by esbuild)
+  static/            fonts and dist/ - the built CSS and JavaScript (git-ignored), all embedded
 scripts/             the docs check
 schema/              the config's JSON Schema - embedded for lookout check, published for editors
 tools/               go.mod of its own that pins govulncheck
@@ -40,6 +43,7 @@ task lint      # formatting, go vet, golangci-lint and a tidy go.mod
 task docs      # links between the docs; every picture has a light and a dark file
 task vuln      # govulncheck, pinned in tools/go.mod
 task secrets   # gitleaks over every commit
+task assets    # the CSS and JavaScript into web/static/dist (task run and task build do it first)
 task build     # bin/lookout
 task release:snapshot   # the release files in dist/, without publishing
 task run       # serve this checkout on http://127.0.0.1:8080
@@ -48,6 +52,8 @@ task run       # serve this checkout on http://127.0.0.1:8080
 ## Rules
 - write the test first and name the acceptance criterion it covers where there is one (`// UAT 1.4`)
 - the parsers' tests use made-up docs in `internal/docs/testdata`. To check them against a real repo's docs, run `LOOKOUT_FIXTURES=/path/to/repo go test -run TestFixtures -v ./internal/docs` - every row with a tick mark must be parsed or reported and problems in the docs themselves are logged
+- the tests use a stand-in build (`testWeb` in `internal/http`), so `go test ./...` needs neither `task assets` nor its download - `task check` runs the real build as well
+- the Tailwind CLI is pinned in `cmd/build` with a checksum for each platform; to update it, change the version and copy the new lines from that release's `sha256sums.txt`
 - every inline script in a template is allowed by its hash, which the server works out at start-up; an inline script must be static text, so pass values through `data-` attributes
 - nothing personal in logs: the route, the method and the status, never a query string, a doc's contents, a path from your repos or a client's address
 - settings are environment variables, checked at start-up; a bad one stops the start and names the variable

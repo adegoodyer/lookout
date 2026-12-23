@@ -2,5 +2,7 @@
 .github
 dist
 bin
+.bin
+web/static/dist
 docs
 *.md
