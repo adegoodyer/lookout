@@ -1,7 +1,7 @@
 // Command build turns web/ into the assets the binary embeds, with no Node:
 //
 //   - the CSS from web/tailwind.css, through the Tailwind standalone CLI (downloaded once, checked against its sha256)
-//   - the JavaScript from web/ts/app.ts, through esbuild's Go API
+//   - the JavaScript from web/ts/app.ts and the vendored htmx, through esbuild's Go API
 //
 // Each is written as web/static/dist/<name>.<hash>.<ext>, and web/static/dist/manifest.json maps the name to it
 // ("app.css": "app.3f9a1c2b4d.css") for the templates' {{ asset "app.css" }}. A new build is a new file name, so
@@ -154,6 +154,7 @@ func buildJS(entry string) ([]byte, error) {
 	res := api.Build(api.BuildOptions{
 		EntryPoints:       []string{entry},
 		Bundle:            true,
+		Alias:             map[string]string{"htmx.org": "./web/ts/vendor/htmx.js"},
 		Format:            api.FormatIIFE,
 		Target:            api.ES2022,
 		MinifyWhitespace:  true,

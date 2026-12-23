@@ -3,6 +3,9 @@
 // anyone who never chose. The inline script in the layout applies them before first paint; this keeps them in step
 // after that.
 
+import "./vendor/htmx-sse.js";
+import { localTimes } from "./live";
+
 type Settings = {
   theme?: "light" | "dark"; // absent = follow the system
   size?: "s" | "l" | "xl"; // absent = default
@@ -87,4 +90,5 @@ function onClick(e: MouseEvent): void {
 }
 
 apply(load());
+localTimes();
 document.addEventListener("click", onClick);

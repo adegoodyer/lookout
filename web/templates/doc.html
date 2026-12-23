@@ -6,9 +6,18 @@
     {{if .Doc.Changed}}<span class="pill warn">changed in {{.V.Checkout}}</span>{{end}}
     {{with .Doc.FileURL}}<a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}
   </div>
+  {{if .Doc.Changed}}{{$u := printf "/p/%s/%s/doc/%s" (esc .P.Repo) (esc .P.Name) .Doc.Key}}<nav class="versions mb-5" aria-label="Show">
+    <a href="{{$u}}?v={{qesc .V.Checkout}}"{{if not .Diff}} aria-current="true"{{end}}>Document</a>
+    <a href="{{$u}}?diff=1&amp;v={{qesc .V.Checkout}}"{{if .Diff}} aria-current="true"{{end}}>Changes</a>
+  </nav>{{end}}
   {{if .Doc.Unreadable}}<div class="notes" role="note"><b>Couldn't read {{plural (len .Doc.Unreadable) "part" "parts"}} of this doc</b> - shown below as written:
     <ul>{{$v := .V}}{{$d := .Doc}}{{range .Doc.Unreadable}}<li>line {{.Line}}: {{.Why}}{{with $v.Link $d.Kind .Line}} - <a href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}</li>{{end}}</ul>
   </div>{{end}}
-  {{if .Doc.Problem}}<p class="notes" role="note">This doc is {{.Doc.Problem}}.</p>{{else}}<div class="prose">{{html .Doc.HTML}}</div>{{end}}
+  {{if .Doc.Problem}}<p class="notes" role="note">This doc is {{.Doc.Problem}}.</p>{{else if .Diff}}
+  {{if not .Doc.Base}}<p>This doc is new in this worktree, so all of it is a change.</p>
+  {{else if .Hunks}}<p class="mb-3 text-[0.85rem] text-dim">Against where the branch left the default branch: <ins class="key">added</ins> <del class="key">removed</del></p>
+  {{range .Hunks}}<section class="hunk" aria-label="From line {{.Line}}"><h2>line {{.Line}}</h2><pre>{{range .Parts}}{{if eq .Op "del"}}<del>{{.Text}}</del>{{else if eq .Op "ins"}}<ins>{{.Text}}</ins>{{else}}{{.Text}}{{end}}{{end}}</pre></section>{{end}}
+  {{else}}<p>Only the spacing changed.</p>{{end}}
+  {{else}}<div class="prose">{{html .Doc.HTML}}</div>{{end}}
 </article>
 {{end}}{{end}}

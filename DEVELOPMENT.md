@@ -56,6 +56,7 @@ task run       # serve this checkout on http://127.0.0.1:8080
 
 ## Rules
 - write the test first and name the acceptance criterion it covers where there is one (`// UAT 1.4`)
+- the live browser tests in `e2e/tests/live.spec.js` run a lookout of their own, edit its example repo and stop and start it. A save must show in an open page within 1,000 ms; on a busy machine `LIVE_WITHIN=5000` allows longer
 - the parsers' tests use made-up docs in `internal/docs/testdata`. To check them against a real repo's docs, run `LOOKOUT_FIXTURES=/path/to/repo go test -run TestFixtures -v ./internal/docs` - every row with a tick mark must be parsed or reported and problems in the docs themselves are logged
 - the tests use a stand-in build (`testWeb` in `internal/http`), so `go test ./...` needs neither `task assets` nor its download - `task check` runs the real build as well
 - the Tailwind CLI is pinned in `cmd/build` with a checksum for each platform; to update it, change the version and copy the new lines from that release's `sha256sums.txt`

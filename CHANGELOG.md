@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Added
+- live updates: a doc saved in any checkout shows in every open page within about a second, with no reload. What you had open, where the keyboard was and the scroll stay as they were. A hidden tab closes its connection and catches up when you come back
+- a banner on every live page while lookout is stopped; the page reconnects by itself and shows what it missed
+- a feed of what changed, on the overview, on each project's page and in full on the Activity page: a step done, a criterion ticked, a decision accepted, a question closed, a commit, a worktree opened or removed. It holds the last 500 changes in memory, so it starts empty each time lookout starts
+- the Worktrees page: each linked worktree with its branch, the projects it changes, its last change and commit and whether it is active
+- a word-by-word diff of any doc a worktree changed, against where its branch left the default branch
+- `LOOKOUT_POLL_INTERVAL`: looks for changes that often where file events don't arrive. lookout also switches to polling by itself, and says so, when the machine's file watches are used up
+- metrics for the board and the live stream: `lookout_projects`, `lookout_checkouts`, `lookout_unreadable`, `lookout_parse_duration_seconds`, `lookout_watch_events_total`, `lookout_poll_scans_total` and `lookout_sse_clients`
+
+### Changed
+- reading the repos again takes a fraction of the first read: only what changed is parsed and rendered
+
+### Fixed
+- with several repos, a link from one doc to another could lead to a 404 when two repos had a file at the same path
+
 ## [0.1.1] - 2026-12-23
 
 ### Fixed

@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/adegoodyer/lookout/internal/hosts"
 )
@@ -20,6 +21,9 @@ type Config struct {
 	AllowedHosts hosts.List
 	// ConfigFile is lookout.yaml, LOOKOUT_CONFIG - required by serve, not by healthcheck.
 	ConfigFile string
+	// Poll is how often to look for changes instead of waiting for file events, LOOKOUT_POLL_INTERVAL - 0, the
+	// default, uses events.
+	Poll time.Duration
 	// TokenFile holds the access token, LOOKOUT_TOKEN_FILE - required once a host beyond this machine is allowed.
 	TokenFile string
 	// Token is the file's contents, trimmed; when set, every request needs it.
@@ -28,6 +32,12 @@ type Config struct {
 
 // minToken is the shortest token lookout accepts: long enough that guessing it over the network isn't a plan.
 const minToken = 32
+
+// The shortest and longest poll: every look reads each doc's size and time, and a board minutes old isn't live.
+const (
+	minPoll = 500 * time.Millisecond
+	maxPoll = 5 * time.Minute
+)
 
 // Load reads the settings through getenv (os.Getenv in the binary, a map in tests).
 func Load(getenv func(string) string) (Config, error) {
@@ -47,6 +57,13 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, fmt.Errorf("LOOKOUT_ALLOWED_HOSTS: %w", err)
 	}
 	c.ConfigFile = getenv("LOOKOUT_CONFIG")
+	if v := getenv("LOOKOUT_POLL_INTERVAL"); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil || (d != 0 && (d < minPoll || d > maxPoll)) {
+			return Config{}, fmt.Errorf("LOOKOUT_POLL_INTERVAL=%q: want a time from %s to %s, such as 2s, or 0 to use file events", v, minPoll, maxPoll)
+		}
+		c.Poll = d
+	}
 	c.TokenFile = getenv("LOOKOUT_TOKEN_FILE")
 	if c.TokenFile != "" {
 		b, err := os.ReadFile(c.TokenFile)

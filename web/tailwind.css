@@ -141,6 +141,26 @@
   a.changed:hover { text-decoration: underline; }
   table.board .pill { margin-top: 0.25rem; }
 
+  .site-nav { display: flex; gap: 0.125rem; margin-left: 0.5rem; font: 500 0.84rem var(--f-ui); }
+  .site-nav a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.625rem; border-radius: 0.5rem; color: var(--c-dim); text-decoration: none; }
+  .site-nav a[aria-current] { color: var(--c-hl); text-decoration: underline; text-decoration-color: var(--c-acc); text-decoration-thickness: 2px; text-underline-offset: 0.4em; }
+  .site-nav a:hover { background: var(--c-sunken); color: var(--c-hl); }
+  .stopped { padding: 0.5rem 1rem; border-bottom: 1px solid color-mix(in srgb, var(--c-warn) 40%, transparent); background: var(--c-warn-bg); text-align: center; font: 500 0.84rem var(--f-ui); color: var(--c-hl); }
+
+  /* the feed of changes */
+  .feed { container-type: inline-size; }
+  .feed li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: 0.125rem 0.75rem; align-items: baseline; padding: 0.5rem 1rem; border-bottom: 1px solid var(--c-line); font-size: 0.84rem; }
+  .feed li:last-child { border-bottom: 0; }
+  .feed-when, .feed-where { font: 400 0.75rem var(--font-mono); color: var(--c-dim); }
+  @container (max-width: 34rem) {
+    .feed li { grid-template-columns: 1fr auto; }
+    .feed-what { grid-column: 1 / -1; grid-row: 1; }
+  }
+  .feed-what { min-width: 0; overflow-wrap: anywhere; }
+  .feed-what b { font-weight: 600; color: var(--c-hl); }
+  .feed-what a { color: var(--c-body); text-decoration: none; }
+  .feed-what a:hover { color: var(--c-acc); text-decoration: underline; }
+
   .crumbs { font: 400 0.8rem var(--f-ui); color: var(--c-dim); }
   .crumbs a { color: var(--c-dim); }
   .tabs { display: flex; gap: 0.25rem; overflow-x: auto; border-bottom: 1px solid var(--c-line); }
@@ -183,6 +203,13 @@
   .notes { margin-bottom: 1.25rem; padding: 0.75rem 1rem; border: 1px solid color-mix(in srgb, var(--c-warn) 40%, transparent); border-radius: 0.625rem; background: var(--c-warn-bg); font-size: 0.85rem; color: var(--c-hl); }
   .notes ul { margin-top: 0.375rem; padding-left: 1.25rem; list-style: disc; }
 
+  /* what a worktree changed: struck through and underlined as well as coloured */
+  .hunk + .hunk { margin-top: 1rem; }
+  .hunk h2 { font: 400 0.72rem var(--font-mono); color: var(--c-dim); }
+  .hunk pre { margin-top: 0.25rem; padding: 0.75rem 1rem; border: 1px solid var(--c-line); border-radius: 0.625rem; background: var(--c-sunken); font-size: 0.8rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .hunk ins, ins.key { background: color-mix(in srgb, var(--c-ok) 18%, transparent); color: var(--c-hl); text-decoration: underline; text-decoration-color: var(--c-ok); text-underline-offset: 0.15em; }
+  .hunk del, del.key { background: color-mix(in srgb, var(--c-warn) 18%, transparent); color: var(--c-hl); text-decoration: line-through; text-decoration-color: var(--c-warn); }
+
   /* a rendered doc */
   .prose { max-width: 52rem; font-size: 0.92rem; line-height: 1.65; color: var(--c-body); overflow-wrap: anywhere; }
   .prose > * + * { margin-top: 0.9em; }
@@ -221,7 +248,10 @@
 
 /* a phone: every control is at least 44px tall to tap */
 @media (max-width: 700px) {
-  .icon-btn, .brand { min-width: 2.75rem; min-height: 2.75rem; }
+  .icon-btn, .brand, .site-nav a { min-width: 2.75rem; min-height: 2.75rem; }
+  header > div { flex-wrap: wrap; height: auto; column-gap: 0; }
+  .site-nav { order: 3; width: 100%; margin: 0 0 0.25rem -0.625rem; }
+  .feed-what a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .seg button, [data-action="reset"] { min-height: 2.75rem; }
   .filter-row a, .versions a, .tabs a { min-height: 2.75rem; }
   .phases summary { min-height: 2.75rem; }

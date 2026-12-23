@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html/template"
 	"net/url"
+	"time"
 )
 
 // helpers are the template functions the pages share.
@@ -31,6 +32,14 @@ var helpers = template.FuncMap{
 			return "/"
 		}
 		return template.URL("/?" + v.Encode()) //nolint:gosec // built from url.Values, so it is a plain query
+	},
+	// when is a moment as a <time> the page script puts in the reader's own time zone; UTC until it does
+	"when": func(t time.Time) template.HTML {
+		if t.IsZero() {
+			return "-"
+		}
+		u := t.UTC()
+		return template.HTML(`<time datetime="` + u.Format(time.RFC3339) + `">` + u.Format("2 Jan 15:04") + ` UTC</time>`) //nolint:gosec // only digits and month names
 	},
 	"add": func(a, b int) int { return a + b },
 	// phaseid is a phase's id as the doc wrote it (0, 1a, D, X) - "" for one lookout made from a heading, which the

@@ -13,6 +13,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
+	"github.com/adegoodyer/lookout/internal/board"
 	"github.com/adegoodyer/lookout/internal/hosts"
 	"github.com/adegoodyer/lookout/internal/repos"
 	"github.com/adegoodyer/lookout/internal/version"
@@ -49,10 +51,14 @@ type Server struct {
 	auth         *auth  // nil when no token is set
 	csrf         string // the per-start token every form carries
 	handler      http.Handler
+	boot         string // this run of the server, part of every live position
 	shuttingDown atomic.Bool
+	stopped      chan struct{} // closed at shutdown, which ends the live streams
+	stopOnce     sync.Once
 
 	requests *prometheus.CounterVec
 	duration *prometheus.HistogramVec
+	clients  prometheus.Gauge
 }
 
 // New parses the embedded templates, computes the CSP from their inline scripts and builds the routes. It fails
@@ -81,13 +87,17 @@ func New(o Options) (*Server, error) {
 		return nil, err
 	}
 
-	s := &Server{opts: o, pages: pages, csp: contentSecurityPolicy(hashes), auth: newAuth(o.Token), csrf: newCSRF()}
+	s := &Server{opts: o, pages: pages, csp: contentSecurityPolicy(hashes), auth: newAuth(o.Token), csrf: newCSRF(),
+		boot: newBoot(), stopped: make(chan struct{})}
 	reg := s.metrics()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.index)
 	mux.HandleFunc("GET /p/{repo}/{project}", s.project)
 	mux.HandleFunc("GET /p/{repo}/{project}/doc/{key}", s.doc)
+	mux.HandleFunc("GET /worktrees", s.worktrees)
+	mux.HandleFunc("GET /activity", s.activity)
+	mux.HandleFunc("GET /events", s.events)
 	mux.HandleFunc("GET /about", s.about)
 	mux.HandleFunc("GET /settings", s.settings)
 	mux.HandleFunc("GET /signin", s.signinForm)
@@ -110,8 +120,12 @@ func New(o Options) (*Server, error) {
 // Handler is the root handler, middleware included.
 func (s *Server) Handler() http.Handler { return s.handler }
 
-// ShutDown makes /readyz answer 503 while http.Server.Shutdown finishes the requests in flight.
-func (s *Server) ShutDown() { s.shuttingDown.Store(true) }
+// ShutDown makes /readyz answer 503 and ends the live streams, which would otherwise hold http.Server.Shutdown up
+// while it finishes the requests in flight.
+func (s *Server) ShutDown() {
+	s.shuttingDown.Store(true)
+	s.stopOnce.Do(func() { close(s.stopped) })
+}
 
 func (s *Server) metrics() *prometheus.Registry {
 	reg := prometheus.NewRegistry()
@@ -125,7 +139,28 @@ func (s *Server) metrics() *prometheus.Registry {
 		Name: "lookout_build_info", Help: "The running build - always 1.",
 	}, []string{"version", "commit"})
 	build.WithLabelValues(s.opts.Version.Release, s.opts.Version.Commit).Set(1)
-	reg.MustRegister(s.requests, s.duration, build, collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
+	s.clients = prometheus.NewGauge(prometheus.GaugeOpts{Name: "lookout_sse_clients", Help: "Pages connected to the live stream."})
+	gauge := func(name, help string, f func(*board.Board) float64) {
+		reg.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: name, Help: help}, func() float64 { return f(s.opts.Boards.Current()) }))
+	}
+	gauge("lookout_projects", "Projects on the board.", func(b *board.Board) float64 { return float64(len(b.Projects)) })
+	gauge("lookout_checkouts", "Checkouts read: main checkouts and worktrees.", func(b *board.Board) float64 { return float64(len(b.Checkouts)) })
+	gauge("lookout_parse_duration_seconds", "How long the last read of every repo took.", func(b *board.Board) float64 { return b.Took.Seconds() })
+	gauge("lookout_unreadable", "Parts of docs lookout couldn't read, in each project's default version.", func(b *board.Board) float64 {
+		n := 0
+		for _, p := range b.Projects {
+			if v := p.Default(); v != nil {
+				n += v.Summary.Unreadable
+			}
+		}
+		return float64(n)
+	})
+	reg.MustRegister(
+		prometheus.NewCounterFunc(prometheus.CounterOpts{Name: "lookout_watch_events_total", Help: "File events received."},
+			func() float64 { n, _ := s.opts.Boards.Counts(); return float64(n) }),
+		prometheus.NewCounterFunc(prometheus.CounterOpts{Name: "lookout_poll_scans_total", Help: "Reads made by polling rather than by a file event."},
+			func() float64 { _, n := s.opts.Boards.Counts(); return float64(n) }))
+	reg.MustRegister(s.requests, s.duration, s.clients, build, collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
 	return reg
 }
 
@@ -135,11 +170,20 @@ type page struct {
 	Version version.Info
 	Data    any
 	CSRF    string // for every form
+	Live    string // where the board was when a live page was made; empty for a page that never changes
 	Auth    bool   // a token is asked for, so there is a sign-out
 }
 
 func (s *Server) page(title string) page {
 	return page{Title: title, Footer: s.opts.Footer, Version: s.opts.Version, CSRF: s.csrf, Auth: s.auth != nil}
+}
+
+// livePage is a page that keeps itself up to date. It must be made before the board is read: a change in between then
+// shows as one refresh too many, never one too few.
+func (s *Server) livePage(title string) page {
+	p := s.page(title)
+	p.Live = s.position()
+	return p
 }
 
 func (s *Server) settings(w http.ResponseWriter, _ *http.Request) {
@@ -305,6 +349,9 @@ type recorder struct {
 	code int
 }
 
+// Unwrap lets the live stream reach the connection to flush it and lift its deadlines.
+func (r *recorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
+
 func (r *recorder) WriteHeader(code int) {
 	r.code = code
 	r.ResponseWriter.WriteHeader(code)
@@ -322,7 +369,9 @@ func (s *Server) observe(next http.Handler) http.Handler {
 			route = "unmatched"
 		}
 		s.requests.WithLabelValues(route, r.Method, strconv.Itoa(rec.code)).Inc()
-		s.duration.WithLabelValues(route).Observe(time.Since(start).Seconds())
+		if route != "GET /events" { // open for as long as the page is, which says nothing about speed
+			s.duration.WithLabelValues(route).Observe(time.Since(start).Seconds())
+		}
 		s.opts.Log.Info("request", "route", route, "status", rec.code, "ms", time.Since(start).Milliseconds())
 	})
 }

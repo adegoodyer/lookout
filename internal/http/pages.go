@@ -7,11 +7,17 @@ import (
 	"strings"
 
 	"github.com/adegoodyer/lookout/internal/board"
+	"github.com/adegoodyer/lookout/internal/diff"
 )
 
-// Boards is where the pages get the current board - *board.Live.
+// Boards is where the pages get the current board and what changed - *board.Live.
 type Boards interface {
 	Current() *board.Board
+	Seq() uint64
+	Events() []board.Event
+	Notice() string
+	Subscribe() (changed <-chan struct{}, done func())
+	Counts() (watched, polled uint64)
 }
 
 // RepoInfo and TargetInfo are what About shows of the config: paths and hosts, never a token.
@@ -33,26 +39,27 @@ type overview struct {
 	Sort         string // name, status or progress
 	SortParam    string // the same, but empty for the default, so links don't carry it
 	Shown, Total int
-	Built        string
 	Warnings     []string
 	ByStatus     map[string]int
+	Feed         feed
 }
 
 func (s *Server) index(w http.ResponseWriter, r *http.Request) {
+	p := s.livePage("Board")
 	b := s.opts.Boards.Current()
 	q := r.URL.Query()
 	o := overview{Repos: b.Repos, Statuses: s.opts.Statuses, Repo: q.Get("repo"), Status: q.Get("status"), Sort: q.Get("sort"),
-		Total: len(b.Projects), Built: b.Built.Format("15:04:05"), Warnings: b.Warnings, ByStatus: map[string]int{}}
-	for _, p := range b.Projects {
-		v := p.Default()
+		Total: len(b.Projects), Warnings: b.Warnings, ByStatus: map[string]int{}}
+	for _, pr := range b.Projects {
+		v := pr.Default()
 		if v == nil {
 			continue
 		}
 		o.ByStatus[v.Summary.Status]++
-		if (o.Repo != "" && p.Repo != o.Repo) || (o.Status != "" && v.Summary.Status != o.Status) {
+		if (o.Repo != "" && pr.Repo != o.Repo) || (o.Status != "" && v.Summary.Status != o.Status) {
 			continue
 		}
-		o.Rows = append(o.Rows, row{P: p, V: v, S: v.Summary})
+		o.Rows = append(o.Rows, row{P: pr, V: v, S: v.Summary})
 	}
 	rank := map[string]int{}
 	for i, st := range s.opts.Statuses {
@@ -72,7 +79,7 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 		o.SortParam = o.Sort
 	}
 	o.Shown = len(o.Rows)
-	p := s.page("Board")
+	o.Feed = s.feed(b, onOverview, nil)
 	p.Data = o
 	s.render(w, "index", p)
 }
@@ -96,6 +103,10 @@ type projectPage struct {
 	V     *board.View
 	Doc   *board.Doc // the open tab on a doc page
 	Query string     // ?v=<checkout> to keep on links, or ""
+	Feed  feed
+	Diff  bool // show what the worktree changed, not the doc
+	Hunks []diff.Hunk
+	live  page
 }
 
 func (s *Server) project(w http.ResponseWriter, r *http.Request) {
@@ -103,7 +114,10 @@ func (s *Server) project(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	p := s.page(pp.P.Name)
+	p := pp.live
+	p.Title = pp.P.Name
+	pp.Feed = s.feed(s.opts.Boards.Current(), onOverview, func(e board.Event) bool { return e.Repo == pp.P.Repo && e.Project == pp.P.Name })
+	pp.Feed.Repos, pp.Feed.One = false, true
 	p.Data = pp
 	s.render(w, "project", p)
 }
@@ -118,13 +132,21 @@ func (s *Server) doc(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
-	p := s.page(pp.Doc.Title + " - " + pp.P.Name)
+	if pp.Doc.Changed && r.URL.Query().Get("diff") != "" {
+		pp.Diff = true
+		if pp.Doc.Base != nil && pp.Doc.Problem == "" {
+			pp.Hunks = diff.Words(string(pp.Doc.Base), pp.Doc.Text())
+		}
+	}
+	p := pp.live
+	p.Title = pp.Doc.Title + " - " + pp.P.Name
 	p.Data = pp
 	s.render(w, "doc", p)
 }
 
 // lookup finds the project and the version a request names, answering 404 itself when either is missing.
 func (s *Server) lookup(w http.ResponseWriter, r *http.Request) (projectPage, bool) {
+	live := s.livePage("")
 	b := s.opts.Boards.Current()
 	p := b.Project(r.PathValue("repo"), r.PathValue("project"))
 	if p == nil {
@@ -137,7 +159,7 @@ func (s *Server) lookup(w http.ResponseWriter, r *http.Request) (projectPage, bo
 		s.notFound(w, r)
 		return projectPage{}, false
 	}
-	pp := projectPage{P: p, V: v}
+	pp := projectPage{P: p, V: v, live: live}
 	if v.Worktree {
 		pp.Query = "?v=" + url.QueryEscape(v.Checkout)
 	}

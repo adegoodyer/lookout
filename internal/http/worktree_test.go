@@ -49,7 +49,7 @@ func worktreeServer(t *testing.T) *Server {
 		{Name: "example", Path: root, DefaultBranch: "master", Worktrees: ".worktrees/*", Projects: "apps/*", Docs: repoconfig.DefaultDocs},
 		{Name: "tally", Path: other, DefaultBranch: "master", Projects: ".", Docs: repoconfig.DefaultDocs},
 	}}
-	live := board.NewLive(cfg)
+	live := board.NewLive(cfg, 0, slog.New(slog.DiscardHandler))
 	allowed, _ := hosts.Parse(hosts.DefaultAllowed)
 	s, err := New(Options{Version: version.Info{Release: "test", Commit: "test"}, Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed,
 		Web: testWeb(t), Boards: live, Images: live, Statuses: repoconfig.DefaultVocabulary.Statuses})

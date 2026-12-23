@@ -4,8 +4,10 @@
 package board
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"net/url"
 	"path"
 	"sort"
@@ -23,12 +25,14 @@ const MainCheckout = "main"
 
 // Board is one build.
 type Board struct {
-	Built    time.Time
-	Took     time.Duration
-	Projects []*Project
-	Repos    []string
-	Warnings []string
-	images   map[string]image
+	Built     time.Time
+	Took      time.Duration
+	Projects  []*Project
+	Repos     []string
+	Warnings  []string
+	Checkouts []*repos.Checkout
+	Watch     []string // the directories whose files decide what a board shows
+	images    map[string]image
 }
 
 type image struct {
@@ -114,7 +118,15 @@ type Doc struct {
 	Problem    string // why it couldn't be shown at all: too large, refused
 	Changed    bool
 	FileURL    string // open on GitHub, when the config names a pattern
+	Base       []byte // a changed doc as it was where the branch left the default branch; nil when it is new
+
+	text string // a changed doc as it is now, for its diff; the others' text isn't kept
+	sum  [32]byte
+	read *built
 }
+
+// Text is a changed doc as it is now.
+func (d *Doc) Text() string { return d.text }
 
 // Doc finds a tab by its key; nil when there is none.
 func (v *View) Doc(key string) *Doc {
@@ -156,10 +168,46 @@ func (b *Board) Project(repo, name string) *Project {
 }
 
 // Build reads every configured repo into a board.
-func Build(cfg *repoconfig.Config) *Board {
+func Build(cfg *repoconfig.Config) *Board { return NewBuilder(cfg).Build() }
+
+// Builder builds boards of one config, remembering between builds what hasn't changed on disk.
+type Builder struct {
+	cfg  *repoconfig.Config
+	find *repos.Finder
+	docs map[docID]*built // the last build's docs
+	next map[docID]*built // this one's, so docs that are gone are forgotten
+}
+
+// docID is a doc's place and contents, and the links it could hold: with all the same, it reads and renders the same.
+type docID struct {
+	repo, checkout, rel string
+	sum                 [32]byte
+	links               uint64
+}
+
+// built is a doc parsed and rendered.
+type built struct {
+	readme  docs.Readme
+	spec    docs.Spec
+	uat     docs.UAT
+	roadmap docs.Roadmap
+	adr     docs.ADR
+	doc     Doc
+	images  []string
+}
+
+// NewBuilder returns a Builder that remembers nothing yet: its first build reads everything.
+func NewBuilder(cfg *repoconfig.Config) *Builder {
+	return &Builder{cfg: cfg, find: repos.NewFinder(), docs: map[docID]*built{}}
+}
+
+// Build reads every configured repo into a board.
+func (bl *Builder) Build() *Board {
+	cfg := bl.cfg
 	start := time.Now()
-	snap := repos.Discover(cfg)
-	b := &Board{Warnings: snap.Warnings, images: map[string]image{}}
+	snap := bl.find.Discover(cfg)
+	b := &Board{Warnings: snap.Warnings, Checkouts: snap.Checkouts, Watch: snap.Watch, images: map[string]image{}}
+	bl.next = map[docID]*built{}
 	byRepo := map[string]repoconfig.Repo{}
 	for _, r := range cfg.Repos {
 		byRepo[r.Name] = r
@@ -170,10 +218,11 @@ func Build(cfg *repoconfig.Config) *Board {
 	for _, p := range snap.Projects {
 		for _, v := range p.Versions {
 			for _, d := range v.Docs {
-				owners[checkoutName(v.Checkout)+"\x00"+d.Rel] = p.Name + "\x00" + docKey(d)
+				owners[p.Repo+"\x00"+checkoutName(v.Checkout)+"\x00"+d.Rel] = p.Name + "\x00" + docKey(d)
 			}
 		}
 	}
+	links := fingerprint(owners)
 	for _, p := range snap.Projects {
 		r := byRepo[p.Repo]
 		bp := &Project{ID: p.ID, Repo: p.Repo, Name: p.Name}
@@ -181,7 +230,7 @@ func Build(cfg *repoconfig.Config) *Board {
 			if v.Checkout.Kind == repos.Worktree && len(v.Changed) == 0 {
 				continue // the same as the default branch: nothing to show apart
 			}
-			view := b.view(cfg, r, v, owners)
+			view := bl.view(b, r, v, owners, links)
 			if v.Checkout.Kind == repos.Main {
 				bp.Main = view
 			} else {
@@ -193,6 +242,7 @@ func Build(cfg *repoconfig.Config) *Board {
 		}
 	}
 	sort.SliceStable(b.Projects, func(i, j int) bool { return b.Projects[i].ID < b.Projects[j].ID })
+	bl.docs, bl.next = bl.next, nil
 	b.Built, b.Took = time.Now(), time.Since(start)
 	return b
 }
@@ -227,7 +277,7 @@ func (r resolver) Image(rel string) string {
 }
 
 func (r resolver) Doc(rel, anchor string) string {
-	owner, ok := r.owners[r.checkout+"\x00"+rel]
+	owner, ok := r.owners[r.repo+"\x00"+r.checkout+"\x00"+rel]
 	if !ok {
 		return ""
 	}
@@ -252,52 +302,95 @@ func escapePath(p string) string {
 	return strings.Join(parts, "/")
 }
 
-func (b *Board) view(cfg *repoconfig.Config, r repoconfig.Repo, v *repos.Version, owners map[string]string) *View {
+// fingerprint sums up which docs can be linked to, whatever order the map gives them in.
+func fingerprint(owners map[string]string) uint64 {
+	var sum uint64
+	for k, v := range owners {
+		h := fnv.New64a()
+		_, _ = h.Write([]byte(k + "\x00" + v))
+		sum += h.Sum64()
+	}
+	return sum
+}
+
+func (bl *Builder) view(b *Board, r repoconfig.Repo, v *repos.Version, owners map[string]string, links uint64) *View {
 	co := checkoutName(v.Checkout)
 	view := &View{Checkout: co, Branch: v.Checkout.Branch, Worktree: v.Checkout.Kind == repos.Worktree, Changed: v.Changed, filePattern: r.FileLink}
-	res := resolver{repo: r.Name, checkout: co, pattern: r.FileLink, owners: owners, seen: func(rel string) {
-		b.images[r.Name+"\x00"+co+"\x00"+rel] = image{root: v.Checkout.Path, exclude: r.Exclude}
-	}}
 	for _, d := range v.Docs {
-		doc := &Doc{Key: docKey(d), Kind: d.Kind, Rel: d.Rel, Changed: contains(v.Changed, d.Rel)}
-		if r.FileLink != "" && co == MainCheckout {
-			doc.FileURL = render.FileLink(r.FileLink, d.Rel, 0)
-		}
 		src, err := repos.ReadFile(v.Checkout.Path, d.Rel, r.Exclude)
 		if err != nil {
-			doc.Problem = problem(err)
-			doc.Title = title(d, nil)
-			view.Docs = append(view.Docs, doc)
+			view.Docs = append(view.Docs, &Doc{Key: docKey(d), Kind: d.Kind, Rel: d.Rel, Title: title(d, nil), Problem: problem(err), Changed: contains(v.Changed, d.Rel)})
 			continue
 		}
+		id := docID{repo: r.Name, checkout: co, rel: d.Rel, sum: sha256.Sum256(src), links: links}
+		x := bl.docs[id]
+		if x == nil {
+			x = bl.build(r, co, d, src, owners)
+		}
+		bl.next[id] = x
 		switch d.Kind {
 		case "readme":
-			view.Readme = docs.ParseReadme(src, cfg.Vocabulary)
-			doc.Unreadable = view.Readme.Unreadable
+			view.Readme = x.readme
 		case "spec":
-			view.Spec = docs.ParseSpec(src)
-			doc.Unreadable = view.Spec.Unreadable
+			view.Spec = x.spec
 		case "uat":
-			view.UAT = docs.ParseUAT(src, cfg.Vocabulary)
-			doc.Unreadable = view.UAT.Unreadable
+			view.UAT = x.uat
 		case "roadmap":
-			view.Roadmap = docs.ParseRoadmap(src, cfg.Vocabulary)
-			doc.Unreadable = view.Roadmap.Unreadable
+			view.Roadmap = x.roadmap
 		case "adr":
-			a := docs.ParseADR(d.Rel, src)
-			view.ADRs = append(view.ADRs, a)
-			doc.Unreadable = a.Unreadable
+			view.ADRs = append(view.ADRs, x.adr)
 		}
-		doc.Title = title(d, src)
-		if out, err := render.Render(src, d.Rel, res); err == nil {
-			doc.HTML = string(out.HTML)
-		} else {
-			doc.Problem = "couldn't be rendered"
+		for _, rel := range x.images {
+			b.images[r.Name+"\x00"+co+"\x00"+rel] = image{root: v.Checkout.Path, exclude: r.Exclude}
 		}
-		view.Docs = append(view.Docs, doc)
+		doc := x.doc // a copy: whether it changed is this build's to say
+		doc.Changed = contains(v.Changed, d.Rel)
+		doc.Base, doc.sum, doc.read = v.Base[d.Rel], id.sum, x
+		if doc.Changed {
+			doc.text = string(src)
+		}
+		view.Docs = append(view.Docs, &doc)
 	}
 	view.Summary = summarise(view)
 	return view
+}
+
+// parse reads one doc without rendering it.
+func (bl *Builder) parse(d repos.Doc, src []byte) *built {
+	x := &built{doc: Doc{Key: docKey(d), Kind: d.Kind, Rel: d.Rel, Title: title(d, src)}}
+	switch d.Kind {
+	case "readme":
+		x.readme = docs.ParseReadme(src, bl.cfg.Vocabulary)
+		x.doc.Unreadable = x.readme.Unreadable
+	case "spec":
+		x.spec = docs.ParseSpec(src)
+		x.doc.Unreadable = x.spec.Unreadable
+	case "uat":
+		x.uat = docs.ParseUAT(src, bl.cfg.Vocabulary)
+		x.doc.Unreadable = x.uat.Unreadable
+	case "roadmap":
+		x.roadmap = docs.ParseRoadmap(src, bl.cfg.Vocabulary)
+		x.doc.Unreadable = x.roadmap.Unreadable
+	case "adr":
+		x.adr = docs.ParseADR(d.Rel, src)
+		x.doc.Unreadable = x.adr.Unreadable
+	}
+	return x
+}
+
+// build parses and renders one doc.
+func (bl *Builder) build(r repoconfig.Repo, co string, d repos.Doc, src []byte, owners map[string]string) *built {
+	x := bl.parse(d, src)
+	if r.FileLink != "" && co == MainCheckout {
+		x.doc.FileURL = render.FileLink(r.FileLink, d.Rel, 0)
+	}
+	res := resolver{repo: r.Name, checkout: co, pattern: r.FileLink, owners: owners, seen: func(rel string) { x.images = append(x.images, rel) }}
+	if out, err := render.Render(src, d.Rel, res); err == nil {
+		x.doc.HTML = string(out.HTML)
+	} else {
+		x.doc.Problem = "couldn't be rendered"
+	}
+	return x
 }
 
 func problem(err error) string {

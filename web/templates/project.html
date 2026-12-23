@@ -7,7 +7,7 @@
       <div class="panel-h"><h2 id="roadmap-h">Roadmap</h2>{{if $s.StepsTotal}}<span class="count">{{$s.StepsDone}} / {{$s.StepsTotal}} steps</span>{{end}}</div>
       {{if .V.Roadmap.Phases}}<ul class="phases">
       {{range .V.Roadmap.Phases}}{{$done := 0}}{{range .Steps}}{{if or .Done .Skipped}}{{$done = add $done 1}}{{end}}{{end}}
-        <li><details{{if eq .ID $s.PhaseID}} open{{end}}>
+        <li><details data-keep="roadmap-{{.ID}}"{{if eq .ID $s.PhaseID}} open{{end}}>
           <summary><span class="ph-id">{{phaseid .ID}}</span> <span class="ph-title">{{.Title}}{{if eq .ID $s.PhaseID}} <span class="pill acc">current</span>{{end}}</span>
             <span class="ph-count count">{{$done}} / {{len .Steps}}</span><progress max="{{len .Steps}}" value="{{$done}}" aria-label="steps done in {{.Title}}"></progress></summary>
           {{if .DoneWhen}}<p class="done-when">{{.DoneWhen}}</p>{{end}}
@@ -24,7 +24,7 @@
       <div class="panel-h"><h2 id="uat-h">Acceptance tests</h2>{{if $s.UATTotal}}<span class="count">{{$s.UATDone}} / {{$s.UATTotal}} ticked</span>{{end}}</div>
       {{if .V.UAT.Phases}}<ul class="phases">
       {{range .V.UAT.Phases}}{{$done := 0}}{{range .Criteria}}{{if or .Ticked .NA}}{{$done = add $done 1}}{{end}}{{end}}
-        <li><details>
+        <li><details data-keep="uat-{{.ID}}">
           <summary><span class="ph-id">{{phaseid .ID}}</span> <span class="ph-title">{{.Title}}</span>
             <span class="ph-count count">{{$done}} / {{len .Criteria}}</span><progress max="{{len .Criteria}}" value="{{$done}}" aria-label="criteria ticked in {{.Title}}"></progress></summary>
           <ul class="items">{{range .Criteria}}<li>
@@ -38,6 +38,8 @@
   </div>
 
   <div class="min-w-0 space-y-6">
+    {{template "recent" .Feed}}
+
     {{if .V.Readme.Facts}}<section class="panel" aria-labelledby="facts-h">
       <div class="panel-h"><h2 id="facts-h">Facts</h2></div>
       <dl class="facts">{{range .V.Readme.Facts}}<dt>{{.Name}}</dt><dd>{{.Value}}</dd>{{end}}</dl>

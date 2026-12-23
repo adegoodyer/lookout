@@ -90,6 +90,7 @@ Environment variables, checked at start-up. A bad value stops the start and name
 | `LOOKOUT_CONFIG` | - | the path of `lookout.yaml`, which names the repos to read - required by `lookout serve`. Its shape is in [schema/lookout.schema.json](schema/lookout.schema.json) and `lookout check` reports every problem with its line |
 | `LOOKOUT_LISTEN` | `:8080` | the address to listen on, inside the container |
 | `LOOKOUT_ALLOWED_HOSTS` | `127.0.0.1:*,localhost:*,[::1]:*` | the host names lookout answers, as `host:port` with `*` for any port. A host beyond this machine needs `LOOKOUT_TOKEN_FILE` |
+| `LOOKOUT_POLL_INTERVAL` | `0` | how often to look for changes, such as `2s`, where file events don't reach the container (Docker Desktop on macOS and Windows can lose them). `0` uses file events. `lookout check --events` tells you whether they arrive |
 | `LOOKOUT_TOKEN_FILE` | - | a file holding an access token of at least 32 characters (`openssl rand -hex 32`). When it is set, every page asks for the token once per browser |
 
 ## Security

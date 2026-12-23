@@ -43,7 +43,7 @@ func pagesServer(t *testing.T) (*Server, string) {
 	cfg := &repoconfig.Config{Vocabulary: repoconfig.DefaultVocabulary, Repos: []repoconfig.Repo{{Name: "example", Path: root,
 		DefaultBranch: "master", Projects: "apps/*", Docs: repoconfig.DefaultDocs,
 		FileLink: "https://example.com/you/example/blob/master/{path}#L{line}"}}}
-	live := board.NewLive(cfg)
+	live := board.NewLive(cfg, 0, slog.New(slog.DiscardHandler))
 	allowed, _ := hosts.Parse(hosts.DefaultAllowed)
 	s, err := New(Options{Version: version.Info{Release: "test", Commit: "test"}, Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed,
 		Web: testWeb(t), Boards: live, Images: live, Statuses: repoconfig.DefaultVocabulary.Statuses,
@@ -147,7 +147,7 @@ func pagesServerAt(t *testing.T, root string) (*Server, string) {
 	t.Helper()
 	cfg := &repoconfig.Config{Vocabulary: repoconfig.DefaultVocabulary, Repos: []repoconfig.Repo{{Name: "example", Path: root,
 		DefaultBranch: "master", Projects: "apps/*", Docs: repoconfig.DefaultDocs}}}
-	live := board.NewLive(cfg)
+	live := board.NewLive(cfg, 0, slog.New(slog.DiscardHandler))
 	allowed, _ := hosts.Parse(hosts.DefaultAllowed)
 	s, err := New(Options{Version: version.Info{Release: "test", Commit: "test"}, Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed,
 		Web: testWeb(t), Boards: live, Images: live, Statuses: repoconfig.DefaultVocabulary.Statuses})

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
@@ -69,5 +70,18 @@ func TestBadAllowedHosts(t *testing.T) {
 	_, err := Load(env(map[string]string{"LOOKOUT_ALLOWED_HOSTS": "localhost"}))
 	if err == nil || !strings.Contains(err.Error(), "host:port") {
 		t.Errorf("want host:port: %v", err)
+	}
+}
+
+func TestPollInterval(t *testing.T) {
+	for v, want := range map[string]time.Duration{"": 0, "0": 0, "2s": 2 * time.Second, "500ms": 500 * time.Millisecond} {
+		if c, err := Load(env(map[string]string{"LOOKOUT_POLL_INTERVAL": v})); err != nil || c.Poll != want {
+			t.Errorf("%q: %s, %v", v, c.Poll, err)
+		}
+	}
+	for _, v := range []string{"2", "1ms", "-2s", "1h", "often"} {
+		if _, err := Load(env(map[string]string{"LOOKOUT_POLL_INTERVAL": v})); err == nil || !strings.Contains(err.Error(), "LOOKOUT_POLL_INTERVAL") {
+			t.Errorf("%q: %v", v, err)
+		}
 	}
 }

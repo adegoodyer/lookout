@@ -1,8 +1,9 @@
 {{define "content"}}{{with .Data}}
 <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
   <h1 class="text-2xl font-semibold">Projects</h1>
-  <p class="font-mono text-[0.75rem] text-dim">{{.Shown}} of {{.Total}} shown · read at {{.Built}}</p>
+  <p class="font-mono text-[0.75rem] text-dim">{{.Shown}} of {{.Total}} shown</p>
 </div>
+{{template "slow" .Feed.Notice}}
 
 <nav class="filters mt-4" aria-label="Filter the projects">
   {{if gt (len .Repos) 1}}<div class="filter-row"><span class="filter-label">Repo</span>
@@ -46,7 +47,9 @@
 </div>
 {{else}}<p class="panel mt-4 px-4 py-3.5">No projects match - <a href="/">show all</a>.</p>{{end}}
 
-{{if .Warnings}}<details class="panel mt-6 px-4 py-3">
+<div class="mt-6">{{template "recent" .Feed}}</div>
+
+{{if .Warnings}}<details data-keep="warnings" class="panel mt-6 px-4 py-3">
   <summary class="cursor-pointer font-ui text-[0.88rem] font-medium">{{plural (len .Warnings) "thing" "things"}} lookout couldn't read</summary>
   <ul class="mt-2 list-disc pl-5 text-[0.85rem]">{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>
 </details>{{end}}

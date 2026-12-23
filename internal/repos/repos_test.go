@@ -8,8 +8,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	git "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
 
 	"github.com/adegoodyer/lookout/internal/repoconfig"
 )
@@ -276,5 +278,73 @@ func TestMaintenancePacks(t *testing.T) {
 	ch := project(t, s, "example/ledger").Changed()
 	if len(ch) != 1 || !slices.Equal(ch[0].Changed, []string{"apps/ledger/docs/03-roadmap.md"}) {
 		t.Errorf("ledger changes with maintenance packs: %+v", ch)
+	}
+}
+
+// The early-stopping merge base agrees with git's on every pair of commits in a history with merges both ways.
+func TestMergeBaseMatchesGit(t *testing.T) {
+	root := fixture(t)
+	run := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@example.invalid"}, args...)...)
+		cmd.Dir = root
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	for _, b := range []string{"one", "two"} {
+		run("branch", b)
+	}
+	for i := 0; i < 4; i++ {
+		for _, b := range []string{"one", "master", "two"} {
+			run("checkout", "-q", b)
+			run("commit", "-q", "--allow-empty", "-m", b)
+		}
+		run("merge", "-q", "-m", "m", "one") // one into two, then master into one
+		run("checkout", "-q", "one")
+		run("merge", "-q", "-m", "m", "master")
+	}
+	gr, closeRepo, err := openRepo(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeRepo()
+	all := strings.Fields(run("rev-list", "--all"))
+	for i, a := range all {
+		for _, b := range all[i:] {
+			ca, _ := gr.CommitObject(plumbing.NewHash(a))
+			cb, _ := gr.CommitObject(plumbing.NewHash(b))
+			want := strings.Fields(run("merge-base", "--all", a, b))
+			if got := mergeBase(ca, cb); got == nil || !slices.Contains(want, got.Hash.String()) {
+				t.Fatalf("merge base of %s %s: %v, git says %v", a[:8], b[:8], got, want)
+			}
+		}
+	}
+}
+
+// What a Finder remembers never hides a change: an edit, an edit of the same size and a new commit all show.
+func TestFinderSeesChanges(t *testing.T) {
+	root := fixture(t)
+	f, cfg := NewFinder(), config(root)
+	doc := filepath.Join(root, ".worktrees/feature-pantry/apps/ledger/docs/01-specification.md")
+	base, _ := os.ReadFile(doc)
+	changes := func() []string { return project(t, f.Discover(cfg), "example/ledger").Changed()[0].Changed }
+	spec := "apps/ledger/docs/01-specification.md"
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(doc, old, old); err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(changes(), spec) || len(f.files) == 0 {
+		t.Fatal("the spec isn't changed yet, and should be remembered")
+	}
+	writeFile(t, doc, strings.Replace(string(base), "S", "Z", 1)) // the same size
+	if !slices.Contains(changes(), spec) {
+		t.Error("an edit of the same size was missed")
+	}
+	writeFile(t, doc, string(base))
+	if slices.Contains(changes(), spec) {
+		t.Error("putting it back still counts as changed")
 	}
 }

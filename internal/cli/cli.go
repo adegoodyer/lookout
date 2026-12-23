@@ -240,7 +240,7 @@ func serveCmd(v version.Info) *cobra.Command {
 
 func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v version.Info, log *slog.Logger) error {
 	start := time.Now()
-	live := board.NewLive(rc)
+	live := board.NewLive(rc, cfg.Poll, log)
 	b := live.Current()
 	log.Info("board built", "projects", len(b.Projects), "warnings", len(b.Warnings), "ms", time.Since(start).Milliseconds())
 	s, err := http.New(http.Options{Version: v, Log: log, AllowedHosts: cfg.AllowedHosts, Footer: rc.Footer, Token: cfg.Token,
@@ -257,6 +257,7 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 	}
 	log.Info("serving", "addr", cfg.Listen, "version", v.Release, "commit", v.Commit, "repos", len(rc.Repos))
 
+	go live.Run(ctx)
 	errs := make(chan error, 1)
 	go func() { errs <- srv.Serve(ln) }()
 	select {
@@ -277,8 +278,8 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 	return nil
 }
 
-// newHTTPServer never ships the zero-value server: every timeout is set. WriteTimeout will be lifted for the live
-// stream's route alone when it arrives.
+// newHTTPServer never ships the zero-value server: every timeout is set. The live stream lifts them for its own
+// route.
 func newHTTPServer(addr string, h nethttp.Handler) *nethttp.Server {
 	return &nethttp.Server{
 		Addr:              addr,

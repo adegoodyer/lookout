@@ -38,6 +38,10 @@ type Checkout struct {
 	Branch   string // empty when HEAD is detached
 	Head     string // the commit, 8 characters
 	HeadTime time.Time
+	Subject  string    // the head commit's first line
+	Active   time.Time // the last sign of work: a changed doc, the index or HEAD
+
+	commit plumbing.Hash
 }
 
 // Label is how pages name the checkout: its worktree name, or the repo's default branch for the main checkout.
@@ -59,7 +63,8 @@ type Version struct {
 	Checkout *Checkout
 	Dir      string // the project's directory, relative to the checkout
 	Docs     []Doc
-	Changed  []string // in a worktree, the docs that differ from the default branch (Rel), sorted
+	Base     map[string][]byte // each changed doc as it was where the branch left the default branch; absent when new
+	Changed  []string          // in a worktree, the docs that differ from the default branch (Rel), sorted
 }
 
 // Project is one project, with its version in each checkout that has it.
@@ -91,17 +96,49 @@ type Snapshot struct {
 	Checkouts []*Checkout
 	Projects  []*Project
 	Warnings  []string // what couldn't be read and why - lookout check prints them, the pages show them
+
+	Watch []string // the directories whose files decide what a board shows
+
+	find    *Finder
+	watched map[string]bool
 }
 
 // Discover reads every configured repo. A repo or worktree that can't be read is a warning, not a failure: the rest
 // still show.
-func Discover(cfg *repoconfig.Config) *Snapshot {
-	s := &Snapshot{}
+func Discover(cfg *repoconfig.Config) *Snapshot { return NewFinder().Discover(cfg) }
+
+func discover(cfg *repoconfig.Config, f *Finder) *Snapshot {
+	s := &Snapshot{find: f}
 	for _, r := range cfg.Repos {
 		s.repo(r)
 	}
 	sort.SliceStable(s.Projects, func(i, j int) bool { return s.Projects[i].ID < s.Projects[j].ID })
 	return s
+}
+
+// watch adds a directory to watch, once and only when it is there: its parent is watched too, so one made later is
+// picked up by the pass that its making starts.
+func (s *Snapshot) watch(dir string) {
+	if s.watched[dir] {
+		return
+	}
+	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+		return
+	}
+	if s.watched == nil {
+		s.watched = map[string]bool{}
+	}
+	s.watched[dir] = true
+	s.Watch = append(s.Watch, dir)
+}
+
+// active moves the checkout's last sign of work forward to the newest of files.
+func (c *Checkout) active(files ...string) {
+	for _, f := range files {
+		if st, err := os.Stat(f); err == nil && st.ModTime().After(c.Active) {
+			c.Active = st.ModTime()
+		}
+	}
 }
 
 // warn records a warning once - every worktree has the same files, so the same reason would repeat per checkout.
@@ -113,7 +150,7 @@ func (s *Snapshot) warn(format string, args ...any) {
 }
 
 func (s *Snapshot) repo(r repoconfig.Repo) {
-	main, gr, closeMain, err := open(r.Name, Main, "", r.Path)
+	main, gr, closeMain, err := open(r.Name, Main, "", r.Path, nil)
 	if err != nil {
 		s.warn("%s: can't read the repo at its path: %v", r.Name, err)
 		return
@@ -124,7 +161,7 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 		s.warn("%s: no branch %s, so worktree changes can't be compared with it", r.Name, r.DefaultBranch)
 	}
 	checkouts := []*Checkout{main}
-	bases := map[*Checkout]*object.Tree{}
+	bases := map[*Checkout]*object.Commit{}
 	if r.Worktrees != "" {
 		dirs, _ := filepath.Glob(filepath.Join(r.Path, filepath.FromSlash(r.Worktrees)))
 		sort.Strings(dirs)
@@ -132,7 +169,9 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 			if st, err := os.Stat(filepath.Join(d, ".git")); err != nil || st.IsDir() {
 				continue // a linked worktree has a .git file, not a directory
 			}
-			wt, wgr, closeWT, err := open(r.Name, Worktree, filepath.Base(d), d)
+			// its commits are read through the main checkout's handle: worktrees share one object store, and opening
+			// its packs once per worktree is most of the cost
+			wt, _, closeWT, err := open(r.Name, Worktree, filepath.Base(d), d, gr)
 			if err != nil {
 				if mountedElsewhere(r.Path, d) {
 					// the repo has this worktree's git data, but the path its .git file names isn't here: the repo is
@@ -143,13 +182,30 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 				s.warn("%s: worktree %s can't be read: %v", r.Name, filepath.Base(d), err)
 				continue
 			}
-			// open until this repo is done: the base tree loads its subtrees lazily, through this handle
-			defer closeWT()
+			closeWT()
 			checkouts = append(checkouts, wt)
-			bases[wt] = baseTree(wgr, defaultCommit)
+			bases[wt] = s.find.base(gr, wt.commit, defaultCommit)
 		}
 	}
 	s.Checkouts = append(s.Checkouts, checkouts...)
+	if r.Worktrees != "" {
+		s.watch(filepath.Dir(filepath.Join(r.Path, filepath.FromSlash(r.Worktrees))))
+	}
+	for _, c := range checkouts {
+		if gitdir, _, err := gitDirs(c.Path); err == nil {
+			s.watch(gitdir) // HEAD and the index
+			c.active(filepath.Join(gitdir, "HEAD"), filepath.Join(gitdir, "index"))
+		}
+		if r.Projects != "." {
+			s.watch(filepath.Dir(filepath.Join(c.Path, filepath.FromSlash(r.Projects))))
+		}
+	}
+	if _, common, err := gitDirs(r.Path); err == nil {
+		if common == "" {
+			common = filepath.Join(r.Path, ".git")
+		}
+		s.watch(filepath.Dir(filepath.Join(common, "refs", "heads", filepath.FromSlash(r.DefaultBranch))))
+	}
 
 	byName := map[string]*Project{}
 	var order []string
@@ -162,10 +218,14 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 				order = append(order, f.name)
 			}
 			v := &Version{Checkout: c, Dir: f.dir, Docs: s.docs(r, c, f)}
+			s.watch(filepath.Join(c.Path, filepath.FromSlash(f.dir)))
+			for _, l := range []string{f.layout.Readme, f.layout.Spec, f.layout.UAT, f.layout.Roadmap, f.layout.ADRs} {
+				s.watch(filepath.Dir(filepath.Join(c.Path, filepath.FromSlash(path.Join(f.dir, l)))))
+			}
 			if c.Kind == Main {
 				p.Main = v
 			} else {
-				v.Changed = changed(r, c, v, bases[c])
+				v.Changed, v.Base = s.find.changed(gr, r, c, v, bases[c])
 			}
 			p.Versions = append(p.Versions, v)
 		}
@@ -228,7 +288,7 @@ func (s *Snapshot) docs(r repoconfig.Repo, c *Checkout, f projectDir) []Doc {
 	var out []Doc
 	add := func(kind, rel string) {
 		rel = path.Clean(path.Join(f.dir, rel))
-		if why := Refused(rel, r.Exclude); why != "" {
+		if why := s.find.refused(r.Name, rel, r.Exclude); why != "" {
 			s.warn("%s: %s isn't read - %s", r.Name, rel, why)
 			return
 		}
@@ -250,31 +310,9 @@ func (s *Snapshot) docs(r repoconfig.Repo, c *Checkout, f projectDir) []Doc {
 	return out
 }
 
-// changed lists a worktree version's docs that differ from where its branch left the default branch (the merge
-// base), committed or not. Measured from there, a doc the default branch has changed since doesn't count as the
-// worktree's. Blob hashes are compared, so nothing is decompressed.
-func changed(r repoconfig.Repo, c *Checkout, v *Version, base *object.Tree) []string {
-	if base == nil {
-		return nil
-	}
-	var out []string
-	for _, d := range v.Docs {
-		mine, err := ReadFile(c.Path, d.Rel, r.Exclude)
-		if err != nil {
-			continue
-		}
-		entry, err := base.FindEntry(d.Rel)
-		if err != nil || entry.Hash != plumbing.ComputeHash(plumbing.BlobObject, mine) {
-			out = append(out, d.Rel) // new on the branch, or different
-		}
-	}
-	sort.Strings(out)
-	return out
-}
-
 // open reads a checkout's branch and head through go-git. A linked worktree finds its repo through its .git file.
-// The caller closes it once done with the repository.
-func open(repo string, kind Kind, name, dir string) (*Checkout, *git.Repository, func(), error) {
+// The caller closes it once done with the repository. objects reads its commits, or its own store when nil.
+func open(repo string, kind Kind, name, dir string, objects *git.Repository) (*Checkout, *git.Repository, func(), error) {
 	gr, closeRepo, err := openRepo(dir)
 	if err != nil {
 		return nil, nil, nil, err
@@ -292,8 +330,13 @@ func open(repo string, kind Kind, name, dir string) (*Checkout, *git.Repository,
 		c.Branch = head.Name().Short()
 	}
 	c.Head = head.Hash().String()[:8]
-	if commit, err := gr.CommitObject(head.Hash()); err == nil {
+	c.commit = head.Hash()
+	if objects == nil {
+		objects = gr
+	}
+	if commit, err := objects.CommitObject(head.Hash()); err == nil {
 		c.HeadTime = commit.Committer.When
+		c.Subject, _, _ = strings.Cut(commit.Message, "\n")
 	}
 	return c, gr, closeRepo, nil
 }
@@ -309,25 +352,4 @@ func branchCommit(gr *git.Repository, branch string) *object.Commit {
 		return nil
 	}
 	return commit
-}
-
-// baseTree is the tree a worktree's branch started from on the default branch - their merge base. With no common
-// commit it falls back to the default branch itself; nil when there's nothing to compare with.
-func baseTree(wgr *git.Repository, defaultCommit *object.Commit) *object.Tree {
-	if defaultCommit == nil {
-		return nil
-	}
-	base := defaultCommit
-	if head, err := wgr.Head(); err == nil {
-		if hc, err := wgr.CommitObject(head.Hash()); err == nil {
-			if mb, err := hc.MergeBase(defaultCommit); err == nil && len(mb) > 0 {
-				base = mb[0]
-			}
-		}
-	}
-	tree, err := base.Tree()
-	if err != nil {
-		return nil
-	}
-	return tree
 }

@@ -245,6 +245,11 @@ func TestSettingsAndNoFlash(t *testing.T) {
 // boards hands the pages a fixed board
 type boards struct{ b *board.Board }
 
-func (b boards) Current() *board.Board { return b.b }
+func (b boards) Current() *board.Board                { return b.b }
+func (b boards) Seq() uint64                          { return 0 }
+func (b boards) Events() []board.Event                { return nil }
+func (b boards) Notice() string                       { return "" }
+func (b boards) Subscribe() (<-chan struct{}, func()) { return nil, func() {} }
+func (b boards) Counts() (uint64, uint64)             { return 0, 0 }
 
 func emptyBoard() boards { return boards{b: &board.Board{Built: time.Now()}} }

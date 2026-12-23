@@ -16,7 +16,10 @@
       <svg class="size-5 text-acc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/></svg>
       lookout
     </a>
-    <nav class="ml-auto flex items-center gap-1" aria-label="Page tools">
+    <nav class="site-nav" aria-label="Pages">
+      <a href="/"{{if eq .Title "Board"}} aria-current="page"{{end}}>Projects</a><a href="/worktrees"{{if eq .Title "Worktrees"}} aria-current="page"{{end}}>Worktrees</a><a href="/activity"{{if eq .Title "Activity"}} aria-current="page"{{end}}>Activity</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-1">
       <button class="icon-btn" type="button" data-action="theme-toggle" aria-label="Switch between light and dark">
         <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
       </button>
@@ -26,12 +29,15 @@
       {{if .Auth}}<form method="post" action="/signout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="icon-btn" type="submit" aria-label="Sign out">
         <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
       </button></form>{{end}}
-    </nav>
+    </div>
   </div>
 </header>
-<main class="mx-auto w-full max-w-[1440px] flex-1 px-4 py-7 sm:px-7">
+<div class="flex flex-1 flex-col"{{if .Live}} hx-ext="sse" sse-connect="/events?seen={{.Live}}"{{end}}>
+{{if .Live}}<p id="live-stopped" class="stopped" role="status" hidden>Live updates stopped - this page may be out of date. Trying to reconnect.</p>{{end}}
+<main id="main" class="mx-auto w-full max-w-[1440px] flex-1 px-4 py-7 sm:px-7"{{if .Live}} hx-get="" hx-trigger="sse:board" hx-select="#main &gt; *"{{end}}>
 {{template "content" .}}
 </main>
+</div>
 <footer class="border-t border-line">
   <div class="mx-auto flex max-w-[1440px] flex-col justify-between gap-1 px-4 py-3.5 font-mono text-[0.75rem] text-dim sm:flex-row sm:px-7">
     <span>lookout · {{.Version.Release}} · build {{.Version.Commit}}</span>
