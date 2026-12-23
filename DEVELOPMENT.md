@@ -16,17 +16,20 @@ internal/
 web/
   templates/         the pages (html/template): layout.html, then one file per page
   static/            the stylesheet, embedded in the binary
+scripts/             the docs check
 tools/               go.mod of its own that pins govulncheck
+.github/workflows/   CI (every push and pull request) and Vulnerabilities (daily too)
 Dockerfile           the container image
 ```
 
 ## Tasks
-Needs [mise](https://mise.jdx.dev), which installs Go, Task, golangci-lint and gitleaks at the versions in [mise.toml](mise.toml) (`mise install`).
+Needs [mise](https://mise.jdx.dev), which installs Go, Task, golangci-lint and gitleaks at the versions in [mise.toml](mise.toml) (`mise install`), plus Python 3 for the docs check.
 
 ```bash
 task check     # everything CI runs - before pushing
 task test      # the tests, with the race detector
 task lint      # formatting, go vet, golangci-lint and a tidy go.mod
+task docs      # links between the docs; every picture has a light and a dark file
 task vuln      # govulncheck, pinned in tools/go.mod
 task secrets   # gitleaks over every commit
 task build     # bin/lookout

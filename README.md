@@ -1,6 +1,8 @@
 # lookout
 
 [![Status: work in progress](https://img.shields.io/badge/status-work_in_progress-orange)](#status)
+[![CI](https://github.com/adegoodyer/lookout/actions/workflows/ci.yml/badge.svg)](https://github.com/adegoodyer/lookout/actions/workflows/ci.yml)
+[![Vulnerabilities](https://github.com/adegoodyer/lookout/actions/workflows/vulnerabilities.yml/badge.svg)](https://github.com/adegoodyer/lookout/actions/workflows/vulnerabilities.yml)
 [![Go version](https://img.shields.io/github/go-mod/go-version/adegoodyer/lookout)](go.mod)
 [![Go Reference](https://pkg.go.dev/badge/github.com/adegoodyer/lookout.svg)](https://pkg.go.dev/github.com/adegoodyer/lookout)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
