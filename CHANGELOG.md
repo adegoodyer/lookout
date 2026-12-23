@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - `lookout.yaml`, named by `LOOKOUT_CONFIG`: the repos to read with their worktrees, where each project's docs are (the App Factory layout by default), the words the docs use, the checks and the board-sync targets. `lookout serve` won't start without a valid one
 - `schema/lookout.schema.json`: the config's JSON Schema, for editors and for `lookout check [file]`, which reports every problem with its line - including what a schema can't catch, such as two repos with one name or a sync target over plain http to another machine

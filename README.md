@@ -24,11 +24,11 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 - [Licence](#licence)
 
 ## Status
-**Work in progress - nothing is released yet.** This repository holds the server's skeleton: the health, version and metrics endpoints, the security headers, the host check and the container image. Each release adds one of the parts below, in this order:
+**Work in progress - v0.1 is out: the board.** It reads your repos and their worktrees and shows every project, but a page shows a change only when reloaded. Each release after it adds one of the parts below, in this order:
 
 | Release | Adds |
 | ------- | ---- |
-| v0.1 | the board: your repos, projects and worktrees found from a config file, each project's docs read and rendered, a portfolio overview and a page per project |
+| v0.1 (out) | the board: your repos, projects and worktrees found from a config file, each project's docs read and rendered, a portfolio overview and a page per project |
 | v0.2 | live updates: pages change as files change, a feed of what just happened and a view of what each worktree is changing, with a diff against the default branch |
 | v0.3 | Ctrl+K search over every doc, step and criterion and checks that point out docs drifting from their layout |
 | v0.4 | a dependency map of phases and steps, across projects too |
@@ -56,27 +56,31 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 lookout is one Go binary in a small container. It reads your repos through read-only mounts, at the same paths as on your machine so that each worktree's link back to its repo still works. It watches the directories that hold your docs, parses each change into a model kept in memory and sends the update to open pages. Where your docs live and how they are laid out comes from a config file, with a default layout (`docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/`) that you can change per repo.
 
 ## Running It
-Until v0.1 there is no image or release to download. To try it from source with Go 1.27 or later, on the example repo
-in this repository - three made-up projects and a worktree:
+To try it on the example repo in this repository - three made-up projects and a worktree - with Docker and Git:
 
 ```bash
 git clone https://github.com/adegoodyer/lookout
 cd lookout
 
-# the CSS and JavaScript, once - it downloads the Tailwind CLI the first time (no Node needed)
-go run ./cmd/build
-
 # a real git repo with a worktree, made from examples/repo and a lookout.yaml for it
 examples/make-repo.sh /tmp/lookout-example
 
-# serve it on http://127.0.0.1:8080
-LOOKOUT_CONFIG=/tmp/lookout-example/lookout.yaml go run ./cmd/lookout serve
+# the example repo mounted read-only at its own path, the config beside it; open http://127.0.0.1:8686
+docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
+  -v /tmp/lookout-example:/tmp/lookout-example:ro -e LOOKOUT_CONFIG=/tmp/lookout-example/lookout.yaml \
+  ghcr.io/adegoodyer/lookout:0.1.0
 
 cd -
 ```
 
 To run it on your own repos, copy [examples/compose.yaml](examples/compose.yaml) beside a `lookout.yaml` of your own,
-set the paths and run `docker compose up -d`. The repos are mounted read-only at the same path as on your machine.
+set the paths and run `docker compose up -d`. The repos are mounted read-only at the same path as on your machine,
+because each worktree's `.git` file names its repo by that path. `lookout check` (`docker compose exec lookout
+/lookout check`) says what it can read and why not.
+
+To build it from source instead, with Go 1.27 or later: `go run ./cmd/build` once for the CSS and JavaScript (no Node),
+then `LOOKOUT_CONFIG=/tmp/lookout-example/lookout.yaml go run ./cmd/lookout serve` serves the example on
+http://127.0.0.1:8080.
 
 ## Settings
 Environment variables, checked at start-up. A bad value stops the start and names the variable.
