@@ -6,6 +6,9 @@
 - `lookout.yaml`, named by `LOOKOUT_CONFIG`: the repos to read with their worktrees, where each project's docs are (the App Factory layout by default), the words the docs use, the checks and the board-sync targets. `lookout serve` won't start without a valid one
 - `schema/lookout.schema.json`: the config's JSON Schema, for editors and for `lookout check [file]`, which reports every problem with its line - including what a schema can't catch, such as two repos with one name or a sync target over plain http to another machine
 - `LOOKOUT_TOKEN_FILE`: a host beyond this machine now asks for it by name
+- finding what to read: each repo's main checkout and its worktrees (through go-git, with no git binary), the projects in each, drafts that exist only in a worktree and for each worktree the docs it changed since its branch left the default branch
+- reading git maintenance's `loose-*.pack` files, which go-git doesn't look for: without them, recent commits in a repo where `git maintenance` runs can't be found
+- the never-read rules: lookout opens only a project's configured docs, never a path that leaves the checkout, a link that points outside it, anything in `.git` or a file that holds secrets (`.env`, keys, token files, Terraform state), whatever the config says
 
 ## [0.0.1] - 2026-12-23
 

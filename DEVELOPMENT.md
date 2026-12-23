@@ -13,6 +13,7 @@ internal/
   config/            settings from environment variables, checked at start-up
   hosts/             the Host allow-list that stops DNS rebinding
   repoconfig/        lookout.yaml: checked against the schema, then the rules a schema can't express
+  repos/             finding checkouts, worktrees, projects and docs; the reader that never leaves a checkout
   http/              the server: routes, the Host guard, the security headers and CSP, metrics, logging
   version/           the release and commit stamped in at build time
 web/
