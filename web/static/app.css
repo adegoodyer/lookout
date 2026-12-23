@@ -9,3 +9,11 @@ footer { margin-top: auto; border-top: 1px solid var(--line); color: var(--dim);
 main { padding: 1.5rem 1.25rem; max-width: 60rem; }
 .brand { color: var(--fg); font-weight: 600; text-decoration: none; }
 h1 { font-size: 1.4rem; margin: 0 0 0.5rem; }
+/* a doc's light and dark picture pair: the one for lookout's theme shows, the system's when none is set */
+.themed .theme-dark { display: none; }
+:root[data-theme="dark"] .themed .theme-light { display: none; }
+:root[data-theme="dark"] .themed .theme-dark { display: inline; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .themed .theme-light { display: none; }
+  :root:not([data-theme="light"]) .themed .theme-dark { display: inline; }
+}

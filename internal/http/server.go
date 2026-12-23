@@ -21,6 +21,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/adegoodyer/lookout/internal/hosts"
+	"github.com/adegoodyer/lookout/internal/repos"
 	"github.com/adegoodyer/lookout/internal/version"
 	"github.com/adegoodyer/lookout/web"
 )
@@ -32,6 +33,7 @@ type Options struct {
 	AllowedHosts hosts.List
 	Footer       string
 	Repos        []string // the configured repos' names
+	Images       Images   // the images docs show - nil serves none
 	Web          fs.FS    // templates and static files - web.FS when nil
 }
 
@@ -76,6 +78,7 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /{$}", s.index)
 	mux.Handle("GET /static/", staticFiles(static))
 	mux.HandleFunc("GET /robots.txt", robots)
+	mux.HandleFunc("GET /img/{repo}/{checkout}/{path...}", s.image)
 	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.HandleFunc("GET /readyz", s.readyz)
 	mux.HandleFunc("GET /version", s.version)
@@ -191,6 +194,42 @@ func plain(w http.ResponseWriter) {
 func robots(w http.ResponseWriter, _ *http.Request) {
 	plain(w)
 	_, _ = w.Write([]byte("User-agent: *\nDisallow: /\n"))
+}
+
+// Images says which images lookout may serve: only ones a rendered doc shows, so a request can't name any file in a
+// repo (UAT N.4). It returns the checkout's root and the repo's exclude globs.
+type Images interface {
+	Image(repo, checkout, rel string) (root string, exclude []string, ok bool)
+}
+
+// imageTypes are the only files the image route serves, by extension.
+var imageTypes = map[string]string{".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml"}
+
+// image serves an image a doc shows, read through the same rules as the docs. An SVG can hold script, which never runs
+// in an <img> but would if its URL were opened, so it gets a sandboxing CSP of its own (UAT N.6).
+func (s *Server) image(w http.ResponseWriter, r *http.Request) {
+	rel := r.PathValue("path")
+	ctype, known := imageTypes[strings.ToLower(path.Ext(rel))]
+	if s.opts.Images == nil || !known {
+		http.NotFound(w, r)
+		return
+	}
+	root, exclude, ok := s.opts.Images.Image(r.PathValue("repo"), r.PathValue("checkout"), rel)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	b, err := repos.ReadFile(root, rel, exclude)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", ctype)
+	w.Header().Set("Cache-Control", "no-cache")
+	if ctype == "image/svg+xml" {
+		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:")
+	}
+	_, _ = w.Write(b)
 }
 
 // staticFiles serves files, never a directory listing.
