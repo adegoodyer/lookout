@@ -1,0 +1,20 @@
+# lookout with Docker Compose - copy this beside your lookout.yaml, set the paths, then: docker compose up -d
+# The repo is mounted read-only at the same path as on your machine, so its worktrees' .git files still point at it.
+name: lookout
+
+services:
+  lookout:
+    image: ghcr.io/adegoodyer/lookout:latest  # pin a version (0.1.0) once you rely on it
+    user: "1000:1000"                         # your uid and gid (id -u, id -g), so lookout can read your repos
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    ports: ["127.0.0.1:8686:8080"]           # this machine only
+    volumes:
+      - /home/you/src/example:/home/you/src/example:ro
+      - ./lookout.yaml:/etc/lookout/lookout.yaml:ro
+    environment:
+      LOOKOUT_CONFIG: /etc/lookout/lookout.yaml
+    stop_grace_period: 25s
+    restart: unless-stopped

@@ -1,0 +1,46 @@
+const { test, expect } = require("@playwright/test");
+
+test("the overview lists every example project with its status", async ({ page }) => {
+  await page.goto("/");
+  const rows = page.locator("table.board tbody tr");
+  await expect(rows).toHaveCount(4);
+  await expect(page.locator('a.pname[href="/p/example/ledger"]')).toBeVisible();
+  await expect(rows.filter({ hasText: "ledger" }).locator(".pill")).toHaveText("building");
+  await expect(rows.filter({ hasText: "pantry" }).locator(".pill")).toHaveText("live");
+  await expect(rows.filter({ hasText: "beacon" })).toContainText("draft in feature-search");
+  await expect(rows.filter({ hasText: "ledger" })).toContainText("changed in feature-search");
+  await expect(rows.filter({ hasText: "ledger" })).toContainText("3 / 5"); // steps done on master
+});
+
+test("a worktree's version shows its own progress", async ({ page }) => {
+  await page.goto("/p/example/ledger");
+  await page.getByRole("link", { name: /feature-search/ }).click();
+  await expect(page).toHaveURL(/\?v=feature-search/);
+  await expect(page.locator(".panel-h").filter({ hasText: "Roadmap" })).toContainText("4 / 5 steps");
+  await expect(page.locator(".tabs")).toContainText("changed");
+});
+
+test("a doc shows its diagram for the theme lookout is set to", async ({ page }) => {
+  await page.goto("/p/example/ledger/doc/spec");
+  const light = page.locator(".themed .theme-light");
+  const dark = page.locator(".themed .theme-dark");
+  await expect(light).toBeVisible();
+  await expect(dark).toBeHidden();
+  await page.getByRole("button", { name: "Switch between light and dark" }).click();
+  await expect(dark).toBeVisible();
+  await expect(light).toBeHidden();
+  const res = await page.request.get(await dark.getAttribute("src"));
+  expect(res.status()).toBe(200);
+});
+
+test("lookout's own 404 page", async ({ page }) => {
+  const res = await page.goto("/no-such-page");
+  expect(res.status()).toBe(404);
+  await expect(page.locator("h1")).toHaveText("Not found");
+});
+
+test("a search query in the URL never reaches the log", async ({ page }) => {
+  // scripts/e2e.sh searches the log for this text once the tests are done (UAT X.3)
+  await page.goto("/?q=secret-search-text");
+  await expect(page.locator("h1")).toHaveText("Projects");
+});

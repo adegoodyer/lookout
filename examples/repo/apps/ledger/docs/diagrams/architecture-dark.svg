@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="140" viewBox="0 0 520 140" font-family="system-ui, sans-serif" role="img" aria-label="The browser talks to the ledger server, which keeps its data in Postgres">
+  <rect x="1" y="1" width="518" height="138" rx="8" fill="#161b22" stroke="#9198a1"/>
+  <rect x="20" y="45" width="120" height="50" rx="6" fill="#262c36" stroke="#9198a1"/><text x="80" y="75" text-anchor="middle" font-size="14" fill="#f0f6fc">Browser</text>
+  <rect x="200" y="45" width="120" height="50" rx="6" fill="#262c36" stroke="#9198a1"/><text x="260" y="75" text-anchor="middle" font-size="14" fill="#f0f6fc">ledger</text>
+  <rect x="380" y="45" width="120" height="50" rx="6" fill="#262c36" stroke="#9198a1"/><text x="440" y="75" text-anchor="middle" font-size="14" fill="#f0f6fc">Postgres</text>
+  <line x1="140" y1="70" x2="196" y2="70" stroke="#f0f6fc" stroke-width="1.5"/><line x1="320" y1="70" x2="376" y2="70" stroke="#f0f6fc" stroke-width="1.5"/>
+  <text x="20" y="28" font-size="14" font-weight="600" fill="#f0f6fc">ledger - how it fits together</text>
+</svg>

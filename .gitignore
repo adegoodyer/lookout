@@ -8,5 +8,8 @@
 .vscode/
 /.task/
 /.bin/
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
 web/static/dist/*
 !web/static/dist/.gitkeep

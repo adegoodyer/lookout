@@ -9,6 +9,11 @@
 
 lookout is a live, read-only board over the planning docs in your git repos: each project's README, specification, acceptance tests, roadmap and decision records. It reads them from your main checkout and from every worktree, so when you or a coding agent edit a roadmap in a worktree, the board shows it within a second, long before the change is merged. It runs as a container on your own machine, with your repos mounted read-only.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
+  <img alt="lookout's overview of the example repo: four projects with their status, current phase, steps done, criteria ticked, decision records and open questions; one is a draft that exists only in a worktree" src="docs/images/overview-light.png">
+</picture>
+
 - [Status](#status)
 - [What It Does](#what-it-does)
 - [How It Works](#how-it-works)
@@ -42,23 +47,36 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 | board sync | one-way: the docs win and the receiving app makes its board match, through a documented JSON contract that anyone can implement |
 | nothing stored | no database and no files written: every page is built from your repos, so a restart shows the same board |
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/project-dark.png">
+  <img alt="A project page: the version switcher between the main checkout and a worktree, tabs for each doc, the roadmap's phases with each step's status and a link to open it on GitHub and the README's facts" src="docs/images/project-light.png">
+</picture>
+
 ## How It Works
 lookout is one Go binary in a small container. It reads your repos through read-only mounts, at the same paths as on your machine so that each worktree's link back to its repo still works. It watches the directories that hold your docs, parses each change into a model kept in memory and sends the update to open pages. Where your docs live and how they are laid out comes from a config file, with a default layout (`docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/`) that you can change per repo.
 
 ## Running It
-Until v0.1 there is no image or release to download and the skeleton serves an empty page. To try it from source with Go 1.27 or later:
+Until v0.1 there is no image or release to download. To try it from source with Go 1.27 or later, on the example repo
+in this repository - three made-up projects and a worktree:
 
 ```bash
 git clone https://github.com/adegoodyer/lookout
 cd lookout
 
-# serve on http://127.0.0.1:8080
-go run ./cmd/lookout serve
+# the CSS and JavaScript, once - it downloads the Tailwind CLI the first time (no Node needed)
+go run ./cmd/build
+
+# a real git repo with a worktree, made from examples/repo and a lookout.yaml for it
+examples/make-repo.sh /tmp/lookout-example
+
+# serve it on http://127.0.0.1:8080
+LOOKOUT_CONFIG=/tmp/lookout-example/lookout.yaml go run ./cmd/lookout serve
 
 cd -
 ```
 
-From v0.1 you run the image from GitHub's container registry with Docker Compose, publishing it on `127.0.0.1` only. The release notes will have the `compose.yaml`.
+To run it on your own repos, copy [examples/compose.yaml](examples/compose.yaml) beside a `lookout.yaml` of your own,
+set the paths and run `docker compose up -d`. The repos are mounted read-only at the same path as on your machine.
 
 ## Settings
 Environment variables, checked at start-up. A bad value stops the start and names the variable.

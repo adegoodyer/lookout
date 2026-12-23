@@ -51,6 +51,16 @@ tasks:
     cmds:
       - mise exec -- gitleaks git --redact --no-banner .
 
+  e2e:
+    desc: The browser tests against the example repo, then a search of lookout's log (needs Node and Playwright's Chromium)
+    cmds:
+      - scripts/e2e.sh {{.CLI_ARGS}}
+
+  screenshots:
+    desc: Retake the README's screenshots from the example repo into docs/images
+    cmds:
+      - SCREENSHOTS=1 scripts/e2e.sh screenshots
+
   release:snapshot:
     desc: Build the release archives and packages into dist/ without publishing
     cmds:

@@ -3,6 +3,8 @@
 dist
 bin
 .bin
+e2e
+examples
 web/static/dist
 docs
 *.md

@@ -1,0 +1,15 @@
+// The pages the tests visit - every page lookout has, on the example repo.
+module.exports = {
+  pages: [
+    "/",
+    "/?status=live",
+    "/p/example/ledger",
+    "/p/example/ledger?v=feature-search",
+    "/p/example/ledger/doc/spec",
+    "/p/example/ledger/doc/adr-0002",
+    "/p/example/beacon",
+    "/settings",
+    "/about",
+    "/no-such-page",
+  ],
+};
