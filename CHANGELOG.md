@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-23
+
 ### Fixed
 - a step or criterion marked `⬜` with a `✅` later in the same cell (half done) counted as done; the mark the cell starts with decides now
 
