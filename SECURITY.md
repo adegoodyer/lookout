@@ -17,7 +17,7 @@ Problems in the design count too.
 - reading or serving a file outside the configured doc patterns, outside a repo, through a symlink or a file on the built-in never-read list (such as `.env` or a key)
 - lookout writing to a repo or a board-sync request sent anywhere the config doesn't name
 - tokens, doc contents or search text reaching the logs or metrics
-- getting past the access token (from v0.1) when lookout answers hosts beyond this machine
+- getting past the access token or making a signed-in browser submit a form lookout didn't serve
 
 ## Out of scope
 - what your own docs say or what a board-sync receiver does with the data you choose to send it

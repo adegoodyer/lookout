@@ -1,6 +1,8 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -41,11 +43,25 @@ func TestNonLoopbackNeedsToken(t *testing.T) {
 	}
 }
 
-// Until the token is checked on every request, a token file doesn't let other machines in either.
-func TestNonLoopbackRefusedUntilTokenChecked(t *testing.T) {
-	_, err := Load(env(map[string]string{"LOOKOUT_ALLOWED_HOSTS": "lookout.lan:*", "LOOKOUT_TOKEN_FILE": "/run/secrets/token"}))
-	if err == nil || !strings.Contains(err.Error(), "doesn't check the access token yet") {
-		t.Errorf("want a refusal: %v", err)
+// With a token, a host beyond this machine is allowed; the token file must be there and long enough.
+func TestToken(t *testing.T) {
+	dir := t.TempDir()
+	good, short := filepath.Join(dir, "good"), filepath.Join(dir, "short")
+	if err := os.WriteFile(good, []byte(strings.Repeat("a1", 16)+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(short, []byte("hunter2"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(env(map[string]string{"LOOKOUT_ALLOWED_HOSTS": "lookout.lan:*", "LOOKOUT_TOKEN_FILE": good}))
+	if err != nil || c.Token != strings.Repeat("a1", 16) || !c.AllowedHosts.Allows("lookout.lan:8686") {
+		t.Errorf("good token: %+v %v", c, err)
+	}
+	for file, want := range map[string]string{short: "at least 32", filepath.Join(dir, "missing"): "can't read it"} {
+		_, err := Load(env(map[string]string{"LOOKOUT_TOKEN_FILE": file}))
+		if err == nil || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "hunter2") {
+			t.Errorf("%s: %v", file, err)
+		}
 	}
 }
 

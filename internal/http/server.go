@@ -32,6 +32,7 @@ type Options struct {
 	Log          *slog.Logger
 	AllowedHosts hosts.List
 	Footer       string
+	Token        string       // the access token; empty means none is asked for
 	Boards       Boards       // the board the pages show
 	Images       Images       // the images docs show - nil serves none
 	Statuses     []string     // the vocabulary's statuses, in order, for sorting
@@ -45,6 +46,8 @@ type Server struct {
 	opts         Options
 	pages        map[string]*template.Template // each page with the layout
 	csp          string
+	auth         *auth  // nil when no token is set
+	csrf         string // the per-start token every form carries
 	handler      http.Handler
 	shuttingDown atomic.Bool
 
@@ -78,7 +81,7 @@ func New(o Options) (*Server, error) {
 		return nil, err
 	}
 
-	s := &Server{opts: o, pages: pages, csp: contentSecurityPolicy(hashes)}
+	s := &Server{opts: o, pages: pages, csp: contentSecurityPolicy(hashes), auth: newAuth(o.Token), csrf: newCSRF()}
 	reg := s.metrics()
 
 	mux := http.NewServeMux()
@@ -87,6 +90,9 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /p/{repo}/{project}/doc/{key}", s.doc)
 	mux.HandleFunc("GET /about", s.about)
 	mux.HandleFunc("GET /settings", s.settings)
+	mux.HandleFunc("GET /signin", s.signinForm)
+	mux.HandleFunc("POST /signin", s.signin)
+	mux.HandleFunc("POST /signout", s.signout)
 	mux.HandleFunc("/", s.notFound)
 	mux.Handle("GET /static/", staticFiles(static))
 	mux.HandleFunc("GET /robots.txt", robots)
@@ -97,7 +103,7 @@ func New(o Options) (*Server, error) {
 	mux.Handle("GET /metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{}))
 
 	// the Host guard is outermost: a rebinding request is refused before any handler or header logic runs
-	s.handler = s.guardHost(s.observe(s.headers(mux)))
+	s.handler = s.guardHost(s.observe(s.headers(s.checkPost(s.requireToken(mux)))))
 	return s, nil
 }
 
@@ -128,10 +134,12 @@ type page struct {
 	Footer  string
 	Version version.Info
 	Data    any
+	CSRF    string // for every form
+	Auth    bool   // a token is asked for, so there is a sign-out
 }
 
 func (s *Server) page(title string) page {
-	return page{Title: title, Footer: s.opts.Footer, Version: s.opts.Version}
+	return page{Title: title, Footer: s.opts.Footer, Version: s.opts.Version, CSRF: s.csrf, Auth: s.auth != nil}
 }
 
 func (s *Server) settings(w http.ResponseWriter, _ *http.Request) {

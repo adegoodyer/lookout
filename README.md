@@ -67,11 +67,11 @@ Environment variables, checked at start-up. A bad value stops the start and name
 | -------- | ------- | ------- |
 | `LOOKOUT_CONFIG` | - | the path of `lookout.yaml`, which names the repos to read - required by `lookout serve`. Its shape is in [schema/lookout.schema.json](schema/lookout.schema.json) and `lookout check` reports every problem with its line |
 | `LOOKOUT_LISTEN` | `:8080` | the address to listen on, inside the container |
-| `LOOKOUT_ALLOWED_HOSTS` | `127.0.0.1:*,localhost:*,[::1]:*` | the host names lookout answers, as `host:port` with `*` for any port. A host beyond this machine needs `LOOKOUT_TOKEN_FILE` and until the sign-in lands in v0.1 lookout refuses one |
-| `LOOKOUT_TOKEN_FILE` | - | a file holding the access token other machines must give |
+| `LOOKOUT_ALLOWED_HOSTS` | `127.0.0.1:*,localhost:*,[::1]:*` | the host names lookout answers, as `host:port` with `*` for any port. A host beyond this machine needs `LOOKOUT_TOKEN_FILE` |
+| `LOOKOUT_TOKEN_FILE` | - | a file holding an access token of at least 32 characters (`openssl rand -hex 32`). When it is set, every page asks for the token once per browser |
 
 ## Security
-- **this machine only**: publish the port on `127.0.0.1`. lookout also answers only the host names in `LOOKOUT_ALLOWED_HOSTS`, so a web page you visit can't read it by pointing a name of its own at your machine (DNS rebinding). From v0.1, allowing a host beyond this machine requires an access token and lookout refuses to start without one
+- **this machine only**: publish the port on `127.0.0.1`. lookout also answers only the host names in `LOOKOUT_ALLOWED_HOSTS`, so a web page you visit can't read it by pointing a name of its own at your machine (DNS rebinding). Allowing a host beyond this machine requires an access token and lookout refuses to start without one. Put TLS in front (a reverse proxy) when you do, so the token never crosses the network in the clear
 - **read-only**: lookout never writes to your repos and the container runs with a read-only filesystem
 - **only your docs**: it opens only the files your config's doc patterns name, inside each repo and never files such as `.env` or keys, whatever the config says
 - **no outbound connections** unless you configure a board-sync target

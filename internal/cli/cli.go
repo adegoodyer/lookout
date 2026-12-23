@@ -76,6 +76,9 @@ for a file event while you save a doc. The exit code is 1 when anything is a pro
 				allowed = append(allowed, net.JoinHostPort(p.Host, p.Port))
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "ok: listening on %s, answering %s\n", cfg.Listen, strings.Join(allowed, ", "))
+			if cfg.Token != "" {
+				fmt.Fprintln(cmd.OutOrStdout(), "ok: an access token is asked for on every request (LOOKOUT_TOKEN_FILE)")
+			}
 			file := cfg.ConfigFile
 			if len(args) == 1 {
 				file = args[0]
@@ -240,7 +243,7 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 	live := board.NewLive(rc)
 	b := live.Current()
 	log.Info("board built", "projects", len(b.Projects), "warnings", len(b.Warnings), "ms", time.Since(start).Milliseconds())
-	s, err := http.New(http.Options{Version: v, Log: log, AllowedHosts: cfg.AllowedHosts, Footer: rc.Footer,
+	s, err := http.New(http.Options{Version: v, Log: log, AllowedHosts: cfg.AllowedHosts, Footer: rc.Footer, Token: cfg.Token,
 		Boards: live, Images: live, Statuses: rc.Vocabulary.Statuses, RepoInfo: repoInfo(rc), Targets: targetInfo(rc)})
 	if err != nil {
 		log.Error("start", "error", err.Error())

@@ -1,0 +1,14 @@
+{{define "content"}}{{with .Data}}
+<div class="mx-auto mt-6 max-w-md">
+  <h1 class="text-2xl font-semibold">Sign in</h1>
+  <p class="mt-2">This lookout asks for its access token - the one in its <code>LOOKOUT_TOKEN_FILE</code>. Each browser asks once.</p>
+  {{if .Wrong}}<p class="notes mt-4" role="alert">That token isn't right.</p>{{end}}
+  <form class="panel mt-4 space-y-3 px-4 py-4" method="post" action="/signin">
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    <input type="hidden" name="next" value="{{.Next}}">
+    <label class="block font-ui text-[0.88rem] font-medium text-hl" for="token">Access token</label>
+    <input class="block w-full rounded-lg border border-line-firm bg-surface px-3 py-2 font-mono text-[0.85rem] text-hl" id="token" name="token" type="password" autocomplete="current-password" required autofocus>
+    <button class="min-h-10 cursor-pointer rounded-lg bg-acc px-4 font-ui text-[0.88rem] font-medium text-on-acc" type="submit">Sign in</button>
+  </form>
+</div>
+{{end}}{{end}}

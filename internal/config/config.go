@@ -5,6 +5,7 @@ package config
 import (
 	"fmt"
 	"net"
+	"os"
 	"strconv"
 	"strings"
 
@@ -21,7 +22,12 @@ type Config struct {
 	ConfigFile string
 	// TokenFile holds the access token, LOOKOUT_TOKEN_FILE - required once a host beyond this machine is allowed.
 	TokenFile string
+	// Token is the file's contents, trimmed; when set, every request needs it.
+	Token string
 }
+
+// minToken is the shortest token lookout accepts: long enough that guessing it over the network isn't a plan.
+const minToken = 32
 
 // Load reads the settings through getenv (os.Getenv in the binary, a map in tests).
 func Load(getenv func(string) string) (Config, error) {
@@ -42,22 +48,23 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	c.ConfigFile = getenv("LOOKOUT_CONFIG")
 	c.TokenFile = getenv("LOOKOUT_TOKEN_FILE")
-	if wide := l.NonLoopback(); len(wide) > 0 {
-		// another machine reaching lookout must give a token (UAT 1.12)
-		if c.TokenFile == "" {
-			return Config{}, fmt.Errorf("LOOKOUT_ALLOWED_HOSTS: %s would let other machines reach lookout, which needs an access token - set LOOKOUT_TOKEN_FILE to a file holding one", strings.Join(wide, ", "))
+	if c.TokenFile != "" {
+		b, err := os.ReadFile(c.TokenFile)
+		if err != nil {
+			return Config{}, fmt.Errorf("LOOKOUT_TOKEN_FILE: can't read it - is it mounted? (%w)", err)
 		}
-		// refused until the token is checked on every request, so no build lets other machines in without it
-		if !tokenChecked {
-			return Config{}, fmt.Errorf("LOOKOUT_ALLOWED_HOSTS: %s would let other machines reach lookout, and this build doesn't check the access token yet", strings.Join(wide, ", "))
+		c.Token = strings.TrimSpace(string(b))
+		if len(c.Token) < minToken {
+			return Config{}, fmt.Errorf("LOOKOUT_TOKEN_FILE: the token is %d characters; it needs at least %d (openssl rand -hex 32 makes one)", len(c.Token), minToken)
 		}
+	}
+	// another machine reaching lookout must give a token (UAT 1.12)
+	if wide := l.NonLoopback(); len(wide) > 0 && c.Token == "" {
+		return Config{}, fmt.Errorf("LOOKOUT_ALLOWED_HOSTS: %s would let other machines reach lookout, which needs an access token - set LOOKOUT_TOKEN_FILE to a file holding one", strings.Join(wide, ", "))
 	}
 	c.AllowedHosts = l
 	return c, nil
 }
-
-// tokenChecked turns on with the sign-in that checks LOOKOUT_TOKEN_FILE's token on every request.
-var tokenChecked = false
 
 // Port is the port lookout listens on, for `lookout healthcheck`.
 func (c Config) Port() string {
