@@ -1,0 +1,12 @@
+# Changelog
+
+## [Unreleased]
+
+### Added
+- `lookout serve`: the server's skeleton - `/healthz`, `/readyz`, `/version` and `/metrics`, a strict Content Security Policy and security headers on every response, logs that record the route and status but nothing else and a clean shutdown on `SIGTERM`
+- the host check: lookout answers only the host names in `LOOKOUT_ALLOWED_HOSTS` (this machine by default), which stops DNS rebinding; a host beyond this machine stops the start until the access token arrives
+- `lookout check`: checks the settings and says what is wrong
+- `lookout healthcheck`: asks the running server's `/healthz`, for Docker's health check in an image with no shell or curl
+- `lookout version`: the release and commit
+- the container image, built from the `Dockerfile` on distroless, running as a non-root user
+- the README, security policy, contributing and development guides, issue forms and Renovate settings

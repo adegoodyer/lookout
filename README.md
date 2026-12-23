@@ -1,0 +1,80 @@
+# lookout
+
+[![Status: work in progress](https://img.shields.io/badge/status-work_in_progress-orange)](#status)
+[![Go version](https://img.shields.io/github/go-mod/go-version/adegoodyer/lookout)](go.mod)
+[![Go Reference](https://pkg.go.dev/badge/github.com/adegoodyer/lookout.svg)](https://pkg.go.dev/github.com/adegoodyer/lookout)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+
+lookout is a live, read-only board over the planning docs in your git repos: each project's README, specification, acceptance tests, roadmap and decision records. It reads them from your main checkout and from every worktree, so when you or a coding agent edit a roadmap in a worktree, the board shows it within a second, long before the change is merged. It runs as a container on your own machine, with your repos mounted read-only.
+
+- [Status](#status)
+- [What It Does](#what-it-does)
+- [How It Works](#how-it-works)
+- [Running It](#running-it)
+- [Settings](#settings)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Licence](#licence)
+
+## Status
+**Work in progress - nothing is released yet.** This repository holds the server's skeleton: the health, version and metrics endpoints, the security headers, the host check and the container image. Each release adds one of the parts below, in this order:
+
+| Release | Adds |
+| ------- | ---- |
+| v0.1 | the board: your repos, projects and worktrees found from a config file, each project's docs read and rendered, a portfolio overview and a page per project |
+| v0.2 | live updates: pages change as files change, a feed of what just happened and a view of what each worktree is changing, with a diff against the default branch |
+| v0.3 | Ctrl+K search over every doc, step and criterion and checks that point out docs drifting from their layout |
+| v0.4 | a dependency map of phases and steps, across projects too |
+| v0.5 | board sync: bind a project to a kanban board in another app, so its steps become cards that follow the docs |
+
+## What It Does
+| Feature | What you get |
+| ------- | ------------ |
+| portfolio overview | a row per project with its status, current phase, acceptance criteria ticked, roadmap progress, open questions and decision records |
+| project pages | the README, specification, acceptance tests, roadmap and each decision record rendered, with progress per phase |
+| worktrees | each open worktree with its branch, the docs it changes and whether it's active and a live diff of any changed doc against the default branch |
+| activity feed | changes as they happen, written as what changed ("step 1.4 done in feature-search"), not as file events |
+| search | Ctrl+K over everything lookout has read |
+| checks | warnings when a doc doesn't match the layout it's meant to follow, such as a decision record the specification doesn't list |
+| dependency map | phases, steps and criteria as a graph you can pan and zoom, from an optional `Needs` column in a roadmap |
+| board sync | one-way: the docs win and the receiving app makes its board match, through a documented JSON contract that anyone can implement |
+| nothing stored | no database and no files written: every page is built from your repos, so a restart shows the same board |
+
+## How It Works
+lookout is one Go binary in a small container. It reads your repos through read-only mounts, at the same paths as on your machine so that each worktree's link back to its repo still works. It watches the directories that hold your docs, parses each change into a model kept in memory and sends the update to open pages. Where your docs live and how they are laid out comes from a config file, with a default layout (`docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/`) that you can change per repo.
+
+## Running It
+Until v0.1 there is no image or release to download and the skeleton serves an empty page. To try it from source with Go 1.27 or later:
+
+```bash
+git clone https://github.com/adegoodyer/lookout
+cd lookout
+
+# serve on http://127.0.0.1:8080
+go run ./cmd/lookout serve
+
+cd -
+```
+
+From v0.1 you run the image from GitHub's container registry with Docker Compose, publishing it on `127.0.0.1` only. The release notes will have the `compose.yaml`.
+
+## Settings
+Environment variables, checked at start-up. A bad value stops the start and names the variable.
+
+| Variable | Default | Meaning |
+| -------- | ------- | ------- |
+| `LOOKOUT_LISTEN` | `:8080` | the address to listen on, inside the container |
+| `LOOKOUT_ALLOWED_HOSTS` | `127.0.0.1:*,localhost:*,[::1]:*` | the host names lookout answers, as `host:port` with `*` for any port. Until v0.1 every one must be this machine |
+
+## Security
+- **this machine only**: publish the port on `127.0.0.1`. lookout also answers only the host names in `LOOKOUT_ALLOWED_HOSTS`, so a web page you visit can't read it by pointing a name of its own at your machine (DNS rebinding). From v0.1, allowing a host beyond this machine requires an access token and lookout refuses to start without one
+- **read-only**: lookout never writes to your repos and the container runs with a read-only filesystem
+- **only your docs**: it opens only the files your config's doc patterns name, inside each repo and never files such as `.env` or keys, whatever the config says
+- **no outbound connections** unless you configure a board-sync target
+- report a vulnerability privately: see [SECURITY.md](SECURITY.md)
+
+## Contributing
+Ideas, bug reports and pull requests are welcome - see [CONTRIBUTING.md](CONTRIBUTING.md) and [DEVELOPMENT.md](DEVELOPMENT.md) for building and testing.
+
+## Licence
+[MIT](LICENSE)

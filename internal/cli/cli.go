@@ -112,7 +112,7 @@ func healthcheck(ctx context.Context, addr, host string) error {
 	if err != nil {
 		return err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != nethttp.StatusOK {
 		return fmt.Errorf("/healthz answered %d", res.StatusCode)
 	}

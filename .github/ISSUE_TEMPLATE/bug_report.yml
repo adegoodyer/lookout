@@ -1,0 +1,28 @@
+name: Bug report
+description: Something in lookout or its docs is wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What's wrong?
+      description: What you did and what happened. Use made-up paths and names for your own repos, and remove any tokens.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen?
+    validations:
+      required: true
+  - type: textarea
+    id: doc
+    attributes:
+      label: The doc or config
+      description: The smallest part of the doc or config that shows it, with made-up names
+      render: markdown
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `lookout version`, and how you run it (binary, Docker, Compose)
