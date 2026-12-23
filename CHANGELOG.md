@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.0.1] - 2026-12-23
+
 ### Added
 - `lookout serve`: the server's skeleton - `/healthz`, `/readyz`, `/version` and `/metrics`, a strict Content Security Policy and security headers on every response, logs that record the route and status but nothing else and a clean shutdown on `SIGTERM`
 - the host check: lookout answers only the host names in `LOOKOUT_ALLOWED_HOSTS` (this machine by default), which stops DNS rebinding; a host beyond this machine stops the start until the access token arrives
