@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Added
 - live updates: a doc saved in any checkout shows in every open page within about a second, with no reload. What you had open, where the keyboard was and the scroll stay as they were. A hidden tab closes its connection and catches up when you come back
 - a banner on every live page while lookout is stopped; the page reconnects by itself and shows what it missed

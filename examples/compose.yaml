@@ -4,7 +4,7 @@ name: lookout
 
 services:
   lookout:
-    image: ghcr.io/adegoodyer/lookout:0.1.1   # Renovate or you move it to each new release
+    image: ghcr.io/adegoodyer/lookout:0.2.0   # Renovate or you move it to each new release
     user: "1000:1000"                         # your uid and gid (id -u, id -g), so lookout can read your repos
     read_only: true
     cap_drop: [ALL]

@@ -24,12 +24,12 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 - [Licence](#licence)
 
 ## Status
-**Work in progress - v0.1 is out: the board.** It reads your repos and their worktrees and shows every project, but a page shows a change only when reloaded. Each release after it adds one of the parts below, in this order:
+**Work in progress - v0.2 is out: the board, live.** It reads your repos and their worktrees, shows every project and updates open pages as the files change. Each release after it adds one of the parts below, in this order:
 
 | Release | Adds |
 | ------- | ---- |
 | v0.1 (out) | the board: your repos, projects and worktrees found from a config file, each project's docs read and rendered, a portfolio overview and a page per project |
-| v0.2 | live updates: pages change as files change, a feed of what just happened and a view of what each worktree is changing, with a diff against the default branch |
+| v0.2 (out) | live updates: pages change as files change, a feed of what just happened and a view of what each worktree is changing, with a diff against where its branch left the default branch |
 | v0.3 | Ctrl+K search over every doc, step and criterion and checks that point out docs drifting from their layout |
 | v0.4 | a dependency map of phases and steps, across projects too |
 | v0.5 | board sync: bind a project to a kanban board in another app, so its steps become cards that follow the docs |
@@ -39,7 +39,7 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 | ------- | ------------ |
 | portfolio overview | a row per project with its status, current phase, acceptance criteria ticked, roadmap progress, open questions and decision records |
 | project pages | the README, specification, acceptance tests, roadmap and each decision record rendered, with progress per phase |
-| worktrees | each open worktree with its branch, the docs it changes and whether it's active and a live diff of any changed doc against the default branch |
+| worktrees | each open worktree with its branch, the docs it changes and whether it's active and a live diff of any changed doc against where its branch left the default branch |
 | activity feed | changes as they happen, written as what changed ("step 1.4 done in feature-search"), not as file events |
 | search | Ctrl+K over everything lookout has read |
 | checks | warnings when a doc doesn't match the layout it's meant to follow, such as a decision record the specification doesn't list |
@@ -68,7 +68,7 @@ examples/make-repo.sh /tmp/lookout-example
 # the example repo mounted read-only at its own path, the config beside it; open http://127.0.0.1:8686
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
   -v /tmp/lookout-example:/tmp/lookout-example:ro -e LOOKOUT_CONFIG=/tmp/lookout-example/lookout.yaml \
-  ghcr.io/adegoodyer/lookout:0.1.1
+  ghcr.io/adegoodyer/lookout:0.2.0
 
 cd -
 ```
