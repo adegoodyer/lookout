@@ -28,17 +28,33 @@ const around = 2
 // and says nothing.
 const mostText = 48 << 10
 
-// padding is what lining up a table changes: runs of spaces, and the dashes under its headings. Rewriting one row of a
-// table moves the padding of every other, which isn't a change worth showing.
-var padding = regexp.MustCompile(`[ \t]+|-{3,}`)
-
+// plain is a text without what lining up a table changes: runs of spaces, and the dashes under its headings.
+// Rewriting one row of a table moves the padding of every other, which isn't a change worth showing. It runs on every
+// line, so it scans rather than using a pattern.
 func plain(s string) string {
-	return strings.TrimSpace(padding.ReplaceAllStringFunc(s, func(p string) string {
-		if p[0] == '-' {
-			return "---"
+	s = strings.TrimSpace(s)
+	out := make([]byte, 0, len(s))
+	for i := 0; i < len(s); {
+		c, n := s[i], 1
+		if c == '\t' {
+			c = ' '
 		}
-		return " "
-	}))
+		if c == ' ' || c == '-' {
+			for i+n < len(s) && (s[i+n] == c || c == ' ' && s[i+n] == '\t') {
+				n++
+			}
+		}
+		switch {
+		case c == '-' && n >= 3:
+			out = append(out, "---"...)
+		case c == '-':
+			out = append(out, s[i:i+n]...)
+		default:
+			out = append(out, c)
+		}
+		i += n
+	}
+	return string(out)
 }
 
 var word = regexp.MustCompile(`\n|[ \t]+|[\p{L}\p{N}_]+|.`)

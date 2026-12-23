@@ -64,6 +64,14 @@ func TestHunks(t *testing.T) {
 	}
 }
 
+func TestPlain(t *testing.T) {
+	for in, want := range map[string]string{"| a \t  b |  ": "| a b |", "| - | -- | ------ |": "| - | -- | --- |", "✅  2027-01-02": "✅ 2027-01-02", "": "", " \t": ""} {
+		if got := plain(in); got != want {
+			t.Errorf("%q: got %q want %q", in, got, want)
+		}
+	}
+}
+
 func TestBigRewriteIsQuick(t *testing.T) {
 	var a, b strings.Builder
 	for i := 0; i < 60000; i++ {
