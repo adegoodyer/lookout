@@ -106,6 +106,8 @@ type projectPage struct {
 	Feed  feed
 	Diff  bool // show what the worktree changed, not the doc
 	Hunks []diff.Hunk
+	Gone  string // the worktree asked for, when it has no version of this project any more; the main one shows instead
+	Ended bool   // and the worktree itself was removed
 	live  page
 }
 
@@ -154,12 +156,21 @@ func (s *Server) lookup(w http.ResponseWriter, r *http.Request) (projectPage, bo
 		return projectPage{}, false
 	}
 	checkout := r.URL.Query().Get("v")
-	v := p.Version(checkout)
+	v, gone := p.Version(checkout), ""
+	if v == nil && p.Main != nil {
+		// its changes were merged or undone, or it was removed: the feed and open pages still point at it
+		v, gone = p.Main, checkout
+	}
 	if v == nil {
 		s.notFound(w, r)
 		return projectPage{}, false
 	}
-	pp := projectPage{P: p, V: v, live: live}
+	pp := projectPage{P: p, V: v, Gone: gone, Ended: true, live: live}
+	for _, c := range b.Checkouts {
+		if c.Repo == p.Repo && c.Name == gone {
+			pp.Ended = false
+		}
+	}
 	if v.Worktree {
 		pp.Query = "?v=" + url.QueryEscape(v.Checkout)
 	}

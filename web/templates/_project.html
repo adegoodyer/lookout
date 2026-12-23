@@ -10,6 +10,7 @@
   {{$p := .P}}{{$v := .V}}{{if .P.Main}}<a href="/p/{{esc .P.Repo}}/{{esc .P.Name}}"{{if not .V.Worktree}} aria-current="true"{{end}}>main checkout</a>{{end}}
   {{range .P.Worktrees}}<a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}?v={{qesc .Checkout}}"{{if eq .Checkout $v.Checkout}} aria-current="true"{{end}}>{{.Checkout}} <span class="n">{{plural (len .Changed) "doc changed" "docs changed"}}</span></a>{{end}}
 </nav>{{end}}
+{{if .Gone}}<p class="notes mt-3" role="note">{{if .Ended}}There is no worktree <b>{{.Gone}}</b> now{{else}}The worktree <b>{{.Gone}}</b> has no changes to this project now - they were merged or undone{{end}}, so this is the main checkout's version.</p>{{end}}
 {{if .V.Worktree}}<p class="mt-2 text-[0.85rem] text-dim">The worktree <b class="font-medium text-hl">{{.V.Checkout}}</b>{{if .V.Branch}} on <code>{{.V.Branch}}</code>{{end}} - changes measured from where its branch left the default branch.</p>{{end}}
 <nav class="tabs mt-5" aria-label="Docs">
   <a href="/p/{{esc .P.Repo}}/{{esc .P.Name}}{{.Query}}"{{if not .Doc}} aria-current="page"{{end}}>Overview</a>

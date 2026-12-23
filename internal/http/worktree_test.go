@@ -1,12 +1,15 @@
 package http
 
 import (
+	"context"
 	"log/slog"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/adegoodyer/lookout/internal/board"
 	"github.com/adegoodyer/lookout/internal/hosts"
@@ -73,6 +76,55 @@ func TestWorktreeVersion(t *testing.T) {
 		"<code>feature/pantry</code>")
 	body = get(t, s, "localhost:8686", "/p/example/ledger").Body.String()
 	contains(t, "the main version", body, "0 / 1 steps")
+}
+
+// A link to a worktree's version outlives it: once the changes are merged or undone, or the worktree is removed, the
+// main checkout's version shows with the reason, never a 404.
+func TestWorktreeVersionGone(t *testing.T) {
+	s := worktreeServer(t)
+	root := s.opts.Boards.Current().Checkouts[0].Path
+	wt := filepath.Join(root, ".worktrees/feature-pantry")
+	live := s.opts.Boards.(*board.Live)
+	ctx, cancel := context.WithCancel(context.Background())
+	ended := make(chan struct{})
+	go func() { live.Run(ctx); close(ended) }()
+	defer func() { cancel(); <-ended }()
+	time.Sleep(300 * time.Millisecond)
+	shows := func(url, want string) {
+		t.Helper()
+		var w *httptest.ResponseRecorder
+		for i := 0; i < 100; i++ {
+			if w = get(t, s, "localhost:8686", url); strings.Contains(w.Body.String(), want) {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		if w.Code != 200 || !strings.Contains(w.Body.String(), want) {
+			t.Errorf("%s: %d without %q", url, w.Code, want)
+		}
+	}
+	b, err := os.ReadFile(filepath.Join(root, "apps/ledger/docs/03-roadmap.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeTo(t, filepath.Join(wt, "apps/ledger/docs/03-roadmap.md"), string(b)) // undone
+	for _, u := range []string{"/p/example/ledger?v=feature-pantry", "/p/example/ledger/doc/roadmap?v=feature-pantry", "/p/example/ledger/doc/roadmap?diff=1&v=feature-pantry"} {
+		shows(u, "<b>feature-pantry</b> has no changes to this project now")
+	}
+	for _, e := range live.Events() {
+		if e.URL != "" {
+			if c := get(t, s, "localhost:8686", e.URL).Code; c != 200 {
+				t.Errorf("the feed links to %s: %d", e.URL, c)
+			}
+		}
+	}
+	if err := os.RemoveAll(wt); err != nil {
+		t.Fatal(err)
+	}
+	shows("/p/example/ledger?v=feature-pantry", "There is no worktree <b>feature-pantry</b> now")
+	if c := get(t, s, "localhost:8686", "/p/example/pantry?v=feature-pantry").Code; c != 404 {
+		t.Errorf("a draft that went with its worktree: %d", c)
+	}
 }
 
 // UAT 1.7: a project only in a worktree is a draft, with its branch.

@@ -108,7 +108,7 @@ func TestProjectPage(t *testing.T) {
 		`href="/p/example/ledger/doc/adr-0003"`, "GitHub and Google sign-in",
 		`href="/p/example/ledger/doc/roadmap"`, `href="/p/example/ledger/doc/spec"`,
 		`href="https://example.com/you/example/blob/master/apps/ledger/docs/03-roadmap.md#L13"`)
-	if get(t, s, "localhost:8686", "/p/example/nope").Code != 404 || get(t, s, "localhost:8686", "/p/example/ledger?v=feature-x").Code != 404 {
+	if get(t, s, "localhost:8686", "/p/example/nope").Code != 404 {
 		t.Error("a missing project or version should be 404")
 	}
 }
