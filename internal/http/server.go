@@ -31,7 +31,8 @@ type Options struct {
 	Log          *slog.Logger
 	AllowedHosts hosts.List
 	Footer       string
-	Web          fs.FS // templates and static files - web.FS when nil
+	Repos        []string // the configured repos' names
+	Web          fs.FS    // templates and static files - web.FS when nil
 }
 
 // Server is the app's handler plus the shutdown state /readyz reports.
@@ -111,10 +112,11 @@ type page struct {
 	Title   string
 	Footer  string
 	Version version.Info
+	Repos   []string
 }
 
 func (s *Server) index(w http.ResponseWriter, _ *http.Request) {
-	s.render(w, "index", page{Title: "lookout", Footer: s.opts.Footer, Version: s.opts.Version})
+	s.render(w, "index", page{Title: "lookout", Footer: s.opts.Footer, Version: s.opts.Version, Repos: s.opts.Repos})
 }
 
 // parsePages parses each page template with the layout, as a set of its own - every page defines "content".

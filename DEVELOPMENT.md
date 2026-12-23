@@ -12,12 +12,14 @@ internal/
   cli/               the commands: serve, check, healthcheck, version
   config/            settings from environment variables, checked at start-up
   hosts/             the Host allow-list that stops DNS rebinding
+  repoconfig/        lookout.yaml: checked against the schema, then the rules a schema can't express
   http/              the server: routes, the Host guard, the security headers and CSP, metrics, logging
   version/           the release and commit stamped in at build time
 web/
   templates/         the pages (html/template): layout.html, then one file per page
   static/            the stylesheet, embedded in the binary
 scripts/             the docs check
+schema/              the config's JSON Schema - embedded for lookout check, published for editors
 tools/               go.mod of its own that pins govulncheck
 .goreleaser.yaml     the release: tarballs, Linux packages, checksums
 .github/workflows/   CI and Image (every push and pull request), Vulnerabilities (daily too), Release and Image (on a v* tag)

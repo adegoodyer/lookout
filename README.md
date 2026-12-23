@@ -65,8 +65,10 @@ Environment variables, checked at start-up. A bad value stops the start and name
 
 | Variable | Default | Meaning |
 | -------- | ------- | ------- |
+| `LOOKOUT_CONFIG` | - | the path of `lookout.yaml`, which names the repos to read - required by `lookout serve`. Its shape is in [schema/lookout.schema.json](schema/lookout.schema.json) and `lookout check` reports every problem with its line |
 | `LOOKOUT_LISTEN` | `:8080` | the address to listen on, inside the container |
-| `LOOKOUT_ALLOWED_HOSTS` | `127.0.0.1:*,localhost:*,[::1]:*` | the host names lookout answers, as `host:port` with `*` for any port. Until v0.1 every one must be this machine |
+| `LOOKOUT_ALLOWED_HOSTS` | `127.0.0.1:*,localhost:*,[::1]:*` | the host names lookout answers, as `host:port` with `*` for any port. A host beyond this machine needs `LOOKOUT_TOKEN_FILE` and until the sign-in lands in v0.1 lookout refuses one |
+| `LOOKOUT_TOKEN_FILE` | - | a file holding the access token other machines must give |
 
 ## Security
 - **this machine only**: publish the port on `127.0.0.1`. lookout also answers only the host names in `LOOKOUT_ALLOWED_HOSTS`, so a web page you visit can't read it by pointing a name of its own at your machine (DNS rebinding). From v0.1, allowing a host beyond this machine requires an access token and lookout refuses to start without one

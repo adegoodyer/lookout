@@ -1,4 +1,5 @@
 {{define "content"}}
 <h1>Nothing to show yet</h1>
-<p>This release serves the page, its health and its metrics. Reading your repos comes in the next one.</p>
+{{with .Repos}}<p>Configured to read {{len .}} repo(s): {{range $i, $r := .}}{{if $i}}, {{end}}<code>{{$r}}</code>{{end}}. Reading them comes next.</p>
+{{else}}<p>This release serves the page, its health and its metrics. Reading your repos comes in the next one.</p>{{end}}
 {{end}}

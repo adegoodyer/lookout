@@ -5,6 +5,8 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -63,8 +65,9 @@ func TestHostHeader(t *testing.T) {
 func TestCheckAndVersion(t *testing.T) {
 	var out bytes.Buffer
 	c := checkCmd(func(string) string { return "" })
+	c.SetArgs(nil)
 	c.SetOut(&out)
-	if err := c.Execute(); err != nil || !strings.Contains(out.String(), "ok: listening on :8080") {
+	if err := c.Execute(); err != nil || !strings.Contains(out.String(), "ok: listening on :8080") || !strings.Contains(out.String(), "no config checked") {
 		t.Errorf("check: %v %q", err, out.String())
 	}
 	out.Reset()
@@ -74,6 +77,7 @@ func TestCheckAndVersion(t *testing.T) {
 		}
 		return ""
 	})
+	c.SetArgs(nil)
 	c.SetOut(&out)
 	c.SetErr(&out)
 	if err := c.Execute(); err == nil || !strings.Contains(out.String(), "LOOKOUT_ALLOWED_HOSTS") {
@@ -81,8 +85,38 @@ func TestCheckAndVersion(t *testing.T) {
 	}
 	out.Reset()
 	v := versionCmd(version.Info{Release: "v0.0.1", Commit: "abcd1234"})
+	v.SetArgs(nil)
 	v.SetOut(&out)
 	if err := v.Execute(); err != nil || out.String() != "v0.0.1 (abcd1234)\n" {
 		t.Errorf("version: %v %q", err, out.String())
+	}
+}
+
+// UAT 1.1: check names the file, line and field of every problem, and exits non-zero.
+func TestCheckConfig(t *testing.T) {
+	var out bytes.Buffer
+	c := checkCmd(func(string) string { return "" })
+	c.SetArgs([]string{"../repoconfig/testdata/good.yaml"})
+	c.SetOut(&out)
+	if err := c.Execute(); err != nil || !strings.Contains(out.String(), "2 repo(s): example, ledger; 2 sync target(s)") {
+		t.Errorf("good: %v %q", err, out.String())
+	}
+
+	bad := filepath.Join(t.TempDir(), "lookout.yaml")
+	if err := os.WriteFile(bad, []byte("repos:\n  - name: x\n    path: here\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	c = checkCmd(func(k string) string {
+		if k == "LOOKOUT_CONFIG" {
+			return bad
+		}
+		return ""
+	})
+	c.SetArgs(nil)
+	c.SetOut(&out)
+	c.SetErr(&out)
+	if err := c.Execute(); err == nil || !strings.Contains(out.String(), bad+":3: repos.0.path") {
+		t.Errorf("bad: %v %q", err, out.String())
 	}
 }

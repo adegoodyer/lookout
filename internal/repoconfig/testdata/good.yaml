@@ -1,0 +1,35 @@
+# a made-up setup: one repo with worktrees in the factory layout, one that is a single project
+repos:
+  - name: example
+    path: /home/you/src/example
+    default_branch: master
+    worktrees: .worktrees/*
+    projects: apps/*
+    extra_projects:
+      - name: platform
+        dir: docs
+        docs:
+          roadmap: roadmap.md
+    links:
+      file: https://example.com/you/example/blob/master/{path}#L{line}
+  - name: ledger
+    path: /home/you/src/ledger
+    projects: .
+    docs:
+      adrs: docs/decisions/*.md
+
+checks:
+  disable: [step-date]
+  severity:
+    live-uat-ticked: warning
+
+sync:
+  targets:
+    - name: board
+      url: https://board.example.com/api/v1/board-sync
+      token_file: /run/secrets/board-token
+    - name: local-board
+      url: http://127.0.0.1:9000/board-sync
+      token_file: /run/secrets/local-token
+
+footer: "© 2026 You"

@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adegoodyer/lookout/schema/lookout.schema.json",
+  "title": "lookout config",
+  "description": "The repos lookout reads, where each project's docs are, the words they use, the checks and the board-sync targets. lookout check validates a file against this schema, then checks what a schema can't (duplicate names, sync URLs).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["repos"],
+  "properties": {
+    "repos": {
+      "type": "array",
+      "description": "The repos to read. Mount each one read-only at the same path inside the container.",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/repo" }
+    },
+    "vocabulary": { "$ref": "#/$defs/vocabulary" },
+    "checks": {
+      "type": "object",
+      "description": "Which conformance checks run and how loudly.",
+      "additionalProperties": false,
+      "properties": {
+        "disable": {
+          "type": "array",
+          "description": "Checks that don't run.",
+          "items": { "$ref": "#/$defs/rule" },
+          "uniqueItems": true
+        },
+        "severity": {
+          "type": "object",
+          "description": "A severity per check, in place of its default.",
+          "propertyNames": { "$ref": "#/$defs/rule" },
+          "additionalProperties": { "enum": ["info", "warning"] }
+        }
+      }
+    },
+    "sync": {
+      "type": "object",
+      "description": "Board-sync targets: apps that keep a kanban board in step with a project's docs. None means lookout makes no outbound connection.",
+      "additionalProperties": false,
+      "properties": {
+        "targets": { "type": "array", "items": { "$ref": "#/$defs/target" } }
+      }
+    },
+    "footer": { "type": "string", "description": "A line in the footer, beside the build." }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$", "description": "Lower case letters, digits and hyphens - part of URLs and of the ids sent to sync targets." },
+    "repo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "path"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "path": { "type": "string", "pattern": "^/", "description": "The repo's absolute path on this machine - and inside the container, where it must be mounted at the same path." },
+        "default_branch": { "type": "string", "minLength": 1, "description": "The branch whose checkout is a project's main version - default main." },
+        "worktrees": { "type": "string", "minLength": 1, "description": "A glob, relative to path, of linked worktrees to read too (.worktrees/*)." },
+        "projects": { "type": "string", "minLength": 1, "description": "A glob, relative to path, of project directories - default apps/*. A single . makes the repo one project." },
+        "docs": { "$ref": "#/$defs/docs" },
+        "extra_projects": {
+          "type": "array",
+          "description": "Projects outside the projects glob, each with its own layout.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "dir"],
+            "properties": {
+              "name": { "$ref": "#/$defs/name" },
+              "dir": { "type": "string", "minLength": 1, "description": "The project's directory, relative to the repo's path." },
+              "docs": { "$ref": "#/$defs/docs" }
+            }
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "description": "Globs never read, on top of the built-in list (.env*, keys, tokens).",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "links": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "file": { "type": "string", "pattern": "^https?://.*\\{path\\}", "description": "A URL for a file, with {path} and optionally {line} - shown as open on GitHub." }
+          }
+        }
+      }
+    },
+    "docs": {
+      "type": "object",
+      "description": "Where a project's docs are, relative to it. Each one left out keeps its default.",
+      "additionalProperties": false,
+      "properties": {
+        "readme": { "type": "string", "minLength": 1, "description": "Default README.md." },
+        "spec": { "type": "string", "minLength": 1, "description": "Default docs/01-specification.md." },
+        "uat": { "type": "string", "minLength": 1, "description": "Default docs/02-user-acceptance-tests.md." },
+        "roadmap": { "type": "string", "minLength": 1, "description": "Default docs/03-roadmap.md." },
+        "adrs": { "type": "string", "minLength": 1, "description": "A glob - default docs/adr/*.md." }
+      }
+    },
+    "vocabulary": {
+      "type": "object",
+      "description": "The words the docs use. Each one left out keeps its default.",
+      "additionalProperties": false,
+      "properties": {
+        "statuses": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "description": "A project's statuses in order - default idea, specification, building, live, retired." },
+        "done": { "type": "string", "minLength": 1, "description": "The mark of a ticked step or criterion - default ✅." },
+        "todo": { "type": "string", "minLength": 1, "description": "The mark of an unticked one - default ⬜." },
+        "automated": { "type": "string", "minLength": 1, "description": "The marker of an automated criterion - default [A]." }
+      }
+    },
+    "rule": {
+      "enum": ["unreadable", "docs-for-status", "adr-in-decisions", "adr-status", "design-gate-questions", "live-uat-ticked", "step-date", "uat-refs", "needs-refs", "internal-links"]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "url", "token_file"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "url": { "type": "string", "pattern": "^https?://", "description": "The receiver's board-sync URL - https, or http to this machine only." },
+        "token_file": { "type": "string", "pattern": "^/", "description": "The absolute path of a file holding the receiver's token." }
+      }
+    }
+  }
+}

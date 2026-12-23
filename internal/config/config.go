@@ -17,6 +17,10 @@ type Config struct {
 	Listen string
 	// AllowedHosts is the Host allow-list, LOOKOUT_ALLOWED_HOSTS - default hosts.DefaultAllowed.
 	AllowedHosts hosts.List
+	// ConfigFile is lookout.yaml, LOOKOUT_CONFIG - required by serve, not by healthcheck.
+	ConfigFile string
+	// TokenFile holds the access token, LOOKOUT_TOKEN_FILE - required once a host beyond this machine is allowed.
+	TokenFile string
 }
 
 // Load reads the settings through getenv (os.Getenv in the binary, a map in tests).
@@ -36,13 +40,24 @@ func Load(getenv func(string) string) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("LOOKOUT_ALLOWED_HOSTS: %w", err)
 	}
+	c.ConfigFile = getenv("LOOKOUT_CONFIG")
+	c.TokenFile = getenv("LOOKOUT_TOKEN_FILE")
 	if wide := l.NonLoopback(); len(wide) > 0 {
-		// reaching lookout from another machine needs a token, which comes in v0.1 - until then it isn't allowed at all
-		return Config{}, fmt.Errorf("LOOKOUT_ALLOWED_HOSTS: %s would let other machines reach lookout, which needs an access token - not supported in this release", strings.Join(wide, ", "))
+		// another machine reaching lookout must give a token (UAT 1.12)
+		if c.TokenFile == "" {
+			return Config{}, fmt.Errorf("LOOKOUT_ALLOWED_HOSTS: %s would let other machines reach lookout, which needs an access token - set LOOKOUT_TOKEN_FILE to a file holding one", strings.Join(wide, ", "))
+		}
+		// refused until the token is checked on every request, so no build lets other machines in without it
+		if !tokenChecked {
+			return Config{}, fmt.Errorf("LOOKOUT_ALLOWED_HOSTS: %s would let other machines reach lookout, and this build doesn't check the access token yet", strings.Join(wide, ", "))
+		}
 	}
 	c.AllowedHosts = l
 	return c, nil
 }
+
+// tokenChecked turns on with the sign-in that checks LOOKOUT_TOKEN_FILE's token on every request.
+var tokenChecked = false
 
 // Port is the port lookout listens on, for `lookout healthcheck`.
 func (c Config) Port() string {

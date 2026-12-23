@@ -12,8 +12,15 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Listen != ":8080" || c.Port() != "8080" || !c.AllowedHosts.Allows("127.0.0.1:8686") {
+	if c.Listen != ":8080" || c.Port() != "8080" || !c.AllowedHosts.Allows("127.0.0.1:8686") || c.ConfigFile != "" {
 		t.Errorf("defaults: %+v", c)
+	}
+}
+
+func TestConfigFile(t *testing.T) {
+	c, err := Load(env(map[string]string{"LOOKOUT_CONFIG": "/etc/lookout/lookout.yaml"}))
+	if err != nil || c.ConfigFile != "/etc/lookout/lookout.yaml" {
+		t.Errorf("%+v %v", c, err)
 	}
 }
 
@@ -26,11 +33,19 @@ func TestBadListen(t *testing.T) {
 	}
 }
 
-// Until the token arrives (UAT 1.12), a host beyond this machine stops the start, naming the setting and the host.
-func TestNonLoopbackRefused(t *testing.T) {
+// UAT 1.12: a host beyond this machine with no LOOKOUT_TOKEN_FILE stops the start, naming the host and the setting.
+func TestNonLoopbackNeedsToken(t *testing.T) {
 	_, err := Load(env(map[string]string{"LOOKOUT_ALLOWED_HOSTS": "localhost:*,lookout.lan:8686"}))
-	if err == nil || !strings.Contains(err.Error(), "LOOKOUT_ALLOWED_HOSTS") || !strings.Contains(err.Error(), "lookout.lan:8686") {
-		t.Errorf("want a refusal naming the host: %v", err)
+	if err == nil || !strings.Contains(err.Error(), "lookout.lan:8686") || !strings.Contains(err.Error(), "LOOKOUT_TOKEN_FILE") {
+		t.Errorf("want a refusal naming the host and LOOKOUT_TOKEN_FILE: %v", err)
+	}
+}
+
+// Until the token is checked on every request, a token file doesn't let other machines in either.
+func TestNonLoopbackRefusedUntilTokenChecked(t *testing.T) {
+	_, err := Load(env(map[string]string{"LOOKOUT_ALLOWED_HOSTS": "lookout.lan:*", "LOOKOUT_TOKEN_FILE": "/run/secrets/token"}))
+	if err == nil || !strings.Contains(err.Error(), "doesn't check the access token yet") {
+		t.Errorf("want a refusal: %v", err)
 	}
 }
 
