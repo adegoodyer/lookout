@@ -13,7 +13,7 @@ import (
 	"github.com/adegoodyer/lookout/internal/version"
 )
 
-const testToken = "0123456789abcdef0123456789abcdef-test"
+const testToken = "0123456789abcdef0123456789abcdef-test" // a made-up token for the sign-in tests - gitleaks:allow
 
 func tokenServer(t *testing.T) (*Server, *bytes.Buffer) {
 	t.Helper()

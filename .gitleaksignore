@@ -1,0 +1,3 @@
+# made-up values in tests that gitleaks reads as secrets - each line is one finding's fingerprint
+# the sign-in tests' access token (internal/http/auth_test.go), a fixed fake so the tests can sign in
+e6488d6975d4321257956ad7a0e4172ab1a5488c:internal/http/auth_test.go:generic-api-key:16
