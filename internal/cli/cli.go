@@ -1,0 +1,189 @@
+// Package cli holds lookout's commands.
+package cli
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	nethttp "net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"github.com/adegoodyer/lookout/internal/config"
+	"github.com/adegoodyer/lookout/internal/http"
+	"github.com/adegoodyer/lookout/internal/version"
+)
+
+// shutdownTimeout is how long in-flight requests get after SIGTERM; Docker's stop timeout must be longer.
+const shutdownTimeout = 20 * time.Second
+
+// New returns the root command.
+func New(v version.Info) *cobra.Command {
+	root := &cobra.Command{
+		Use:           "lookout",
+		Short:         "A live, read-only board over the docs in your repos and their worktrees",
+		SilenceUsage:  true,
+		SilenceErrors: true,
+	}
+	root.AddCommand(serveCmd(v), versionCmd(v), healthcheckCmd(os.Getenv), checkCmd(os.Getenv))
+	return root
+}
+
+func versionCmd(v version.Info) *cobra.Command {
+	return &cobra.Command{
+		Use:   "version",
+		Short: "Print the release and commit",
+		Args:  cobra.NoArgs,
+		Run: func(cmd *cobra.Command, _ []string) {
+			fmt.Fprintln(cmd.OutOrStdout(), v.String())
+		},
+	}
+}
+
+// checkCmd validates the settings. Checking the repos, the mounts and file events comes with the config in v0.1.
+func checkCmd(getenv func(string) string) *cobra.Command {
+	return &cobra.Command{
+		Use:   "check",
+		Short: "Check lookout's settings and say what is wrong",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			cfg, err := config.Load(getenv)
+			if err != nil {
+				fmt.Fprintln(cmd.ErrOrStderr(), "lookout:", err)
+				return err
+			}
+			var allowed []string
+			for _, p := range cfg.AllowedHosts {
+				allowed = append(allowed, net.JoinHostPort(p.Host, p.Port))
+			}
+			fmt.Fprintf(cmd.OutOrStdout(), "ok: listening on %s, answering %s\n", cfg.Listen, strings.Join(allowed, ", "))
+			return nil
+		},
+	}
+}
+
+// healthcheckCmd asks the running server's /healthz, for Docker's HEALTHCHECK: the distroless image has no curl.
+func healthcheckCmd(getenv func(string) string) *cobra.Command {
+	return &cobra.Command{
+		Use:   "healthcheck",
+		Short: "Exit 0 when the server on this machine answers /healthz, 1 when it doesn't",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			cfg, err := config.Load(getenv)
+			if err != nil {
+				fmt.Fprintln(cmd.ErrOrStderr(), "lookout:", err)
+				return err
+			}
+			if err := healthcheck(cmd.Context(), "127.0.0.1:"+cfg.Port(), hostHeader(cfg)); err != nil {
+				fmt.Fprintln(cmd.ErrOrStderr(), "lookout: unhealthy:", err)
+				return err
+			}
+			return nil
+		},
+	}
+}
+
+// hostHeader is a Host the server answers: every allowed host is on this machine, so the first will do.
+func hostHeader(cfg config.Config) string {
+	p := cfg.AllowedHosts[0]
+	port := p.Port
+	if port == "*" {
+		port = cfg.Port()
+	}
+	return net.JoinHostPort(p.Host, port)
+}
+
+func healthcheck(ctx context.Context, addr, host string) error {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	req, err := nethttp.NewRequestWithContext(ctx, nethttp.MethodGet, "http://"+addr+"/healthz", nil)
+	if err != nil {
+		return err
+	}
+	req.Host = host
+	res, err := nethttp.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != nethttp.StatusOK {
+		return fmt.Errorf("/healthz answered %d", res.StatusCode)
+	}
+	return nil
+}
+
+func serveCmd(v version.Info) *cobra.Command {
+	return &cobra.Command{
+		Use:   "serve",
+		Short: "Run the web server",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+			cfg, err := config.Load(os.Getenv)
+			if err != nil {
+				// a bad setting stops the start, naming the variable - never a half-configured server
+				log.Error("config", "error", err.Error())
+				fmt.Fprintln(cmd.ErrOrStderr(), "lookout:", err)
+				return err
+			}
+			ctx, stop := signal.NotifyContext(cmd.Context(), syscall.SIGTERM, syscall.SIGINT)
+			defer stop()
+			return serve(ctx, cfg, v, log)
+		},
+	}
+}
+
+func serve(ctx context.Context, cfg config.Config, v version.Info, log *slog.Logger) error {
+	s, err := http.New(http.Options{Version: v, Log: log, AllowedHosts: cfg.AllowedHosts})
+	if err != nil {
+		log.Error("start", "error", err.Error())
+		return err
+	}
+	srv := newHTTPServer(cfg.Listen, s.Handler())
+	ln, err := net.Listen("tcp", cfg.Listen)
+	if err != nil {
+		log.Error("listen", "error", err.Error())
+		return err
+	}
+	log.Info("serving", "addr", cfg.Listen, "version", v.Release, "commit", v.Commit)
+
+	errs := make(chan error, 1)
+	go func() { errs <- srv.Serve(ln) }()
+	select {
+	case err := <-errs:
+		return err
+	case <-ctx.Done():
+	}
+	s.ShutDown()
+	log.Info("shutting down")
+	sctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	if err := srv.Shutdown(sctx); err != nil {
+		return err
+	}
+	if err := <-errs; err != nil && !errors.Is(err, nethttp.ErrServerClosed) {
+		return err
+	}
+	return nil
+}
+
+// newHTTPServer never ships the zero-value server: every timeout is set. WriteTimeout will be lifted for the live
+// stream's route alone when it arrives.
+func newHTTPServer(addr string, h nethttp.Handler) *nethttp.Server {
+	return &nethttp.Server{
+		Addr:              addr,
+		Handler:           h,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    64 << 10,
+	}
+}

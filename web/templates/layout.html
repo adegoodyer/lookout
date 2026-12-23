@@ -1,0 +1,22 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{.Title}}</title>
+<script>(function(){try{var t=JSON.parse(localStorage.getItem("lookout.settings")||"{}").theme;if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header><a class="brand" href="/">lookout</a></header>
+<main>
+{{template "content" .}}
+</main>
+<footer>
+  <span>lookout · {{.Version.Release}} · build {{.Version.Commit}}</span>
+  {{if .Footer}}<span>{{.Footer}}</span>{{end}}
+</footer>
+</body>
+</html>
+{{end}}

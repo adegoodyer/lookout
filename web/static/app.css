@@ -1,0 +1,11 @@
+/* A placeholder until the real build (Tailwind) arrives: readable in both themes, nothing more. */
+:root { color-scheme: light dark; --bg: #ffffff; --fg: #1f2328; --dim: #59636e; --line: #d1d9e0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0d1117; --fg: #f0f6fc; --dim: #9198a1; --line: #3d444d; } }
+:root[data-theme="dark"] { --bg: #0d1117; --fg: #f0f6fc; --dim: #9198a1; --line: #3d444d; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+header, footer { padding: 0.75rem 1.25rem; border-color: var(--line); }
+header { border-bottom: 1px solid var(--line); }
+footer { margin-top: auto; border-top: 1px solid var(--line); color: var(--dim); font: 12px/1.5 ui-monospace, monospace; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+main { padding: 1.5rem 1.25rem; max-width: 60rem; }
+.brand { color: var(--fg); font-weight: 600; text-decoration: none; }
+h1 { font-size: 1.4rem; margin: 0 0 0.5rem; }

@@ -1,0 +1,9 @@
+# build output
+/bin/
+/dist/
+
+# editors and OS
+.DS_Store
+.idea/
+.vscode/
+/.task/
