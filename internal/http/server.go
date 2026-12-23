@@ -32,9 +32,12 @@ type Options struct {
 	Log          *slog.Logger
 	AllowedHosts hosts.List
 	Footer       string
-	Repos        []string // the configured repos' names
-	Images       Images   // the images docs show - nil serves none
-	Web          fs.FS    // templates and static files - web.FS when nil
+	Boards       Boards       // the board the pages show
+	Images       Images       // the images docs show - nil serves none
+	Statuses     []string     // the vocabulary's statuses, in order, for sorting
+	RepoInfo     []RepoInfo   // the config's repos, for About
+	Targets      []TargetInfo // the config's sync targets, for About
+	Web          fs.FS        // templates and static files - web.FS when nil
 }
 
 // Server is the app's handler plus the shutdown state /readyz reports.
@@ -52,8 +55,8 @@ type Server struct {
 // New parses the embedded templates, computes the CSP from their inline scripts and builds the routes. It fails
 // rather than serve a page the CSP would break.
 func New(o Options) (*Server, error) {
-	if o.Log == nil || len(o.AllowedHosts) == 0 {
-		return nil, errors.New("http: no logger or no allowed hosts")
+	if o.Log == nil || len(o.AllowedHosts) == 0 || o.Boards == nil {
+		return nil, errors.New("http: no logger, allowed hosts or board")
 	}
 	if o.Web == nil {
 		o.Web = web.FS
@@ -80,7 +83,11 @@ func New(o Options) (*Server, error) {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.index)
+	mux.HandleFunc("GET /p/{repo}/{project}", s.project)
+	mux.HandleFunc("GET /p/{repo}/{project}/doc/{key}", s.doc)
+	mux.HandleFunc("GET /about", s.about)
 	mux.HandleFunc("GET /settings", s.settings)
+	mux.HandleFunc("/", s.notFound)
 	mux.Handle("GET /static/", staticFiles(static))
 	mux.HandleFunc("GET /robots.txt", robots)
 	mux.HandleFunc("GET /img/{repo}/{checkout}/{path...}", s.image)
@@ -120,14 +127,12 @@ type page struct {
 	Title   string
 	Footer  string
 	Version version.Info
-	Repos   []string
+	Data    any
 }
 
 func (s *Server) page(title string) page {
-	return page{Title: title, Footer: s.opts.Footer, Version: s.opts.Version, Repos: s.opts.Repos}
+	return page{Title: title, Footer: s.opts.Footer, Version: s.opts.Version}
 }
-
-func (s *Server) index(w http.ResponseWriter, _ *http.Request) { s.render(w, "index", s.page("Board")) }
 
 func (s *Server) settings(w http.ResponseWriter, _ *http.Request) {
 	s.render(w, "settings", s.page("Settings"))
@@ -139,13 +144,18 @@ func parsePages(fsys fs.FS, funcs template.FuncMap) (map[string]*template.Templa
 	if err != nil {
 		return nil, err
 	}
+	// templates/_*.html are partials every page can use; they are never pages themselves
+	partials, err := fs.Glob(fsys, "templates/_*.html")
+	if err != nil {
+		return nil, err
+	}
 	pages := map[string]*template.Template{}
 	for _, f := range files {
 		name := strings.TrimSuffix(path.Base(f), ".html")
-		if name == "layout" {
+		if name == "layout" || strings.HasPrefix(name, "_") {
 			continue
 		}
-		t, err := template.New(name).Funcs(funcs).ParseFS(fsys, "templates/layout.html", f)
+		t, err := template.New(name).Funcs(funcs).Funcs(helpers).ParseFS(fsys, append(append([]string{"templates/layout.html"}, partials...), f)...)
 		if err != nil {
 			return nil, err
 		}
@@ -154,22 +164,31 @@ func parsePages(fsys fs.FS, funcs template.FuncMap) (map[string]*template.Templa
 	return pages, nil
 }
 
-// render executes into a buffer first, so a template error is a clean 500 rather than half a page.
 func (s *Server) render(w http.ResponseWriter, name string, p page) {
+	s.renderStatus(w, http.StatusOK, name, p)
+}
+
+// renderStatus executes into a buffer first, so a template error is lookout's 500 page rather than half a page.
+func (s *Server) renderStatus(w http.ResponseWriter, status int, name string, p page) {
 	var b bytes.Buffer
 	t, ok := s.pages[name]
-	if !ok {
-		s.opts.Log.Error("render", "error", "no page "+name)
-		http.Error(w, "Something went wrong", http.StatusInternalServerError)
-		return
+	err := errors.New("no page " + name)
+	if ok {
+		err = t.ExecuteTemplate(&b, "layout", p)
 	}
-	if err := t.ExecuteTemplate(&b, "layout", p); err != nil {
-		s.opts.Log.Error("render", "error", err.Error())
-		http.Error(w, "Something went wrong", http.StatusInternalServerError)
-		return
+	if err != nil {
+		s.opts.Log.Error("render", "page", name, "error", err.Error())
+		b.Reset()
+		status = http.StatusInternalServerError
+		e := s.page("Something went wrong")
+		if t, ok := s.pages["error"]; !ok || t.ExecuteTemplate(&b, "layout", e) != nil {
+			http.Error(w, "Something went wrong", status)
+			return
+		}
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
+	w.WriteHeader(status)
 	_, _ = w.Write(b.Bytes())
 }
 

@@ -3,7 +3,7 @@ package web
 
 import "embed"
 
-// FS holds templates/ and static/.
+// FS holds templates/ (all: keeps the _partials, which embed leaves out by default) and static/.
 //
-//go:embed templates static
+//go:embed all:templates static
 var FS embed.FS

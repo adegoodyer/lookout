@@ -10,7 +10,9 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
+	"github.com/adegoodyer/lookout/internal/board"
 	"github.com/adegoodyer/lookout/internal/hosts"
 	"github.com/adegoodyer/lookout/internal/version"
 	"github.com/adegoodyer/lookout/web"
@@ -26,7 +28,7 @@ func newServer(t *testing.T, fsys fs.FS) (*Server, *bytes.Buffer) {
 	if fsys == nil {
 		fsys = testWeb(t)
 	}
-	s, err := New(Options{Version: version.Info{Release: "v0.0.0-test", Commit: "1a2b3c4d"}, Log: slog.New(slog.NewJSONHandler(&logs, nil)), AllowedHosts: allowed, Web: fsys})
+	s, err := New(Options{Version: version.Info{Release: "v0.0.0-test", Commit: "1a2b3c4d"}, Log: slog.New(slog.NewJSONHandler(&logs, nil)), AllowedHosts: allowed, Web: fsys, Boards: emptyBoard()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,6 +52,7 @@ func TestEndpoints(t *testing.T) {
 		status     int
 	}{
 		{"/", "lookout · v0.0.0-test · build 1a2b3c4d", 200},
+		{"/about", "What it reads", 200},
 		{"/healthz", "ok", 200},
 		{"/readyz", "ok", 200},
 		{"/settings", "Text size", 200},
@@ -57,7 +60,7 @@ func TestEndpoints(t *testing.T) {
 		{"/static/dist/manifest.json", "", 404},
 		{"/static/", "", 404},
 		{"/robots.txt", "Disallow: /", 200},
-		{"/nope", "", 404},
+		{"/nope", "Not found", 404},
 	} {
 		w := get(t, s, "127.0.0.1:8686", tc.path)
 		if w.Code != tc.status || !strings.Contains(w.Body.String(), tc.body) {
@@ -174,7 +177,7 @@ func TestTemplateActionInScriptRefused(t *testing.T) {
 		"static/dist/app.test.js":   {Data: []byte(`void 0`)},
 	}
 	allowed, _ := hosts.Parse(hosts.DefaultAllowed)
-	if _, err := New(Options{Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed, Web: fsys}); err == nil || !strings.Contains(err.Error(), "template action") {
+	if _, err := New(Options{Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed, Web: fsys, Boards: emptyBoard()}); err == nil || !strings.Contains(err.Error(), "template action") {
 		t.Error("an inline script with a template action must stop the start")
 	}
 }
@@ -216,7 +219,7 @@ func TestMissingBuild(t *testing.T) {
 		"templates/layout.html": {Data: []byte(`{{define "layout"}}{{template "content" .}}{{end}}`)},
 		"templates/index.html":  {Data: []byte(`{{define "content"}}x{{end}}`)},
 	}
-	if _, err := New(Options{Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed, Web: fsys}); err == nil || !strings.Contains(err.Error(), "task assets") {
+	if _, err := New(Options{Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed, Web: fsys, Boards: emptyBoard()}); err == nil || !strings.Contains(err.Error(), "task assets") {
 		t.Errorf("want a missing-build error naming task assets: %v", err)
 	}
 }
@@ -238,3 +241,10 @@ func TestSettingsAndNoFlash(t *testing.T) {
 		}
 	}
 }
+
+// boards hands the pages a fixed board
+type boards struct{ b *board.Board }
+
+func (b boards) Current() *board.Board { return b.b }
+
+func emptyBoard() boards { return boards{b: &board.Board{Built: time.Now()}} }

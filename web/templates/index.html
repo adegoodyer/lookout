@@ -1,5 +1,53 @@
-{{define "content"}}
-<h1 class="text-2xl font-semibold">Nothing to show yet</h1>
-{{with .Repos}}<p class="mt-2 max-w-prose">Configured to read {{len .}} repo(s): {{range $i, $r := .}}{{if $i}}, {{end}}<code>{{$r}}</code>{{end}}. The board that shows them comes next.</p>
-{{else}}<p class="mt-2 max-w-prose">No repos are configured yet.</p>{{end}}
-{{end}}
+{{define "content"}}{{with .Data}}
+<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+  <h1 class="text-2xl font-semibold">Projects</h1>
+  <p class="font-mono text-[0.75rem] text-dim">{{.Shown}} of {{.Total}} shown · read at {{.Built}}</p>
+</div>
+
+<nav class="filters mt-4" aria-label="Filter the projects">
+  {{if gt (len .Repos) 1}}<div class="filter-row"><span class="filter-label">Repo</span>
+    <a href="{{query "status" .Status "sort" .SortParam}}"{{if not .Repo}} aria-current="true"{{end}}>All</a>
+    {{range .Repos}}<a href="{{query "repo" . "status" $.Data.Status "sort" $.Data.SortParam}}"{{if eq . $.Data.Repo}} aria-current="true"{{end}}>{{.}}</a>{{end}}
+  </div>{{end}}
+  <div class="filter-row"><span class="filter-label">Status</span>
+    <a href="{{query "repo" .Repo "sort" .SortParam}}"{{if not .Status}} aria-current="true"{{end}}>All</a>
+    {{range .Statuses}}{{if index $.Data.ByStatus .}}<a href="{{query "repo" $.Data.Repo "status" . "sort" $.Data.SortParam}}"{{if eq . $.Data.Status}} aria-current="true"{{end}}>{{.}} <span class="n">{{index $.Data.ByStatus .}}</span></a>{{end}}{{end}}
+  </div>
+</nav>
+
+{{if .Rows}}
+<div class="panel mt-4">
+<table class="board cards">
+  <thead><tr>
+    <th scope="col"><a href="{{query "repo" .Repo "status" .Status}}"{{if eq .Sort "name"}} aria-current="true"{{end}}>Project</a></th>
+    <th scope="col"><a href="{{query "repo" .Repo "status" .Status "sort" "status"}}"{{if eq .Sort "status"}} aria-current="true"{{end}}>Status</a></th>
+    <th scope="col">Phase</th>
+    <th scope="col"><a href="{{query "repo" .Repo "status" .Status "sort" "progress"}}"{{if eq .Sort "progress"}} aria-current="true"{{end}}>Steps</a></th>
+    <th scope="col">Acceptance</th>
+    <th scope="col">Decisions</th>
+    <th scope="col">Questions</th>
+  </tr></thead>
+  <tbody>
+  {{range .Rows}}<tr>
+    <th scope="row">
+      <a class="pname" href="/p/{{esc .P.Repo}}/{{esc .P.Name}}">{{.P.Name}}</a>
+      {{if gt (len $.Data.Repos) 1}}<small class="block text-dim">{{.P.Repo}}</small>{{end}}
+      {{$p := .P}}{{if .P.Draft}}<span class="pill warn">draft in {{.V.Checkout}}</span>{{else}}{{range .P.Worktrees}}<a class="changed" href="/p/{{esc $p.Repo}}/{{esc $p.Name}}?v={{qesc .Checkout}}">changed in {{.Checkout}}</a>{{end}}{{end}}
+    </th>
+    <td data-label="Status">{{if .S.Status}}<span class="pill s-{{.S.Status}}">{{.S.Status}}</span>{{else}}<span class="text-dim">no status</span>{{end}}</td>
+    <td data-label="Phase">{{if .S.PhaseID}}{{with phaseid .S.PhaseID}}<span class="font-mono text-[0.78rem] text-dim">{{.}}</span> {{end}}{{.S.PhaseTitle}}{{else if .S.StepsTotal}}<span class="text-dim">all steps done</span>{{else}}<span class="text-dim">no roadmap</span>{{end}}</td>
+    <td data-label="Steps">{{if .S.StepsTotal}}<span class="count">{{.S.StepsDone}} / {{.S.StepsTotal}}</span><progress max="{{.S.StepsTotal}}" value="{{.S.StepsDone}}" aria-label="steps done"></progress>{{else}}<span class="text-dim">-</span>{{end}}</td>
+    <td data-label="Acceptance">{{if .S.UATTotal}}<span class="count">{{.S.UATDone}} / {{.S.UATTotal}}</span><progress max="{{.S.UATTotal}}" value="{{.S.UATDone}}" aria-label="criteria ticked"></progress>{{else}}<span class="text-dim">-</span>{{end}}</td>
+    <td data-label="Decisions">{{if or .S.ADRAccepted .S.ADRProposed .S.ADROther}}{{.S.ADRAccepted}} accepted{{if .S.ADRProposed}}<span class="block text-warn">{{.S.ADRProposed}} proposed</span>{{end}}{{else}}<span class="text-dim">-</span>{{end}}</td>
+    <td data-label="Questions">{{if .S.QuestionsOpen}}<span class="text-warn">{{.S.QuestionsOpen}} open</span>{{else}}<span class="text-dim">none open</span>{{end}}{{if .S.Unreadable}}<span class="block text-warn">{{plural .S.Unreadable "note" "notes"}} to check</span>{{end}}</td>
+  </tr>{{end}}
+  </tbody>
+</table>
+</div>
+{{else}}<p class="panel mt-4 px-4 py-3.5">No projects match - <a href="/">show all</a>.</p>{{end}}
+
+{{if .Warnings}}<details class="panel mt-6 px-4 py-3">
+  <summary class="cursor-pointer font-ui text-[0.88rem] font-medium">{{plural (len .Warnings) "thing" "things"}} lookout couldn't read</summary>
+  <ul class="mt-2 list-disc pl-5 text-[0.85rem]">{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>
+</details>{{end}}
+{{end}}{{end}}

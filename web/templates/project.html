@@ -1,0 +1,66 @@
+{{define "content"}}{{with .Data}}
+{{template "project-head" .}}
+{{$p := .P}}{{$v := .V}}{{$q := .Query}}{{$s := .V.Summary}}
+<div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+  <div class="min-w-0 space-y-6">
+    <section class="panel" aria-labelledby="roadmap-h">
+      <div class="panel-h"><h2 id="roadmap-h">Roadmap</h2>{{if $s.StepsTotal}}<span class="count">{{$s.StepsDone}} / {{$s.StepsTotal}} steps</span>{{end}}</div>
+      {{if .V.Roadmap.Phases}}<ul class="phases">
+      {{range .V.Roadmap.Phases}}{{$done := 0}}{{range .Steps}}{{if or .Done .Skipped}}{{$done = add $done 1}}{{end}}{{end}}
+        <li><details{{if eq .ID $s.PhaseID}} open{{end}}>
+          <summary><span class="ph-id">{{phaseid .ID}}</span> <span class="ph-title">{{.Title}}{{if eq .ID $s.PhaseID}} <span class="pill acc">current</span>{{end}}</span>
+            <span class="ph-count count">{{$done}} / {{len .Steps}}</span><progress max="{{len .Steps}}" value="{{$done}}" aria-label="steps done in {{.Title}}"></progress></summary>
+          {{if .DoneWhen}}<p class="done-when">{{.DoneWhen}}</p>{{end}}
+          <ul class="items">{{range .Steps}}<li>
+            <span class="tick {{if .Done}}done{{else if .Skipped}}skipped{{else}}todo{{end}}">{{if .Done}}done{{else if .Skipped}}set aside{{else}}to do{{end}}</span>
+            <span class="item-id">{{.ID}}</span> <span class="item-text">{{.Text}}</span>
+            {{with $v.Link "roadmap" .Line}}<a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}
+          </li>{{end}}</ul>
+        </details></li>
+      {{end}}</ul>{{else}}<p class="px-4 py-3.5 text-dim">No roadmap steps found.</p>{{end}}
+    </section>
+
+    <section class="panel" aria-labelledby="uat-h">
+      <div class="panel-h"><h2 id="uat-h">Acceptance tests</h2>{{if $s.UATTotal}}<span class="count">{{$s.UATDone}} / {{$s.UATTotal}} ticked</span>{{end}}</div>
+      {{if .V.UAT.Phases}}<ul class="phases">
+      {{range .V.UAT.Phases}}{{$done := 0}}{{range .Criteria}}{{if or .Ticked .NA}}{{$done = add $done 1}}{{end}}{{end}}
+        <li><details>
+          <summary><span class="ph-id">{{phaseid .ID}}</span> <span class="ph-title">{{.Title}}</span>
+            <span class="ph-count count">{{$done}} / {{len .Criteria}}</span><progress max="{{len .Criteria}}" value="{{$done}}" aria-label="criteria ticked in {{.Title}}"></progress></summary>
+          <ul class="items">{{range .Criteria}}<li>
+            <span class="tick {{if .Ticked}}done{{else if .NA}}skipped{{else}}todo{{end}}">{{if .Ticked}}ticked{{else if .NA}}N/A{{else}}to do{{end}}</span>
+            <span class="item-id">{{.ID}}</span> <span class="item-text">{{.Text}}</span>{{if .Automated}} <span class="auto">automated</span>{{end}}
+            {{with $v.Link "uat" .Line}}<a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}
+          </li>{{end}}</ul>
+        </details></li>
+      {{end}}</ul>{{else}}<p class="px-4 py-3.5 text-dim">No acceptance criteria found.</p>{{end}}
+    </section>
+  </div>
+
+  <div class="min-w-0 space-y-6">
+    {{if .V.Readme.Facts}}<section class="panel" aria-labelledby="facts-h">
+      <div class="panel-h"><h2 id="facts-h">Facts</h2></div>
+      <dl class="facts">{{range .V.Readme.Facts}}<dt>{{.Name}}</dt><dd>{{.Value}}</dd>{{end}}</dl>
+    </section>{{end}}
+
+    <section class="panel" aria-labelledby="q-h">
+      <div class="panel-h"><h2 id="q-h">Open questions</h2><span class="count">{{$s.QuestionsOpen}} of {{len .V.Spec.Questions}}</span></div>
+      {{if $s.QuestionsOpen}}<ul class="items px-4 py-2">{{range .V.Spec.Questions}}{{if not .Closed}}<li><span class="item-id">{{.Number}}</span> <span class="item-text">{{.Text}}</span>{{with $v.Link "spec" .Line}} <a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}</li>{{end}}{{end}}</ul>
+      {{else}}<p class="px-4 py-3 text-dim">None open.</p>{{end}}
+    </section>
+
+    <section class="panel" aria-labelledby="adr-h">
+      <div class="panel-h"><h2 id="adr-h">Decision records</h2><span class="count">{{len .V.ADRs}}</span></div>
+      {{if .V.ADRs}}<ul class="adrs">{{range .V.ADRs}}<li>
+        <a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}/doc/adr-{{printf "%04d" .Number}}{{$q}}"><span class="item-id">{{printf "%04d" .Number}}</span> {{.Title}}</a>
+        <span class="adr-status {{if eq .Status "proposed"}}text-warn{{else if eq .Status "accepted"}}text-ok{{else}}text-dim{{end}}">{{or .Status "no status"}}</span>
+      </li>{{end}}</ul>{{else}}<p class="px-4 py-3 text-dim">None.</p>{{end}}
+    </section>
+
+    {{if $s.Unreadable}}<section class="panel" aria-labelledby="notes-h">
+      <div class="panel-h"><h2 id="notes-h">Couldn't read</h2><span class="count text-warn">{{$s.Unreadable}}</span></div>
+      <ul class="items px-4 py-2">{{range .V.Docs}}{{$d := .}}{{range .Unreadable}}<li><a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}/doc/{{$d.Key}}{{$q}}">{{$d.Title}}</a> line {{.Line}}: {{.Why}}{{with $v.Link $d.Kind .Line}} <a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}</li>{{end}}{{end}}</ul>
+    </section>{{end}}
+  </div>
+</div>
+{{end}}{{end}}

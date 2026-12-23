@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	nethttp "net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"strings"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/adegoodyer/lookout/internal/board"
 	"github.com/adegoodyer/lookout/internal/config"
 	"github.com/adegoodyer/lookout/internal/http"
 	"github.com/adegoodyer/lookout/internal/repoconfig"
@@ -120,6 +122,27 @@ func loadRepos(file string) (*repoconfig.Config, error) {
 	return rc, nil
 }
 
+func repoInfo(rc *repoconfig.Config) []http.RepoInfo {
+	out := make([]http.RepoInfo, len(rc.Repos))
+	for i, r := range rc.Repos {
+		out[i] = http.RepoInfo{Name: r.Name, Path: r.Path}
+	}
+	return out
+}
+
+// targetInfo is each sync target by its host - About never shows a token or a full URL
+func targetInfo(rc *repoconfig.Config) []http.TargetInfo {
+	out := make([]http.TargetInfo, len(rc.Targets))
+	for i, t := range rc.Targets {
+		host := t.URL
+		if u, err := url.Parse(t.URL); err == nil {
+			host = u.Host
+		}
+		out[i] = http.TargetInfo{Name: t.Name, Host: host}
+	}
+	return out
+}
+
 func repoNames(rc *repoconfig.Config) []string {
 	names := make([]string, len(rc.Repos))
 	for i, r := range rc.Repos {
@@ -213,7 +236,12 @@ func serveCmd(v version.Info) *cobra.Command {
 }
 
 func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v version.Info, log *slog.Logger) error {
-	s, err := http.New(http.Options{Version: v, Log: log, AllowedHosts: cfg.AllowedHosts, Footer: rc.Footer, Repos: repoNames(rc)})
+	start := time.Now()
+	live := board.NewLive(rc)
+	b := live.Current()
+	log.Info("board built", "projects", len(b.Projects), "warnings", len(b.Warnings), "ms", time.Since(start).Milliseconds())
+	s, err := http.New(http.Options{Version: v, Log: log, AllowedHosts: cfg.AllowedHosts, Footer: rc.Footer,
+		Boards: live, Images: live, Statuses: rc.Vocabulary.Statuses, RepoInfo: repoInfo(rc), Targets: targetInfo(rc)})
 	if err != nil {
 		log.Error("start", "error", err.Error())
 		return err

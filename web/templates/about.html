@@ -1,0 +1,37 @@
+{{define "content"}}
+<h1 class="text-2xl font-semibold">About</h1>
+<p class="mt-2 max-w-prose">lookout is a live, read-only board over the planning docs in your repos. It reads the files below through read-only mounts, stores nothing and writes nothing.</p>
+
+<h2 class="mt-8 text-[1rem] font-semibold">This lookout</h2>
+<dl class="panel facts mt-3 max-w-3xl">
+  <dt>Release</dt><dd class="font-mono">{{.Version.Release}}</dd>
+  <dt>Build</dt><dd class="font-mono">{{.Version.Commit}}</dd>
+  <dt>Source</dt><dd><a href="https://github.com/adegoodyer/lookout">github.com/adegoodyer/lookout</a></dd>
+</dl>
+
+{{with .Data}}
+<h2 class="mt-8 text-[1rem] font-semibold">What it reads</h2>
+<table class="panel board mt-3 max-w-3xl">
+  <thead><tr><th scope="col">Repo</th><th scope="col">Path</th></tr></thead>
+  <tbody>{{range .Repos}}<tr><td>{{.Name}}</td><td><code>{{.Path}}</code></td></tr>{{end}}</tbody>
+</table>
+
+<h2 class="mt-8 text-[1rem] font-semibold">What it sends</h2>
+{{if .Targets}}<p class="mt-2 max-w-prose">Bound projects' steps, criteria, questions and decision records go to these board-sync targets, and nowhere else. Their tokens are read from files and never shown.</p>
+<table class="panel board mt-3 max-w-3xl">
+  <thead><tr><th scope="col">Target</th><th scope="col">Host</th></tr></thead>
+  <tbody>{{range .Targets}}<tr><td>{{.Name}}</td><td><code>{{.Host}}</code></td></tr>{{end}}</tbody>
+</table>{{else}}<p class="mt-2 max-w-prose">Nothing: no board-sync target is configured, so lookout makes no outbound connection.</p>{{end}}
+{{end}}
+
+<h2 class="mt-8 text-[1rem] font-semibold">Licences</h2>
+<p class="mt-2 max-w-prose">lookout itself is <a href="https://github.com/adegoodyer/lookout/blob/master/LICENSE">MIT-licensed</a>. The fonts it serves are its own copies, each under the SIL Open Font Licence 1.1:</p>
+<ul class="mt-2 list-disc pl-5">
+  <li>Geist, for headings and controls - <a href="/static/fonts/LICENSE-geist.txt">licence</a></li>
+  <li>IBM Plex Sans, for text - <a href="/static/fonts/LICENSE-ibm-plex-sans.txt">licence</a></li>
+  <li>IBM Plex Serif, for text when Settings picks serif - <a href="/static/fonts/LICENSE-ibm-plex-serif.txt">licence</a></li>
+  <li>IBM Plex Mono, for code - <a href="/static/fonts/LICENSE-ibm-plex-mono.txt">licence</a></li>
+  <li>Atkinson Hyperlegible Next, when Settings picks it - <a href="/static/fonts/LICENSE-atkinson-hyperlegible-next.txt">licence</a></li>
+</ul>
+<p class="mt-3 max-w-prose">Its page script is its own. Inside the binary it uses goldmark (MIT), bluemonday (BSD-3-Clause), go-git (Apache-2.0), fsnotify (BSD-3-Clause), yaml.v3 (MIT and Apache-2.0), jsonschema (Apache-2.0), cobra (Apache-2.0) and the Prometheus client (Apache-2.0).</p>
+{{end}}

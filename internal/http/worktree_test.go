@@ -1,0 +1,98 @@
+package http
+
+import (
+	"log/slog"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/adegoodyer/lookout/internal/board"
+	"github.com/adegoodyer/lookout/internal/hosts"
+	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/lookout/internal/version"
+)
+
+// worktreeServer serves two repos: one with a linked worktree that changes a roadmap and holds a project only it
+// has, and a second repo that is one project. It needs the git binary to make the worktree.
+func worktreeServer(t *testing.T) *Server {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("needs git to make the fixture")
+	}
+	run := func(dir string, args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "init.defaultBranch=master"}, args...)...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	root, other := t.TempDir(), t.TempDir()
+	writeTo(t, filepath.Join(root, "apps/ledger/README.md"), "# ledger\n\nStatus: **building**\n")
+	writeTo(t, filepath.Join(root, "apps/ledger/docs/03-roadmap.md"), "# Roadmap\n\n## Phase 1 - A\n| ✓ | # | Step |\n| - | - | ---- |\n| ⬜ | 1.1 | a |\n")
+	run(root, "init", "-q")
+	run(root, "add", ".")
+	run(root, "commit", "-q", "-m", "base")
+	run(root, "worktree", "add", "-q", "-b", "feature/pantry", ".worktrees/feature-pantry")
+	wt := filepath.Join(root, ".worktrees/feature-pantry")
+	writeTo(t, filepath.Join(wt, "apps/ledger/docs/03-roadmap.md"), "# Roadmap\n\n## Phase 1 - A\n| ✓ | # | Step |\n| - | - | ---- |\n| ✅ 2026-12-23 | 1.1 | a |\n")
+	writeTo(t, filepath.Join(wt, "apps/pantry/README.md"), "# pantry\n\nStatus: **specification**\n")
+	writeTo(t, filepath.Join(other, "README.md"), "# tally\n\nStatus: **live**\n")
+	run(other, "init", "-q")
+	run(other, "add", ".")
+	run(other, "commit", "-q", "-m", "base")
+
+	cfg := &repoconfig.Config{Vocabulary: repoconfig.DefaultVocabulary, Repos: []repoconfig.Repo{
+		{Name: "example", Path: root, DefaultBranch: "master", Worktrees: ".worktrees/*", Projects: "apps/*", Docs: repoconfig.DefaultDocs},
+		{Name: "tally", Path: other, DefaultBranch: "master", Projects: ".", Docs: repoconfig.DefaultDocs},
+	}}
+	live := board.NewLive(cfg)
+	allowed, _ := hosts.Parse(hosts.DefaultAllowed)
+	s, err := New(Options{Version: version.Info{Release: "test", Commit: "test"}, Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed,
+		Web: testWeb(t), Boards: live, Images: live, Statuses: repoconfig.DefaultVocabulary.Statuses})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// UAT 1.6: a project changed in a worktree says so, with a switcher to that version.
+func TestWorktreeVersion(t *testing.T) {
+	s := worktreeServer(t)
+	body := get(t, s, "localhost:8686", "/").Body.String()
+	contains(t, "the overview", body, `href="/p/example/ledger?v=feature-pantry">changed in feature-pantry</a>`)
+	body = get(t, s, "localhost:8686", "/p/example/ledger?v=feature-pantry").Body.String()
+	contains(t, "the worktree version", body,
+		`<a href="/p/example/ledger">main checkout</a>`,
+		`aria-current="true">feature-pantry <span class="n">1 doc changed</span>`,
+		`Roadmap <span class="changed-mark">changed</span>`,
+		"1 / 1 steps", // the worktree ticked it
+		"<code>feature/pantry</code>")
+	body = get(t, s, "localhost:8686", "/p/example/ledger").Body.String()
+	contains(t, "the main version", body, "0 / 1 steps")
+}
+
+// UAT 1.7: a project only in a worktree is a draft, with its branch.
+func TestDraftProject(t *testing.T) {
+	s := worktreeServer(t)
+	contains(t, "the overview", get(t, s, "localhost:8686", "/").Body.String(), `<span class="pill warn">draft in feature-pantry</span>`)
+	w := get(t, s, "localhost:8686", "/p/example/pantry")
+	if w.Code != 200 {
+		t.Fatalf("draft page: %d", w.Code)
+	}
+	contains(t, "the draft page", w.Body.String(), "draft - only in a worktree", `<span class="pill s-specification">specification</span>`)
+}
+
+// UAT 1.8: a second repo shows beside the first and the overview filters by repo.
+func TestSecondRepo(t *testing.T) {
+	s := worktreeServer(t)
+	body := get(t, s, "localhost:8686", "/").Body.String()
+	contains(t, "the overview", body, `href="/p/tally/tally"`, `<span class="filter-label">Repo</span>`, `href="/?repo=tally"`)
+	body = get(t, s, "localhost:8686", "/?repo=tally").Body.String()
+	if strings.Contains(body, `href="/p/example/ledger"`) || !strings.Contains(body, `href="/p/tally/tally"`) {
+		t.Error("the repo filter didn't filter")
+	}
+}

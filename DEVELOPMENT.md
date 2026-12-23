@@ -11,6 +11,7 @@ cmd/lookout/         the entry point: wiring only -> internal/cli
 cmd/build/           the asset build: Tailwind's CSS and esbuild's JavaScript, fingerprinted into web/static/dist
 internal/
   cli/               the commands: serve, check, healthcheck, version
+  board/             what the pages show: every project's versions, docs parsed and rendered, summaries - rebuilt when stale
   config/            settings from environment variables, checked at start-up
   docs/              the parsers: README, specification, acceptance tests, roadmap and decision records
   hosts/             the Host allow-list that stops DNS rebinding
@@ -21,7 +22,7 @@ internal/
   render/            a doc to safe HTML: goldmark, links and pictures rewritten, then bluemonday's allow-list
   version/           the release and commit stamped in at build time
 web/
-  templates/         the pages (html/template): layout.html, then one file per page
+  templates/         the pages (html/template): layout.html, _partials shared by pages, then one file per page
   tailwind.css       the styles' source - colours are variables, so the dark theme only redefines them
   ts/                the page script (TypeScript, bundled by esbuild)
   static/            fonts and dist/ - the built CSS and JavaScript (git-ignored), all embedded
