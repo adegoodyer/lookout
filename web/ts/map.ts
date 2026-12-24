@@ -3,117 +3,39 @@
 // budget of its own in cmd/build. What it draws, and the list under it, come from internal/graph.
 
 import cytoscape from "./vendor/cytoscape.js";
-import { Graph, layout } from "./vendor/dagre.js";
+import { type Box, type Crit, type Edge, type MapGraph, type Plan, type Step, type Unit, crit, gap, isPortfolio, plan, step } from "./maplayout.js";
 
-interface Box {
-  id: string;
-  label: string;
-  project: string;
-  group: string;
-  done: number;
-  total: number;
-  current?: boolean;
-  other?: boolean;
-}
-interface Step {
-  id: string;
-  box: string;
-  label: string;
-  title: string;
-  text: string;
-  state: string;
-  cycle?: boolean;
-  yours?: boolean;
-  finished?: boolean;
-  count?: string;
-  url: string;
-  doc: string;
-  source?: string;
-  missing?: string[];
-  notes?: string[];
-}
-interface Crit {
-  id: string;
-  label: string;
-  text: string;
-  done: boolean;
-  url: string;
-}
-interface Edge {
-  from: string;
-  to: string;
-  kind: "needs" | "order" | "criterion";
-  cycle?: boolean;
-}
-interface MapGraph {
-  boxes: Box[];
-  nodes: Step[];
-  criteria: Crit[];
-  edges: Edge[];
-}
-interface Point {
-  x: number;
-  y: number;
+// Where a step is unfinished, what it still waits for.
+const before = (g: MapGraph, id: string, kinds: Edge["kind"][]) => g.edges.filter((e) => e.to === id && kinds.includes(e.kind)).map((e) => e.from);
+
+// ready says which steps could be started now: nothing they need or follow is unfinished. The first of a phase follows
+// the phase before it, unless the doc says what it needs.
+function ready(g: MapGraph): Step[] {
+  const nodes = new Map(g.nodes.map((n) => [n.id, n]));
+  const boxes = new Map(g.boxes.map((b) => [b.id, b]));
+  return g.nodes.filter((n) => {
+    if (n.finished || n.state === "blocked" || boxes.get(n.box)!.other) return false;
+    if (n.state === "current") return true;
+    const first = before(g, n.id, ["needs", "order"]);
+    if (first.length) return first.every((id) => nodes.get(id)?.finished);
+    return before(g, n.box, ["order"]).every((id) => boxes.get(id)!.done === boxes.get(id)!.total);
+  });
 }
 
-const step = { w: 196, h: 56 };
-const crit = { w: 58, h: 22, gap: 6, perRow: 3 };
-const gap = { box: 72, pad: 18 };
-
-// owners says which step each criterion is drawn under: the first that names it.
-function owners(g: MapGraph): Map<string, string[]> {
-  const under = new Map<string, string[]>();
-  const placed = new Set<string>();
-  for (const e of g.edges) {
-    if (e.kind !== "criterion" || placed.has(e.from)) continue;
-    placed.add(e.from);
-    under.set(e.to, [...(under.get(e.to) ?? []), e.from]);
-  }
-  return under;
-}
-
-// place works out where everything goes. dagre lays out each box by itself, so what a step needs is above it. A
-// project's phases then stand side by side in order, with the steps it needs in other projects before them and those
-// that wait on it after. On the portfolio each project is a row, its phases left to right.
-function place(g: MapGraph, criteria: boolean): Map<string, Point> {
-  const at = new Map<string, Point>();
-  const boxOf = new Map(g.nodes.map((n) => [n.id, n.box]));
-  const portfolio = g.boxes.every((b) => b.id === `project:${b.group}`);
-  const under = criteria ? owners(g) : new Map<string, string[]>();
-  const rows = (id: string) => Math.ceil((under.get(id)?.length ?? 0) / crit.perRow);
-  const needed = new Set(g.edges.filter((e) => e.kind === "needs").map((e) => boxOf.get(e.from)));
-  const boxes = portfolio
-    ? g.boxes
-    : [...g.boxes.filter((b) => b.other && needed.has(b.id)), ...g.boxes.filter((b) => !b.other), ...g.boxes.filter((b) => b.other && !needed.has(b.id))];
-
-  let edge = 0;
-  for (const b of boxes) {
-    const d = new Graph();
-    d.setGraph({ rankdir: portfolio ? "LR" : "TB", nodesep: 20, ranksep: portfolio ? 40 : 26 });
-    d.setDefaultEdgeLabel(() => ({}));
-    const mine = g.nodes.filter((n) => n.box === b.id);
-    if (mine.length === 0) continue;
-    for (const n of mine) d.setNode(n.id, { width: step.w, height: step.h + rows(n.id) * (crit.h + crit.gap) });
+// upNext is the ready step that most unfinished work waits on, so an old loose end doesn't come before the real work.
+function upNext(g: MapGraph): Step | undefined {
+  const nodes = new Map(g.nodes.map((n) => [n.id, n]));
+  const waiting = (id: string, seen = new Set<string>()): number => {
     for (const e of g.edges) {
-      if (e.kind !== "criterion" && e.from !== e.to && boxOf.get(e.from) === b.id && boxOf.get(e.to) === b.id) d.setEdge(e.from, e.to);
+      if (e.from !== id || e.kind === "criterion" || seen.has(e.to) || !nodes.has(e.to) || nodes.get(e.to)!.finished) continue;
+      seen.add(e.to);
+      waiting(e.to, seen);
     }
-    layout(d);
-    const size = d.graph() as unknown as { width: number; height: number };
-    for (const n of mine) {
-      const p = d.node(n.id);
-      const top = p.y - p.height / 2;
-      const spot = portfolio ? { x: p.x, y: edge + p.y } : { x: edge + p.x, y: top + step.h / 2 };
-      at.set(n.id, spot);
-      (under.get(n.id) ?? []).forEach((c, i) => {
-        at.set(c, {
-          x: spot.x + ((i % crit.perRow) - (crit.perRow - 1) / 2) * (crit.w + crit.gap),
-          y: spot.y + step.h / 2 + crit.gap + crit.h / 2 + Math.floor(i / crit.perRow) * (crit.h + crit.gap),
-        });
-      });
-    }
-    edge += (portfolio ? size.height : size.width) + gap.box;
-  }
-  return at;
+    return seen.size;
+  };
+  const from = ready(g);
+  const most = Math.max(...from.map((n) => waiting(n.id)));
+  return from.find((n) => waiting(n.id) === most) ?? g.nodes.find((n) => !n.finished) ?? g.nodes[0];
 }
 
 // Cytoscape adds a <style> element unless one with this id is there, and the CSP refuses it. The one rule in it, a
@@ -138,22 +60,26 @@ function styles(): cytoscape.StylesheetStyle[] {
   const font = css.getPropertyValue("--f-ui").trim();
   const line = (color: string) => ({ "line-color": color, "target-arrow-color": color });
   return [
-    { selector: "node", style: { shape: "round-rectangle", width: step.w, height: step.h, label: "data(label)", "font-family": font, "font-size": 12, "text-valign": "center", "text-wrap": "wrap", "line-height": 1.35, color: c("hl"), "background-color": c("surface"), "border-width": 1, "border-color": c("line-firm") } },
-    { selector: "node.done", style: { color: c("ok"), "border-color": c("ok") } },
+    { selector: "node", style: { shape: "round-rectangle", width: step.w, height: step.h, label: "data(label)", "font-family": font, "font-size": 13, "text-valign": "center", "text-wrap": "wrap", "line-height": 1.35, color: c("hl"), "background-color": c("surface"), "border-width": 1, "border-color": c("line-firm") } },
+    { selector: "node.done", style: { height: step.done, color: c("dim"), "border-color": c("line") } },
+    { selector: "node.fold", style: { height: step.fold, color: c("body"), "background-color": c("sunken"), "border-color": c("line-firm") } },
     { selector: "node.current", style: { color: c("acc"), "border-color": c("acc"), "border-width": 2 } },
     { selector: "node.blocked", style: { color: c("warn"), "border-color": c("warn"), "border-width": 2 } },
     { selector: "node.cycle", style: { "border-style": "double", "border-width": 5, "border-color": c("warn"), color: c("warn") } },
     { selector: "node.aside", style: { color: c("dim"), "border-color": c("dim"), "border-style": "dotted" } },
-    { selector: "node.box", style: { "text-valign": "top", "text-margin-y": -6, "font-weight": 600, "font-size": 13, "text-wrap": "ellipsis", "text-max-width": "data(room)", color: c("hl"), "background-color": c("sunken"), "border-color": c("line-firm"), padding: `${gap.pad}px` } },
+    { selector: "node.box", style: { "text-valign": "top", "text-margin-y": -6, "font-weight": 600, "font-size": 14, "text-wrap": "ellipsis", "text-max-width": "data(room)", color: c("hl"), "background-color": c("sunken"), "border-color": c("line-firm"), padding: `${gap.pad}px` } },
     { selector: "node.crit", style: { width: crit.w, height: crit.h, "font-size": 10, color: c("body"), "background-color": c("surface") } },
     { selector: "edge", style: { width: 1.5, "curve-style": "bezier", "target-arrow-shape": "triangle", "arrow-scale": 0.9, ...line(c("dim")) } },
     { selector: "edge.needs", style: { width: 2, ...line(c("body")) } },
     { selector: "edge.order", style: { "line-style": "dashed" } },
+    { selector: "edge.routed", style: { "curve-style": "round-segments", "segment-radii": 6, "segment-weights": "data(weights)", "segment-distances": "data(distances)", "edge-distances": "endpoints", "source-endpoint": "0 50%", "target-endpoint": "0 -50%" } },
+    { selector: "edge.level", style: { "source-endpoint": "50% 0", "target-endpoint": "-50% 0" } },
+    { selector: "edge.past", style: { display: "none" } },
     { selector: "edge.criterion", style: { "line-style": "dotted", "target-arrow-shape": "none" } },
     { selector: "edge.cycle", style: { ...line(c("warn")) } },
     { selector: ".off", style: { display: "none" } },
     { selector: ".faded", style: { opacity: 0.3 } },
-    { selector: "edge.near", style: { width: 3, "z-index": 9, ...line(c("acc")) } },
+    { selector: "edge.near", style: { display: "element", width: 3, "z-index": 9, ...line(c("acc")) } },
     { selector: "node:selected", style: { "border-color": c("acc"), "border-style": "solid", "border-width": 4 } },
   ] as cytoscape.StylesheetStyle[];
 }
@@ -178,38 +104,59 @@ function link(text: string, href: string): HTMLElement {
   return a;
 }
 
-// elements is the graph as Cytoscape takes it, in place, with what is switched off hidden.
-function elements(g: MapGraph, on: { order: boolean; criteria: boolean }): cytoscape.ElementDefinition[] {
-  const nodes = new Map(g.nodes.map((n) => [n.id, n]));
-  const crits = new Set(g.criteria.map((c) => c.id));
-  const at = place(g, on.criteria);
-  const off = { needs: "", order: on.order ? "" : "off", criterion: on.criteria ? "" : "off" };
-  const homes = new Map([...owners(g)].flatMap(([s, all]) => all.map((c) => [c, s] as const)));
+const wide = 25; // the letters that fit across a step
 
+const foldLabel = (u: Unit, b: Box) => {
+  const many = `${u.steps.length} ${u.steps[0].count ? "phase" : "step"}${u.steps.length === 1 ? "" : "s"} done`;
+  if (!u.parent) return `${cut(`✓ ${b.label}`, wide)}\n${many}`;
+  if (!u.steps[0].count) return `✓ ${many}`;
+  return `✓ ${u.steps[0].label} - ${u.steps[u.steps.length - 1].label}\n${many}`;
+};
+
+// elements is the graph as Cytoscape takes it, in place, with what is switched off hidden.
+function elements(g: MapGraph, p: Plan, on: { order: boolean; criteria: boolean; finished: boolean }): cytoscape.ElementDefinition[] {
+  const nodes = new Map(g.nodes.map((n) => [n.id, n]));
+  const boxes = new Map(g.boxes.map((b) => [b.id, b]));
   // a box's title gets the width its steps take up
   const room = (id: string) => {
-    const xs = g.nodes.filter((n) => n.box === id).map((n) => at.get(n.id)!.x);
-    return `${Math.max(...xs) - Math.min(...xs) + step.w}px`;
+    const xs = p.units.filter((u) => u.parent === id).map((u) => p.at.get(u.id)!.x);
+    return Math.max(...xs) - Math.min(...xs) + step.w;
   };
-  const filled = g.boxes.filter((b) => g.nodes.some((n) => n.box === b.id));
-  const drawn = new Set([...filled.map((b) => b.id), ...nodes.keys(), ...crits.keys()]);
+  const around = g.boxes.filter((b) => p.units.some((u) => u.parent === b.id));
+  const crits = g.criteria.filter((c) => p.owner.has(c.id));
+  const drawn = new Set([...around.map((b) => b.id), ...p.units.map((u) => u.id), ...crits.map((c) => c.id)]);
+  const off = { needs: "", order: on.order ? "" : "off", criterion: on.criteria ? "" : "off" };
+
+  const edges = new Map<string, cytoscape.ElementDefinition>();
+  for (const e of g.edges) {
+    const [from, to] = [p.home.get(e.from) ?? e.from, p.home.get(e.to) ?? e.to];
+    const key = JSON.stringify([from, to, e.kind]);
+    if (from === to || !drawn.has(from) || !drawn.has(to) || edges.has(key)) continue;
+    const past = !on.finished && nodes.get(e.from)?.finished && nodes.get(e.to)?.finished;
+    const way = e.kind === "needs" || (e.kind === "order" && !boxes.has(from)) ? p.route(from, to) : undefined;
+    edges.set(key, { data: { source: from, target: to, weights: way?.weights, distances: way?.distances }, classes: [e.kind, e.cycle ? "cycle" : "", past ? "past" : "", way ? "routed" : "", way?.within && isPortfolio(g) ? "level" : "", off[e.kind]].join(" ") });
+  }
   return [
-    ...filled.map((b) => ({ data: { id: b.id, label: `${b.label} - ${b.done} / ${b.total}`, room: room(b.id) }, classes: "box", grabbable: false })),
-    ...g.nodes.map((n) => ({
-      data: { id: n.id, parent: n.box, label: cut(`${n.label} ${n.title}`.trim(), 29) + "\n" + words(n) },
-      position: at.get(n.id),
-      classes: [n.state === "set aside" ? "aside" : n.state.replace(" ", ""), n.cycle ? "cycle" : ""].join(" "),
-      grabbable: false,
-    })),
-    ...g.criteria.map((c) => ({
-      data: { id: c.id, parent: nodes.get(homes.get(c.id) ?? "")?.box, label: (c.done ? "✓ " : "") + c.label },
-      position: at.get(c.id),
+    ...around.map((b) => ({ data: { id: b.id, label: `${cut(b.label, Math.floor((room(b.id) + 2 * gap.pad) / 7.5) - 8)} - ${b.done} / ${b.total}`, room: `${room(b.id) + 2 * gap.pad}px` }, classes: "box", grabbable: false })),
+    ...p.units.map((u) => {
+      const n = u.steps[0];
+      const name = `${n.label} ${n.title}`.trim();
+      const parent = u.parent || undefined;
+      if (u.fold) return { data: { id: u.id, parent, label: foldLabel(u, boxes.get(n.box)!) }, position: p.at.get(u.id), classes: "fold", grabbable: false };
+      return {
+        data: { id: u.id, parent, label: n.state === "done" ? cut(`✓ ${name}`, wide) : `${cut(name, wide)}\n${words(n)}` },
+        position: p.at.get(u.id),
+        classes: [n.state === "set aside" ? "aside" : n.state.replace(" ", ""), n.cycle ? "cycle" : ""].join(" "),
+        grabbable: false,
+      };
+    }),
+    ...crits.map((c) => ({
+      data: { id: c.id, parent: nodes.get(p.owner.get(c.id)!)!.box, label: (c.done ? "✓ " : "") + c.label },
+      position: p.at.get(c.id) ?? { ...p.at.get(p.owner.get(c.id)!)! },
       classes: `crit ${off.criterion}`,
       grabbable: false,
     })),
-    ...g.edges
-      .filter((e) => drawn.has(e.from) && drawn.has(e.to))
-      .map((e) => ({ data: { source: e.from, target: e.to }, classes: [e.kind, e.cycle ? "cycle" : "", off[e.kind]].join(" ") })),
+    ...edges.values(),
   ];
 }
 
@@ -217,7 +164,7 @@ function elements(g: MapGraph, on: { order: boolean; criteria: boolean }): cytos
 export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
   keepStylesOut();
   const panel = document.getElementById("map-panel");
-  const hint = panel?.innerHTML ?? "";
+  const hint = panel?.textContent ?? "";
   let g: MapGraph;
   let boxes: Map<string, Box>;
   let nodes: Map<string, Step>;
@@ -229,10 +176,12 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     crits = new Map(g.criteria.map((c) => [c.id, c]));
   };
   read(first);
-  const on = { order: true, criteria: false };
+  const on = { order: true, criteria: false, finished: false };
+  const opened = new Set<string>(); // the finished boxes unfolded by hand
+  let now = plan(first, on, opened);
   const cy = cytoscape({
     container: el,
-    elements: elements(first, on),
+    elements: elements(first, now, on),
     layout: { name: "preset" },
     style: styles(),
     minZoom: 0.08,
@@ -240,10 +189,16 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     boxSelectionEnabled: false,
   });
 
+  // show selects a step, a box or a criterion, unfolding what it is in.
   const show = (id: string) => {
+    const box = nodes.get(id)?.box;
+    if (box && now.home.get(id) !== id) {
+      opened.add(box);
+      rebuild();
+    }
     cy.elements().unselect();
-    cy.getElementById(id).select();
     const n = cy.getElementById(id);
+    n.select();
     const view = cy.extent();
     const p = n.position();
     if (p.x < view.x1 || p.x > view.x2 || p.y < view.y1 || p.y > view.y2 || cy.zoom() < 0.5) {
@@ -252,28 +207,81 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     }
   };
 
+  // turn folds or unfolds one box, which stays where it is on the screen.
+  const turn = (box: string, open: boolean) => {
+    const corner = (id: string) => cy.getElementById(id).renderedBoundingBox({ includeLabels: false });
+    const from = [...now.units].find((u) => u.steps[0].box === box && u.fold);
+    const was = corner(open && from && !from.parent ? from.id : box);
+    if (open) opened.add(box);
+    else opened.delete(box);
+    rebuild();
+    const is = corner(box);
+    cy.panBy({ x: was.x1 - is.x1, y: was.y1 - is.y1 });
+    cy.elements().unselect();
+    cy.getElementById(box).select();
+  };
+
   const name = (n: Step, from: Step) => {
     const other = boxes.get(n.box)!.group !== boxes.get(from.box)!.group;
     return `${other ? boxes.get(n.box)!.project + " " : ""}${n.label} ${n.title}`.trim();
   };
   const list = (title: string, items: HTMLElement[]) => (items.length ? [make("h3", title), make("ul", "", ...items)] : []);
 
+  const button = (text: string, act: () => void) => {
+    const b = make("button", text) as HTMLButtonElement;
+    b.type = "button";
+    b.addEventListener("click", act);
+    return b;
+  };
+  const go = (to: string, text: string, after = "") => make("li", "", button(text, () => show(to)), ...(after ? [make("span", `- ${after}`)] : []));
+
+  // summary is what the panel says when nothing is selected: what can be done next and what can't, and why.
+  function summary(): Node[] {
+    const portfolio = isPortfolio(g);
+    const mine = g.nodes.filter((n) => !n.finished && !boxes.get(n.box)!.other);
+    const full = (n: Step) => `${portfolio ? boxes.get(n.box)!.project + " " : ""}${n.label} ${n.title}`.trim();
+    const can = ready(g);
+    const stuck = mine.filter((n) => n.state === "blocked");
+    const why = (n: Step) => {
+      const names = before(g, n.id, ["needs"]).map((id) => nodes.get(id)!).filter((o) => !o.finished).map((o) => {
+        const b = boxes.get(o.box)!;
+        return `${b.group === boxes.get(n.box)!.group ? "" : b.project + " "}${o.label || o.title}`;
+      });
+      return names.length ? `waits for ${names.join(", ")}` : "";
+    };
+    const later = mine.length - can.length - stuck.length;
+    const what = portfolio ? "phase" : "step";
+    const more = make("p", later ? `${later} more ${what}${later === 1 ? " comes" : "s come"} after those.` : "");
+    more.className = "panel-state";
+    const tip = make("p", hint);
+    tip.className = "panel-state";
+    return [
+      make("h2", mine.length ? "What's left" : "Everything is finished"),
+      ...list(portfolio ? "Under way" : "Ready to start", can.map((n) => go(n.id, full(n), n.yours ? "yours" : ""))),
+      ...list("Blocked", stuck.map((n) => go(n.id, full(n), [n.yours ? "yours" : "", why(n)].filter(Boolean).join(", ")))),
+      ...(later ? [more] : []),
+      tip,
+    ];
+  }
+
   function describe(id: string): Node[] {
     const c = crits.get(id);
-    const go = (to: string, text: string, after = "") => {
-      const b = make("button", text) as HTMLButtonElement;
-      b.type = "button";
-      b.addEventListener("click", () => show(to));
-      return make("li", "", b, ...(after ? [make("span", `- ${after}`)] : []));
-    };
     if (c) {
       const named = g.edges.filter((e) => e.kind === "criterion" && e.from === id).map((e) => nodes.get(e.to)!);
       const links = make("p", "", link("Open the criterion", c.url));
       links.className = "links";
       return [make("h2", `Criterion ${c.label}`), state(c.done ? "met" : "not met yet"), make("p", c.text), ...list("Steps that name it", named.map((n) => go(n.id, `${n.label} ${n.title}`.trim(), n.state))), links];
     }
-    const b = boxes.get(id);
-    if (b) return [make("h2", b.label), state(`${b.done} of ${b.total} done`)];
+    const u = now.units.find((u) => u.fold && u.id === id);
+    const b = boxes.get(u?.steps[0].box ?? id);
+    if (b && !nodes.has(id)) {
+      const steps = u?.steps ?? g.nodes.filter((n) => n.box === b.id);
+      const what = steps[0]?.count ? "phases" : "steps";
+      const can = u ? button(`Show its ${what}`, () => turn(b.id, true)) : opened.has(b.id) && !on.finished ? button(`Fold its finished ${what}`, () => turn(b.id, false)) : undefined;
+      const links = make("p", "", ...(can ? [can] : []));
+      links.className = "links";
+      return [make("h2", b.label), state(`${b.done} of ${b.total} done`), ...(can ? [links] : []), ...list(what, steps.map((n) => go(n.id, `${n.label} ${n.title}`.trim(), words(n))))];
+    }
     const n = nodes.get(id)!;
     const ends = (mine: "from" | "to", far: "from" | "to") => g.edges.filter((e) => e.kind === "needs" && e[mine] === id).map((e) => nodes.get(e[far])!).map((o) => go(o.id, name(o, n), o.state));
     const met = g.edges.filter((e) => e.kind === "criterion" && e.to === id).map((e) => crits.get(e.from)!);
@@ -294,36 +302,53 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
   let replacing = false;
   const selected = () => {
     if (replacing) return;
-    const on = cy.$(":selected");
+    const picked = cy.$(":selected");
     cy.elements().removeClass("faded near");
-    if (on.empty()) {
-      if (panel) panel.innerHTML = hint; // the page's own, as it was served
+    if (picked.empty()) {
+      panel?.replaceChildren(...summary());
       el.dataset.selected = "";
       return;
     }
-    const id = on.first().id();
+    const id = picked.first().id();
     el.dataset.selected = id;
-    if (!on.first().hasClass("box")) {
-      const edges = on.connectedEdges().not(".order");
+    if (!picked.first().hasClass("box")) {
+      const edges = picked.connectedEdges().not(".order, .off");
       edges.addClass("near");
-      const near = on.union(edges).union(edges.connectedNodes());
+      const near = picked.union(edges).union(edges.connectedNodes());
       cy.elements().not(near).not(".box").addClass("faded");
     }
     panel?.replaceChildren(...describe(id));
   };
   cy.on("select unselect", selected);
 
-  // The first view is the whole map when it can be read at that size, or else what is next.
+  cy.on("tap", "node.fold", (e) => {
+    const u = now.units.find((u) => u.id === e.target.id());
+    if (u) turn(u.steps[0].box, true);
+  });
+  selected();
+
+  // The first view is the whole map when it can be read at that size, or else what is left and what that waits for.
   const fit = () => cy.fit(undefined, 24);
-  const upNext = () => g.nodes.find((n) => !n.finished && !boxes.get(n.box)!.other);
-  const next = upNext();
+  const least = 0.6;
   fit();
+  if (cy.zoom() < least) {
+    const left = cy.collection(now.units.filter((u) => u.steps.some((n) => !n.finished)).map((u) => cy.getElementById(u.id)) as never);
+    const all = left.union(left.incomers("edge.needs").sources());
+    if (isPortfolio(g)) {
+      const box = cy.elements().boundingBox();
+      cy.zoom(Math.min(1, Math.max(least, (cy.width() - 48) / box.w)));
+      cy.pan({ x: 24 - box.x1 * cy.zoom(), y: 24 - box.y1 * cy.zoom() });
+    } else {
+      cy.fit(all, 40);
+      if (cy.zoom() < least) {
+        cy.zoom(0.8);
+        cy.center(cy.getElementById(now.home.get(upNext(g)?.id ?? "") ?? ""));
+      }
+    }
+  }
   if (cy.zoom() > 1.2) {
     cy.zoom(1.2);
     cy.center();
-  } else if (cy.zoom() < 0.55 && next) {
-    cy.zoom(0.8);
-    cy.center(cy.getElementById(next.id));
   }
 
   const zoom = (by: number) => cy.zoom({ level: cy.zoom() * by, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
@@ -337,11 +362,13 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     },
     criteria: (b) => {
       on.criteria = press(b);
-      const to = place(g, on.criteria);
-      cy.batch(() => {
-        to.forEach((p, id) => cy.getElementById(id).position(p));
-        cy.$(".crit, edge.criterion").toggleClass("off", !on.criteria);
-      });
+      rebuild();
+    },
+    finished: (b) => {
+      on.finished = press(b);
+      opened.clear();
+      rebuild();
+      fit();
     },
   };
   function press(b: HTMLElement): boolean {
@@ -352,9 +379,10 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
   document.querySelectorAll<HTMLElement>("[data-map]").forEach((b) => b.addEventListener("click", () => acts[b.dataset.map!]?.(b)));
 
   const walk = (by: number) => {
-    const i = g.nodes.findIndex((n) => n.id === el.dataset.selected);
-    const from = i < 0 ? g.nodes.findIndex((n) => n === upNext()) - by : i;
-    show(g.nodes[(from + by + g.nodes.length) % g.nodes.length].id);
+    const ids = now.units.map((u) => u.id);
+    const i = ids.indexOf(el.dataset.selected ?? "");
+    const from = i < 0 ? ids.indexOf(now.home.get(upNext(g)?.id ?? "") ?? "") - by : i;
+    show(ids[(from + by + ids.length) % ids.length]);
   };
   const pan = (x: number, y: number) => cy.panBy({ x, y });
   const keys: Record<string, () => void> = {
@@ -368,6 +396,10 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     "0": fit,
     n: () => walk(1),
     p: () => walk(-1),
+    Enter: () => {
+      const u = now.units.find((u) => u.fold && u.id === el.dataset.selected);
+      if (u) turn(u.steps[0].box, true);
+    },
     Escape: () => cy.elements().unselect(),
   };
   el.addEventListener("keydown", (e) => {
@@ -386,18 +418,22 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
   el.dataset.drawn = String(first.nodes.length);
 
   // The view and the selection stay as they are: a change shows where the reader is looking.
-  return (now) => {
+  function rebuild(): void {
     const was = el.dataset.selected;
     replacing = true;
-    read(now);
+    now = plan(g, on, opened, was); // was: a step finished while it is selected stays in view
     cy.batch(() => {
       cy.elements().remove();
-      cy.add(elements(now, on));
+      cy.add(elements(g, now, on));
       if (was) cy.getElementById(was).select();
     });
     replacing = false;
     selected();
-    el.dataset.drawn = String(now.nodes.length);
+    el.dataset.drawn = String(g.nodes.length);
+  }
+  return (newer) => {
+    read(newer);
+    rebuild();
   };
 }
 
@@ -413,6 +449,9 @@ async function start(): Promise<void> {
   let update: (g: MapGraph) => void;
   try {
     shown = await get();
+    // the canvas measures a label once, so the fonts have to be there first
+    const font = getComputedStyle(document.documentElement).getPropertyValue("--f-ui").trim();
+    await Promise.all(["400", "600"].map((w) => document.fonts.load(`${w} 13px ${font}`))).catch(() => undefined);
     update = draw(el, JSON.parse(shown));
   } catch (e) {
     el.textContent = "The map couldn't be drawn. The list below has the same steps and what they need.";

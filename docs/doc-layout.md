@@ -107,7 +107,7 @@ Each cell holds one or more entries with commas between them:
 | anything else, such as `the new router` | a note, shown when you select the step. lookout can't tell whether it has happened, so it doesn't block the step |
 | empty or `-` | nothing: the step follows the one above it |
 
-On the map, each step you name gets a solid arrow to the step that needs it. While any of them is unfinished, the waiting step is marked **blocked**. A step that says what it needs has no dashed arrow into it, because it has already said what it follows.
+On the map, each step you name gets a solid arrow to the step that needs it. While any of them is unfinished, the waiting step is marked **blocked**. A step that says what it needs has no dashed arrow into it, because it has already said what it follows. To keep the unfinished work in view, the map folds finished phases into one box each and leaves out arrows between finished steps. **Show finished** brings them all back.
 
 Two mistakes are worth knowing about. An entry for a step that doesn't exist is reported by the `needs-refs` check. Steps that need each other in a circle, such as 1.2 needing 1.3 while 1.3 needs 1.2, can never start, so the map marks them all as a cycle.
 

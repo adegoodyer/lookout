@@ -95,7 +95,7 @@ test("ticking a step in a worktree updates its map", async ({ page }) => {
   await page.goto(base + "/p/example/ledger/map?v=feature-search");
   await stream;
   const map = page.locator(".map[data-drawn]");
-  const label = (id) => map.evaluate((el, n) => el._cyreg.cy.nodes().filter((x) => (x.data("label") || "").startsWith(n)).first().data("label"), id);
+  const label = (id) => map.evaluate((el, n) => el._cyreg.cy.nodes().filter((x) => (x.data("label") || "").replace("✓ ", "").startsWith(n)).first().data("label"), id);
   const view = () => map.evaluate((el) => [el._cyreg.cy.zoom(), el._cyreg.cy.pan()]);
   await map.focus();
   await page.keyboard.press("n");
@@ -109,7 +109,7 @@ test("ticking a step in a worktree updates its map", async ({ page }) => {
 
   const saved = Date.now();
   edit("03-roadmap.md", open, open.replace("⬜", "✅ 2027-01-20"));
-  await expect.poll(() => label(title), { timeout: 5000, intervals: [50] }).toMatch(/\ndone/);
+  await expect.poll(() => label(title), { timeout: 5000, intervals: [50] }).toMatch(/^✓/);
   expect(Date.now() - saved).toBeLessThan(within);
   await expect(page.locator("#map-panel .panel-state")).toContainText("done");
   await expect(page.locator("#map-list")).toHaveAttribute("open", "");

@@ -5,6 +5,7 @@
   <div class="seg" role="group" aria-label="What to draw">
     <button type="button" data-map="order" aria-pressed="true">Order</button>
     {{if .Criteria}}<button type="button" data-map="criteria" aria-pressed="false">Criteria</button>{{end}}
+    <button type="button" data-map="finished" aria-pressed="false">Show finished</button>
   </div>
   <div class="seg" role="group" aria-label="View">
     <button type="button" data-map="in" aria-label="Zoom in">+</button>
@@ -15,19 +16,20 @@
 </div>
 <div class="map-area mt-3">
   <div class="map" data-graph="{{.GraphURL}}" tabindex="0" role="application" aria-label="Dependency map{{if .P}} of {{.P.Name}}{{end}}" aria-describedby="map-help"><noscript>The map needs JavaScript. The list below has the same steps and what they need.</noscript></div>
-  <aside id="map-panel" class="panel map-panel" aria-label="Selected" aria-live="polite"><p class="text-dim">Select a {{if .P}}step{{else}}phase{{end}} to see what it needs and what waits on it.</p></aside>
+  <aside id="map-panel" class="panel map-panel" aria-label="{{if .P}}Steps{{else}}Phases{{end}}" aria-live="polite"><p id="map-hint" class="text-dim">Select a {{if .P}}step{{else}}phase{{end}} to see what it needs and what waits on it.</p></aside>
 </div>
 <details class="panel mt-3 map-key" open>
   <summary class="panel-sum">Key</summary>
   <ul>
-    <li><span class="k-node done">done</span> finished</li>
+    <li><span class="k-box">✓ {{if .P}}phase{{else}}project{{end}}</span> finished and folded away: click it to see inside</li>
+    <li><span class="k-node done">✓</span> a finished {{if .P}}step{{else}}phase{{end}}</li>
     <li><span class="k-node">to do</span> nothing stands in its way</li>
     {{if not .P}}<li><span class="k-node now">current</span> the phase a project is in</li>{{end}}
     <li><span class="k-node blocked">blocked</span> something it needs isn't done</li>
     <li><span class="k-node blocked cycle">cycle</span> it waits on itself, through what it needs</li>
     <li><span class="k-node aside">set aside</span> decided against</li>
     <li><span class="k-box">{{if .P}}phase{{else}}project{{end}}</span> {{if .P}}a phase, or another project's steps{{else}}a project and its phases{{end}}</li>
-    <li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h36" class="k-needs"/><path d="M36 1l7 4-7 4z" class="k-tip"/></svg> solid: the second needs the first, from the roadmap's Needs column</li>
+    <li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h36" class="k-needs"/><path d="M36 1l7 4-7 4z" class="k-tip"/></svg> solid: the second needs the first, from the roadmap's Needs column. Between two finished ones it shows when you select either, or with Show finished</li>
     <li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h36" class="k-order"/><path d="M36 1l7 4-7 4z" class="k-tip dim"/></svg> dashed: only the order in the doc</li>
     {{if .Criteria}}<li><span class="k-crit">✓ 1.2</span> an acceptance criterion, ✓ when met</li>
     <li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h44" class="k-crit-line"/></svg> dotted: the step that names the criterion</li>{{end}}

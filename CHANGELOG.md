@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+- **Show finished** on the map, for every step at once. Without it, a finished phase is one small box and so are the finished steps of a phase still going: click one to see inside
+- with nothing selected, the panel beside the map lists what is ready to start and what is blocked, and by what
+
+### Changed
+- the map opens on the whole of what is left, in larger text
+- arrows between steps in different phases run in the gaps between the boxes instead of behind them, and one between two finished steps shows only when you select either, or with **Show finished**
+- finished steps on the map are grey with a tick, so they don't stand out more than the work left
+- the steps a phase needs in another project are drawn beside that phase
+
 ## [0.5.0] - 2026-12-24
 
 ### Added

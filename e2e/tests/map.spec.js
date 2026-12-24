@@ -35,7 +35,7 @@ test("a project's map is drawn within the CSP", async ({ page }) => {
   const labels = await drawn(page, (cy) => cy.nodes().map((n) => n.data("label")));
   expect(labels.join("\n")).toMatch(/1\.3 .*\nblocked - yours/);
   expect(labels.join("\n")).toMatch(/1\.2 .*\nto do/);
-  expect(labels.some((l) => l.startsWith("parcel"))).toBe(true); // the project another need is in
+  expect(labels.some((l) => l.startsWith("✓ parcel"))).toBe(true); // the project another need is in
   expect(await drawn(page, (cy) => [cy.$("edge.needs").first().style("line-style"), cy.$("edge.order").first().style("line-style")])).toEqual(["solid", "dashed"]);
   expect(await seen(page, "edge.order")).toBeGreaterThan(0);
   await page.click("[data-map=order]");
@@ -49,10 +49,92 @@ test("criteria are off until switched on, then joined to their steps", async ({ 
   await open(page, ledger);
   expect(await seen(page, ".crit")).toBe(0);
   await page.click("[data-map=criteria]");
-  expect(await seen(page, ".crit")).toBeGreaterThan(3);
+  expect(await seen(page, ".crit")).toBe(3); // the finished phase's are folded away with it
+  await page.click("[data-map=finished]");
+  expect(await seen(page, ".crit")).toBe(5);
   const joined = await drawn(page, (cy) => cy.$(".crit").filter((n) => n.data("label").endsWith("1.2")).connectedEdges().targets().map((n) => n.data("label").slice(0, 3)));
   expect(joined.sort()).toEqual(["1.2", "1.3"]);
 });
+
+// UAT 4.12: what is finished is out of the way until asked for.
+test("a finished phase is folded until it is clicked", async ({ page }) => {
+  await open(page, ledger);
+  const labels = () => drawn(page, (cy) => cy.nodes().map((n) => n.data("label")));
+  const click = async (start) => {
+    const at = await drawn(page, (cy, s) => cy.nodes().filter((n) => (n.data("label") || "").startsWith(s)).renderedPosition(), start);
+    await page.locator(".map").click({ position: at });
+  };
+  const fold = "✓ 0 Skeleton\n2 steps done";
+  expect(await labels()).toContain(fold);
+  expect((await labels()).some((l) => l.startsWith("✓ 0.1"))).toBe(false);
+  await click("✓ 0 Skeleton");
+  await expect.poll(labels).toContain("✓ 0.1 repo and CI");
+  expect(await labels()).not.toContain(fold);
+  await page.locator("#map-panel").getByRole("button", { name: "Fold its finished steps" }).click();
+  await expect.poll(labels).toContain(fold);
+  await page.locator(".map").focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(labels).toContain("✓ 0.1 repo and CI");
+  await page.click("[data-map=finished]");
+  await page.click("[data-map=finished]");
+  await expect.poll(labels).toContain(fold);
+});
+
+// UAT 4.13
+test("with nothing selected the panel lists what can start and what is blocked, by what", async ({ page }) => {
+  await open(page, ledger);
+  const panel = page.locator("#map-panel");
+  const under = (title) => panel.locator("h3", { hasText: title }).locator("+ ul");
+  await expect(under("Ready to start").locator("li")).toHaveText([/^1\.2 /]);
+  await expect(under("Blocked").locator("li")).toHaveText([/^1\.3 .*yours, waits for 1\.2$/]);
+  await under("Blocked").getByRole("button").click();
+  await expect(panel.locator("h2")).toHaveText("1.3");
+});
+
+// UAT 4.14
+test("an arrow between finished steps shows only when one is selected", async ({ page }) => {
+  await open(page, ledger);
+  const past = () => seen(page, "edge.needs.past");
+  expect(await past()).toBe(0);
+  await page.locator(".map").focus();
+  await page.keyboard.press("n");
+  await page.keyboard.press("p"); // 1.1, which needs 0.2
+  await expect.poll(past).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect.poll(past).toBe(0);
+  const all = await seen(page, "edge.needs");
+  await page.click("[data-map=finished]");
+  expect(await seen(page, "edge.needs")).toBeGreaterThan(all);
+});
+
+for (const path of [ledger, "/p/example/parcel/map", "/map"]) {
+  test(`no arrow runs behind a step it doesn't join: ${path}`, async ({ page }) => {
+    await open(page, path);
+    const check = (cy) => {
+      const bad = [];
+      const steps = cy.nodes(":childless");
+      cy.$("edge.routed").filter((e) => e.visible()).forEach((e) => {
+        const line = [e.sourceEndpoint(), ...e.segmentPoints(), e.targetEndpoint()];
+        steps.not(e.connectedNodes()).forEach((n) => {
+          const b = n.boundingBox({ includeLabels: false, includeEdges: false });
+          for (let i = 1; i < line.length; i++) {
+            for (let k = 0; k <= 200; k++) {
+              const x = line[i - 1].x + ((line[i].x - line[i - 1].x) * k) / 200;
+              const y = line[i - 1].y + ((line[i].y - line[i - 1].y) * k) / 200;
+              if (x > b.x1 && x < b.x2 && y > b.y1 && y < b.y2) return void bad.push(`${e.source().data("label")} > ${n.data("label")}`);
+            }
+          }
+        });
+      });
+      return [cy.$("edge.routed").length, bad];
+    };
+    const [some, behind] = await drawn(page, check);
+    expect(some, "there are some to check").toBeGreaterThan(0);
+    expect(behind).toEqual([]);
+    await page.click("[data-map=finished]");
+    expect((await drawn(page, check))[1]).toEqual([]);
+  });
+}
 
 // UAT 4.6: with the mouse and with the keyboard alone.
 test("selecting a step shows its text, criteria and dependencies", async ({ page }) => {
@@ -135,6 +217,8 @@ test("the map follows the theme", async ({ page }) => {
 // UAT 4.8, and the portfolio.
 test("a roadmap with no Needs column, and every project, still draw", async ({ page }) => {
   await open(page, "/p/example/pantry/map");
+  await expect(page.locator("#map-panel")).toContainText("Everything is finished");
+  await page.click("[data-map=finished]");
   expect(await seen(page, "edge.order")).toBe(1);
   expect(await seen(page, "edge.needs")).toBe(0);
   await open(page, "/map");
