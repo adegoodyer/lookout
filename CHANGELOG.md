@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-24
+
 ### Changed
 - lookout starts faster: the first read of the repos uses every core rather than one
 
