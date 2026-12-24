@@ -157,11 +157,11 @@ test("on a wide screen nothing runs into the arrow or wraps", async ({ page }) =
     await page.goto("/");
     const bad = await page.evaluate(() => {
       const out = [];
-      for (const td of document.querySelectorAll("table.board.cards tr.row-link > :last-child, .meter-n")) {
-        const box = td.getBoundingClientRect();
+      for (const td of document.querySelectorAll("table.board.cards tr.row-link > :last-child, table.board.cards .pie .count")) {
+        const box = td.closest("td").getBoundingClientRect();
         const text = document.createRange();
         text.selectNodeContents(td);
-        const room = td.matches(".meter-n") ? 0 : 28;
+        const room = td.matches(".count") ? 0 : 28;
         if (text.getBoundingClientRect().right > box.right - room + 1) out.push(td.textContent.trim());
       }
       return out;

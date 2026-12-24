@@ -110,14 +110,14 @@
 @layer components {
   .count { font: 400 0.75rem var(--font-mono); color: var(--c-dim); white-space: nowrap; }
   .n { font: 400 0.72rem var(--font-mono); color: var(--c-dim); }
-/* a bar: the empty part is drawn as firmly as the full one, so where it ends shows in both themes */
-  progress { --bar: var(--c-acc); --track: color-mix(in srgb, var(--c-dim) 28%, var(--c-surface)); display: block; width: 100%; height: 0.5rem; margin-top: 0.3rem; border: 0; border-radius: 99px; background: var(--track); overflow: hidden; appearance: none; }
-  progress.full { --bar: var(--c-ok); }
-  progress::-webkit-progress-bar { background: var(--track); border-radius: 99px; }
-  progress::-webkit-progress-value { background: var(--bar); border-radius: 99px; }
-  progress::-moz-progress-bar { background: var(--bar); border-radius: 99px; }
-  .meter-n { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
-  .meter-n b { font: 600 0.8rem var(--f-ui); color: var(--c-hl); }
+  /* progress as a small pie beside its count. A finished one is a tick and fades back, so what is left stands out */
+  .pie { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 1.35rem; white-space: nowrap; vertical-align: top; }
+  .pie svg { flex: none; width: 1.05rem; height: 1.05rem; fill: none; }
+  .pie .rim { stroke: var(--c-dim); stroke-width: 1; }
+  .pie .slice { stroke: var(--c-acc); stroke-width: 5.5; opacity: 0.8; }
+  .pie .count { color: var(--c-body); }
+  .pie.full svg { stroke: var(--c-ok); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; opacity: 0.6; }
+  .pie.full .count { color: var(--c-dim); }
 
   /* a status or a mark: always a word, the colour only adds to it */
   .pill { display: inline-flex; align-items: center; min-height: 1.4rem; padding: 0 0.5rem; border: 1px solid var(--c-line-firm); border-radius: 99px; font: 500 0.72rem var(--f-ui); color: var(--c-body); white-space: nowrap; }
@@ -169,7 +169,6 @@
   table.board td[data-label="Phase"] { min-width: 11rem; }
   table.cards tbody th { min-width: 11rem; overflow-wrap: break-word; }
   table.board td:is([data-label="Last change"], [data-label="Checks"], [data-label="Questions"], [data-label="Decisions"]) { white-space: nowrap; }
-  table.board td[data-label="Steps"], table.board td[data-label="Acceptance"] { min-width: 9rem; }
   table.board td, table.board tbody th { padding: 0.7rem 0.875rem; border-bottom: 1px solid var(--c-line); vertical-align: top; text-align: left; font-weight: 400; overflow-wrap: anywhere; }
   table.board tbody tr:last-child > * { border-bottom: 0; }
   /* a row that is one link: its name's link covers it, and any other link in the row sits above that */
@@ -233,7 +232,6 @@
   .phases > li { border-bottom: 1px solid var(--c-line); }
   .phases > li:last-child { border-bottom: 0; }
   .phases summary { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.25rem 0.625rem; padding: 0.625rem 1rem; cursor: pointer; font-family: var(--f-ui); font-size: 0.86rem; }
-  .phases summary progress { grid-column: 2 / -1; height: 0.3rem; margin: 0; }
   .ph-id { font: 500 0.75rem var(--font-mono); color: var(--c-dim); }
   .ph-title { color: var(--c-hl); font-weight: 500; }
   .done-when { padding: 0 1rem 0.5rem; font-size: 0.82rem; color: var(--c-dim); }

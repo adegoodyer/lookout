@@ -10,6 +10,9 @@
 - [a guide to the docs lookout reads](docs/doc-layout.md): each file, what is taken from it and how to write the `Needs` column
 - Cytoscape.js and dagre, which draw it, in a script only the map pages load. Their licences are on About
 
+### Changed
+- progress is a small pie beside its count, on the overview and on project pages, in place of the bars. A finished one is a faded tick, so what is left stands out
+
 ## [0.4.1] - 2026-12-24
 
 ### Added

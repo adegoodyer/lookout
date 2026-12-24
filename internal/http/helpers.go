@@ -9,13 +9,7 @@ import (
 
 // helpers are the template functions the pages share.
 var helpers = template.FuncMap{
-	// pct is a whole-number percentage, 0 when there is nothing to count
-	"pct": func(done, total int) int {
-		if total == 0 {
-			return 0
-		}
-		return done * 100 / total
-	},
+	"pie": pie,
 	// esc escapes one path segment of a URL
 	"esc": url.PathEscape,
 	// qesc escapes a query value
@@ -44,4 +38,19 @@ var helpers = template.FuncMap{
 		}
 		return fmt.Sprintf("%d %s", n, many)
 	},
+}
+
+// pie is progress as a small pie beside its count. Finished, it is a tick and quiet: there is nothing left to look at.
+// what says what is counted, for the tooltip and a screen reader.
+func pie(done, total int, what string) template.HTML {
+	if total <= 0 {
+		return ""
+	}
+	if done >= total {
+		return template.HTML(fmt.Sprintf(`<span class="pie full" title="all %s"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="count">%d / %d</span><span class="sr-only"> %s</span></span>`, //nolint:gosec // numbers and escaped text
+			template.HTMLEscapeString(what), done, total, template.HTMLEscapeString(what)))
+	}
+	pct := done * 100 / total
+	return template.HTML(fmt.Sprintf(`<span class="pie" title="%d%% of %s"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="rim" cx="8" cy="8" r="7"/><circle class="slice" cx="8" cy="8" r="2.75" pathLength="100" stroke-dasharray="%d 100" transform="rotate(-90 8 8)"/></svg><span class="count">%d / %d</span><span class="sr-only"> %s</span></span>`, //nolint:gosec // numbers and escaped text
+		pct, template.HTMLEscapeString(what), pct, done, total, template.HTMLEscapeString(what)))
 }

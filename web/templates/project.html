@@ -9,7 +9,7 @@
       {{range .V.Roadmap.Phases}}{{$done := 0}}{{range .Steps}}{{if or .Done .Skipped}}{{$done = add $done 1}}{{end}}{{end}}
         <li><details data-keep="roadmap-{{.ID}}"{{if eq .ID $s.PhaseID}} open{{end}}>
           <summary><span class="ph-id">{{phaseid .ID}}</span> <span class="ph-title">{{.Title}}{{if eq .ID $s.PhaseID}} <span class="pill acc">current</span>{{end}}</span>
-            <span class="ph-count count">{{$done}} / {{len .Steps}}</span><progress max="{{len .Steps}}" value="{{$done}}"{{if eq $done (len .Steps)}} class="full"{{end}} aria-label="steps done in {{.Title}}"></progress></summary>
+            <span class="ph-count">{{pie $done (len .Steps) "steps done"}}</span></summary>
           {{if .DoneWhen}}<p class="done-when">{{.DoneWhen}}</p>{{end}}
           <ul class="items">{{range .Steps}}<li id="{{.Anchor}}">
             <span class="tick {{if .Done}}done{{else if .Skipped}}skipped{{else}}todo{{end}}">{{if .Done}}done{{else if .Skipped}}set aside{{else}}to do{{end}}</span>
@@ -26,7 +26,7 @@
       {{range .V.UAT.Phases}}{{$done := 0}}{{range .Criteria}}{{if or .Ticked .NA}}{{$done = add $done 1}}{{end}}{{end}}
         <li><details data-keep="uat-{{.ID}}">
           <summary><span class="ph-id">{{phaseid .ID}}</span> <span class="ph-title">{{.Title}}</span>
-            <span class="ph-count count">{{$done}} / {{len .Criteria}}</span><progress max="{{len .Criteria}}" value="{{$done}}"{{if eq $done (len .Criteria)}} class="full"{{end}} aria-label="criteria ticked in {{.Title}}"></progress></summary>
+            <span class="ph-count">{{pie $done (len .Criteria) "criteria met"}}</span></summary>
           <ul class="items">{{range .Criteria}}<li id="{{.Anchor}}">
             <span class="tick {{if .Ticked}}done{{else if .NA}}skipped{{else}}todo{{end}}">{{if .Ticked}}ticked{{else if .NA}}N/A{{else}}to do{{end}}</span>
             <span class="item-id">{{.ID}}</span> <span class="item-text">{{.Text}}</span>{{if .Automated}} <span class="auto">automated</span>{{end}}
