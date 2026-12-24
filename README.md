@@ -56,7 +56,7 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/map-dark.png">
-  <img alt="A project's dependency map: its two phases as boxes side by side, each step with its number, title and status, solid arrows for what a step needs, one of them from another project's step, a blocked step in amber and a panel describing the selected step" src="docs/images/map-light.png">
+  <img alt="A project's dependency map: its finished phase folded into one small box beside the phase in progress, each step there with its number, title and status, a solid arrow from another project's step to the blocked step that needs it and a panel describing the selected step" src="docs/images/map-light.png">
 </picture>
 
 ## How It Works
@@ -75,7 +75,7 @@ examples/make-repo.sh /tmp/lookout-example
 # the example repo mounted read-only at its own path, the config beside it; open http://127.0.0.1:8686
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
   -v /tmp/lookout-example:/tmp/lookout-example:ro -e LOOKOUT_CONFIG=/tmp/lookout-example/lookout.yaml \
-  ghcr.io/adegoodyer/lookout:0.5.0
+  ghcr.io/adegoodyer/lookout:0.5.1
 
 cd -
 ```

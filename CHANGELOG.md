@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-24
+
 ### Added
 - **Show finished** on the map, for every step at once. Without it, a finished phase is one small box and so are the finished steps of a phase still going: click one to see inside
 - with nothing selected, the panel beside the map lists what is ready to start and what is blocked, and by what
