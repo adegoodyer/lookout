@@ -25,14 +25,14 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 - [Licence](#licence)
 
 ## Status
-**Work in progress - v0.3 is out: the board, live, with search and checks.** It reads your repos and their worktrees, shows every project, updates open pages as the files change, finds anything in them and points out docs that have drifted. Each release after it adds one of the parts below, in this order:
+**Work in progress - v0.4 is out: the board, live, with search, checks and what to do next.** It reads your repos and their worktrees, shows every project, updates open pages as the files change, finds anything in them and points out docs that have drifted. Each release after it adds one of the parts below, in this order:
 
 | Release | Adds |
 | ------- | ---- |
 | v0.1 (out) | the board: your repos, projects and worktrees found from a config file, each project's docs read and rendered, a portfolio overview and a page per project |
 | v0.2 (out) | live updates: pages change as files change, a feed of what just happened and a view of what each worktree is changing, with a diff against where its branch left the default branch |
 | v0.3 (out) | Ctrl+K search over every doc, step and criterion and checks that point out docs drifting from their layout |
-| v0.4 | each project's next step and last change on the overview, sorting by any column, your own steps in one list and a page of decisions |
+| v0.4 (out) | each project's next step and last change on the overview, sorting by any column, your own steps in one list and a page of decisions |
 | v0.5 | a dependency map of phases and steps, across projects too |
 | v0.6 | board sync: bind a project to a kanban board in another app, so its steps become cards that follow the docs |
 
@@ -70,7 +70,7 @@ examples/make-repo.sh /tmp/lookout-example
 # the example repo mounted read-only at its own path, the config beside it; open http://127.0.0.1:8686
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
   -v /tmp/lookout-example:/tmp/lookout-example:ro -e LOOKOUT_CONFIG=/tmp/lookout-example/lookout.yaml \
-  ghcr.io/adegoodyer/lookout:0.3.1
+  ghcr.io/adegoodyer/lookout:0.4.0
 
 cd -
 ```

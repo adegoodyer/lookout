@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
 ### Added
 - "Your steps": every open roadmap step marked **you** in bold, in every project, with those a project is waiting on now first. `vocabulary.yours` in `lookout.yaml` changes the word
 - each project's next step on the overview, under its phase, which opens it there
