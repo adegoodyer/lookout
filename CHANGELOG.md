@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-24
+
 ### Added
 - porch, an example project whose roadmap shows the dependency map with phases that overlap. The README has an animated picture of it
 - how to use lookout with Claude Code, in the README
