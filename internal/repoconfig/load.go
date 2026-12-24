@@ -96,6 +96,7 @@ type rawDocs struct {
 	UAT     string `yaml:"uat"`
 	Roadmap string `yaml:"roadmap"`
 	ADRs    string `yaml:"adrs"`
+	Runbook string `yaml:"runbook"`
 }
 
 func (d rawDocs) docs() Docs { return Docs(d) }

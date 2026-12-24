@@ -40,6 +40,15 @@
   <div class="min-w-0 space-y-6">
     {{template "recent" .Feed}}
 
+    {{if .V.Findings}}<section class="panel" aria-labelledby="checks-h">
+      <div class="panel-h"><h2 id="checks-h">To check</h2><span class="count">{{if $s.Warnings}}<span class="text-warn">{{plural $s.Warnings "warning" "warnings"}}</span>{{end}}{{if and $s.Warnings $s.Infos}} · {{end}}{{if $s.Infos}}{{plural $s.Infos "note" "notes"}}{{end}}</span></div>
+      <ul class="phases">{{range .V.FindingGroups}}<li><details data-keep="check-{{.Rule}}"{{if and (eq .Severity "warning") (le (len .Findings) 5)}} open{{end}}>
+        <summary><span class="sev {{.Severity}}">{{if eq .Severity "warning"}}warning{{else}}note{{end}}</span> <span class="ph-title">{{.Title}}</span> <span class="ph-count count">{{len .Findings}}</span></summary>
+        <ul class="findings">{{range .Findings}}<li>{{.Text}}{{if .Key}}{{$d := $v.Doc .Key}}
+          <span class="where"><a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}/doc/{{.Key}}{{$q}}{{with $d.Heading .Line}}#{{.}}{{end}}">{{$d.Rel}}</a> line {{.Line}}{{with $v.LineURL $d .Line}} <a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}</span>{{end}}</li>{{end}}</ul>
+      </details></li>{{end}}</ul>
+    </section>{{end}}
+
     {{if .V.Readme.Facts}}<section class="panel" aria-labelledby="facts-h">
       <div class="panel-h"><h2 id="facts-h">Facts</h2></div>
       <dl class="facts">{{range .V.Readme.Facts}}<dt>{{.Name}}</dt><dd>{{.Value}}</dd>{{end}}</dl>
@@ -58,11 +67,6 @@
         <span class="adr-status {{if eq .Status "proposed"}}text-warn{{else if eq .Status "accepted"}}text-ok{{else}}text-dim{{end}}">{{or .Status "no status"}}</span>
       </li>{{end}}</ul>{{else}}<p class="px-4 py-3 text-dim">None.</p>{{end}}
     </section>
-
-    {{if $s.Unreadable}}<section class="panel" aria-labelledby="notes-h">
-      <div class="panel-h"><h2 id="notes-h">Couldn't read</h2><span class="count text-warn">{{$s.Unreadable}}</span></div>
-      <ul class="items px-4 py-2">{{range .V.Docs}}{{$d := .}}{{range .Unreadable}}<li><a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}/doc/{{$d.Key}}{{$q}}">{{$d.Title}}</a> line {{.Line}}: {{.Why}}{{with $v.Link $d.Kind .Line}} <a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}</li>{{end}}{{end}}</ul>
-    </section>{{end}}
   </div>
 </div>
 {{end}}{{end}}

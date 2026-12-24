@@ -56,7 +56,7 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 lookout is one Go binary in a small container. It reads your repos through read-only mounts, at the same paths as on your machine so that each worktree's link back to its repo still works. It watches the directories that hold your docs, parses each change into a model kept in memory and sends the update to open pages. Where your docs live and how they are laid out comes from a config file, with a default layout (`docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/`) that you can change per repo.
 
 ## Running It
-To try it on the example repo in this repository - three made-up projects and a worktree - with Docker and Git:
+To try it on the example repo in this repository - four made-up projects and a worktree - with Docker and Git:
 
 ```bash
 git clone https://github.com/adegoodyer/lookout
@@ -92,6 +92,32 @@ Environment variables, checked at start-up. A bad value stops the start and name
 | `LOOKOUT_ALLOWED_HOSTS` | `127.0.0.1:*,localhost:*,[::1]:*` | the host names lookout answers, as `host:port` with `*` for any port. A host beyond this machine needs `LOOKOUT_TOKEN_FILE` |
 | `LOOKOUT_POLL_INTERVAL` | `0` | how often to look for changes, such as `2s`, where file events don't reach the container (Docker Desktop on macOS and Windows can lose them). `0` uses file events. `lookout check --events` tells you whether they arrive |
 | `LOOKOUT_TOKEN_FILE` | - | a file holding an access token of at least 32 characters (`openssl rand -hex 32`). When it is set, every page asks for the token once per browser |
+
+## Checks
+lookout points out where a project's docs have drifted from their layout or from each other. What it finds is on the project's page with the file and line, and counted on the overview. Nothing is ever hidden because of a finding.
+
+| Check | Finds | |
+| ----- | ----- | - |
+| `unreadable` | a table row or line lookout couldn't read | warning |
+| `docs-for-status` | a doc missing for the project's status: `specification` needs a specification and acceptance tests, `building` a roadmap too and `live` a runbook | warning |
+| `adr-in-decisions` | a decision record the specification's decisions table doesn't link (unless it is superseded or withdrawn), or a link to one that doesn't exist | warning |
+| `adr-status` | a decision record with no status or an unknown one, or still `proposed` once the project is past `specification` | warning |
+| `duplicate-ids` | a step or criterion number used twice | warning |
+| `uat-refs` | a step naming a criterion the acceptance tests don't have | warning |
+| `needs-refs` | a step whose `Needs` names a step that doesn't exist | warning |
+| `internal-links` | a link to a file or heading that isn't there | warning |
+| `design-gate-questions` | a question still open once the project is past `specification` | note |
+| `live-uat-ticked` | a phase of a `live` project with fewer than half its criteria ticked | note |
+| `step-date` | a ticked step or criterion with no date | note |
+
+Turn a check off, or change how loud it is, in `lookout.yaml`:
+
+```yaml
+checks:
+  disable: [step-date]
+  severity:
+    design-gate-questions: warning # or info, which shows as a note
+```
 
 ## Security
 - **this machine only**: publish the port on `127.0.0.1`. lookout also answers only the host names in `LOOKOUT_ALLOWED_HOSTS`, so a web page you visit can't read it by pointing a name of its own at your machine (DNS rebinding). Allowing a host beyond this machine requires an access token and lookout refuses to start without one. Put TLS in front (a reverse proxy) when you do, so the token never crosses the network in the clear

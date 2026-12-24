@@ -75,7 +75,7 @@ func ParseReadme(src []byte, v repoconfig.Vocabulary) Readme {
 type Decision struct {
 	Line                  int
 	Topic, Choice, Reason string
-	ADRs                  []int // the decision records its reason links to
+	ADRs                  []int // the project's decision records its row links to
 }
 
 // Question is an open question in the spec.
@@ -95,7 +95,8 @@ type Spec struct {
 	Unreadable []Unreadable
 }
 
-var adrLink = regexp.MustCompile(`adr/(\d{4})-[^)\s]*\.md`)
+// adrLink is a link to one of the project's own decision records, not another project's.
+var adrLink = regexp.MustCompile(`\]\((?:\./)?adr/(\d{4})-[^)\s]*\.md`)
 
 // ParseSpec reads the decisions table (Topic | Decision | Why) and the open questions - a table with a Question
 // column or a list - under a heading that names them.
@@ -107,7 +108,7 @@ func ParseSpec(src []byte) Spec {
 		if topic >= 0 && choice >= 0 {
 			for _, row := range t.Rows {
 				d := Decision{Line: row.Line, Topic: plain(row.cell(topic)), Choice: plain(row.cell(choice)), Reason: plain(row.cell(why))}
-				for _, m := range adrLink.FindAllStringSubmatch(row.cell(why), -1) {
+				for _, m := range adrLink.FindAllStringSubmatch(strings.Join(row.Cells, " "), -1) {
 					n, _ := strconv.Atoi(m[1])
 					d.ADRs = append(d.ADRs, n)
 				}
@@ -413,6 +414,7 @@ type ADR struct {
 	Number     int
 	Title      string
 	Status     string // proposed, accepted, superseded, withdrawn - or "" when the line is missing or unknown
+	StatusLine int    // 0 when there is no Status line
 	Date       string
 	Supersedes []int
 	Unreadable []Unreadable
@@ -443,12 +445,13 @@ func ParseADR(name string, src []byte) ADR {
 	}
 	for _, it := range p.items {
 		line := strings.TrimSpace(it.Text)
-		if m := statusLn.FindStringSubmatch(line); m != nil && a.Status == "" {
+		if m := statusLn.FindStringSubmatch(line); m != nil && a.StatusLine == 0 {
+			a.StatusLine = it.Line
 			words := strings.Fields(strings.ToLower(plain(m[1])))
 			if len(words) > 0 && contains(adrStatus, words[0]) {
 				a.Status, a.Date = words[0], isoDate.FindString(m[1])
 			} else {
-				a.Unreadable = append(a.Unreadable, Unreadable{Line: it.Line, Why: "a Status line that isn't proposed, accepted, superseded or withdrawn"})
+				a.Unreadable = append(a.Unreadable, Unreadable{Line: it.Line, ADRStatus: true, Why: "a Status line that isn't proposed, accepted, superseded or withdrawn"})
 			}
 		}
 		if supersedes.MatchString(line) {

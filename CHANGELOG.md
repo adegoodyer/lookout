@@ -4,6 +4,15 @@
 
 ### Added
 - search: Ctrl+K, or `/` outside a text field, finds any step, acceptance criterion, decision, open question or heading by the words in it, in every project and worktree, and Enter opens it where it is. A number finds a step or criterion, and a project's name narrows to it: "ledger 2.1". The same results are a page at `/search`, which needs no JavaScript
+- checks: eleven rules that find where a project's docs have drifted, such as a decision record the specification doesn't list, a step naming a criterion that doesn't exist, a number used twice or a link to nothing. Findings are on the project's page with the file and line and counted on the overview. `checks` in `lookout.yaml` turns a rule off or changes its severity
+- `runbook` in the config's `docs`, for the check that a live project has one
+- a fourth example project, parcel, whose docs have drifted once for each check
+
+### Changed
+- a heading's anchor is now the one GitHub gives it, so a link to a heading with an accent, an underscore, punctuation or a link in it works in both
+
+### Fixed
+- the green of "live" and "done" was a little too light to read easily on the light theme's page background
 
 ## [0.2.2] - 2026-12-24
 

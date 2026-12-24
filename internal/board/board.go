@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/adegoodyer/lookout/internal/checks"
 	"github.com/adegoodyer/lookout/internal/docs"
 	"github.com/adegoodyer/lookout/internal/render"
 	"github.com/adegoodyer/lookout/internal/repoconfig"
@@ -88,7 +89,8 @@ type View struct {
 	ADRs    []docs.ADR
 	Docs    []*Doc // the tabs, in order: README, spec, UAT, roadmap, then each ADR
 
-	Summary Summary
+	Summary  Summary
+	Findings []checks.Finding // warnings first
 
 	filePattern string
 }
@@ -96,15 +98,20 @@ type View struct {
 // Link opens a doc of this version on GitHub at a line, for steps, criteria and notes; "" when the config names no
 // file pattern or the version is a worktree's, whose changes GitHub may not have yet.
 func (v *View) Link(kind string, line int) string {
-	if v.filePattern == "" || v.Worktree {
-		return ""
-	}
 	for _, d := range v.Docs {
 		if d.Kind == kind {
-			return render.FileLink(v.filePattern, d.Rel, line)
+			return v.LineURL(d, line)
 		}
 	}
 	return ""
+}
+
+// LineURL is Link for one doc, which a decision record needs: there are many of that kind.
+func (v *View) LineURL(d *Doc, line int) string {
+	if v.filePattern == "" || v.Worktree {
+		return ""
+	}
+	return render.FileLink(v.filePattern, d.Rel, line)
 }
 
 // Doc is one rendered doc.
@@ -116,6 +123,7 @@ type Doc struct {
 	HTML       string
 	Unreadable []docs.Unreadable
 	Headings   []docs.Heading
+	links      []docs.Link
 	ADR        *docs.ADR // for a decision record
 	Problem    string    // why it couldn't be shown at all: too large, refused
 	Changed    bool
@@ -151,6 +159,8 @@ type Summary struct {
 	ADROther              int
 	QuestionsOpen         int
 	Unreadable            int
+	Warnings              int // findings, by severity
+	Infos                 int
 }
 
 // Image says whether a doc on this board shows rel in that checkout - the only images lookout serves.
@@ -174,10 +184,11 @@ func Build(cfg *repoconfig.Config) *Board { return NewBuilder(cfg).Build() }
 
 // Builder builds boards of one config, remembering between builds what hasn't changed on disk.
 type Builder struct {
-	cfg  *repoconfig.Config
-	find *repos.Finder
-	docs map[docID]*built // the last build's docs
-	next map[docID]*built // this one's, so docs that are gone are forgotten
+	anchors anchorCache
+	cfg     *repoconfig.Config
+	find    *repos.Finder
+	docs    map[docID]*built // the last build's docs
+	next    map[docID]*built // this one's, so docs that are gone are forgotten
 }
 
 // docID is a doc's place and contents, and the links it could hold: with all the same, it reads and renders the same.
@@ -261,6 +272,7 @@ func (bl *Builder) Build() *Board {
 		}
 	}
 	sort.SliceStable(b.Projects, func(i, j int) bool { return b.Projects[i].ID < b.Projects[j].ID })
+	bl.check(b, snap)
 	bl.docs, bl.next = bl.next, nil
 	b.Built, b.Took = time.Now(), time.Since(start)
 	return b
@@ -403,7 +415,7 @@ func (bl *Builder) view(b *Board, r repoconfig.Repo, v *repos.Version, ready []p
 // parse reads one doc without rendering it.
 func (bl *Builder) parse(d repos.Doc, src []byte) *built {
 	x := &built{doc: Doc{Key: docKey(d), Kind: d.Kind, Rel: d.Rel, Title: title(d, src)}}
-	x.doc.Headings = docs.Headings(src)
+	x.doc.Headings, x.doc.links = docs.Headings(src), docs.Links(src)
 	switch d.Kind {
 	case "readme":
 		x.readme = docs.ParseReadme(src, bl.cfg.Vocabulary)

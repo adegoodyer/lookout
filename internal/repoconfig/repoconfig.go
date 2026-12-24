@@ -16,6 +16,7 @@ var (
 		UAT:     "docs/02-user-acceptance-tests.md",
 		Roadmap: "docs/03-roadmap.md",
 		ADRs:    "docs/adr/*.md",
+		Runbook: "docs/05-runbook.md",
 	}
 	DefaultVocabulary = Vocabulary{
 		Statuses:  []string{"idea", "specification", "building", "live", "retired"},
@@ -63,6 +64,7 @@ type ExtraProject struct {
 // Docs says where a project's docs are, relative to it. ADRs is a glob.
 type Docs struct {
 	Readme, Spec, UAT, Roadmap, ADRs string
+	Runbook                          string // only looked for, by the docs-for-status check
 }
 
 // over returns d with every empty field taken from base.
@@ -73,7 +75,7 @@ func (d Docs) over(base Docs) Docs {
 		}
 		return v
 	}
-	return Docs{pick(d.Readme, base.Readme), pick(d.Spec, base.Spec), pick(d.UAT, base.UAT), pick(d.Roadmap, base.Roadmap), pick(d.ADRs, base.ADRs)}
+	return Docs{pick(d.Readme, base.Readme), pick(d.Spec, base.Spec), pick(d.UAT, base.UAT), pick(d.Roadmap, base.Roadmap), pick(d.ADRs, base.ADRs), pick(d.Runbook, base.Runbook)}
 }
 
 // Vocabulary is the words the docs use.

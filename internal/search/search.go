@@ -93,7 +93,7 @@ func New(b *board.Board) *Index {
 					e.State, e.URL = "closed", board.PageURL(p, v, "spec")
 					for _, d := range v.Docs {
 						if d.Kind == "spec" {
-							e.URL += "#" + above(d, q.Line)
+							e.URL += "#" + d.Heading(q.Line)
 						}
 					}
 				}
@@ -130,18 +130,6 @@ func state(done, aside bool, yes, skipped string) string {
 		return skipped
 	}
 	return "to do"
-}
-
-// above is the anchor of the heading a line is under.
-func above(d *board.Doc, line int) string {
-	a := ""
-	for _, h := range d.Headings {
-		if h.Line > line {
-			break
-		}
-		a = h.Anchor
-	}
-	return a
 }
 
 // Part is a piece of a result's text, and whether it is what was searched for.

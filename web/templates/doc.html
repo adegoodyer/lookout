@@ -11,7 +11,7 @@
     <a href="{{$u}}?diff=1&amp;v={{qesc .V.Checkout}}"{{if .Diff}} aria-current="true"{{end}}>Changes</a>
   </nav>{{end}}
   {{if .Doc.Unreadable}}<div class="notes" role="note"><b>Couldn't read {{plural (len .Doc.Unreadable) "part" "parts"}} of this doc</b> - shown below as written:
-    <ul>{{$v := .V}}{{$d := .Doc}}{{range .Doc.Unreadable}}<li>line {{.Line}}: {{.Why}}{{with $v.Link $d.Kind .Line}} - <a href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}</li>{{end}}</ul>
+    <ul>{{$v := .V}}{{$d := .Doc}}{{range .Doc.Unreadable}}<li>line {{.Line}}: {{.Why}}{{with $v.LineURL $d .Line}} - <a href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}</li>{{end}}</ul>
   </div>{{end}}
   {{if .Doc.Problem}}<p class="notes" role="note">This doc is {{.Doc.Problem}}.</p>{{else if .Diff}}
   {{if not .Doc.Base}}<p>This doc is new in this worktree, so all of it is a change.</p>

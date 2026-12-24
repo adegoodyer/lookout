@@ -93,7 +93,8 @@
         "spec": { "type": "string", "minLength": 1, "description": "Default docs/01-specification.md." },
         "uat": { "type": "string", "minLength": 1, "description": "Default docs/02-user-acceptance-tests.md." },
         "roadmap": { "type": "string", "minLength": 1, "description": "Default docs/03-roadmap.md." },
-        "adrs": { "type": "string", "minLength": 1, "description": "A glob - default docs/adr/*.md." }
+        "adrs": { "type": "string", "minLength": 1, "description": "A glob - default docs/adr/*.md." },
+        "runbook": { "type": "string", "minLength": 1, "description": "Default docs/05-runbook.md. Not shown - a check looks for it once a project is live." }
       }
     },
     "vocabulary": {
@@ -108,7 +109,7 @@
       }
     },
     "rule": {
-      "enum": ["unreadable", "docs-for-status", "adr-in-decisions", "adr-status", "design-gate-questions", "live-uat-ticked", "step-date", "uat-refs", "needs-refs", "internal-links"]
+      "enum": ["unreadable", "docs-for-status", "adr-in-decisions", "adr-status", "design-gate-questions", "live-uat-ticked", "step-date", "uat-refs", "needs-refs", "duplicate-ids", "internal-links"]
     },
     "target": {
       "type": "object",

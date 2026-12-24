@@ -20,6 +20,8 @@ import (
 	gmhtml "github.com/yuin/goldmark/renderer/html"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
+
+	"github.com/adegoodyer/lookout/internal/docs"
 )
 
 // Resolver turns repo-relative paths into URLs. Each returns "" when there is nowhere to link, and the link becomes
@@ -48,7 +50,7 @@ var md = goldmark.New(
 // Render renders src, the doc at docRel (repo-relative, / separators).
 func Render(src []byte, docRel string, res Resolver) (Result, error) {
 	var out bytes.Buffer
-	if err := md.Convert(src, &out); err != nil {
+	if err := md.Convert(src, &out, docs.WithIDs()); err != nil {
 		return Result{}, err
 	}
 	nodes, err := html.ParseFragment(&out, &html.Node{Type: html.ElementNode, Data: "div", DataAtom: atom.Div})
@@ -216,7 +218,7 @@ var policy = func() *bluemonday.Policy {
 	p.AllowRelativeURLs(true)
 	p.AllowElements("p", "br", "hr", "em", "strong", "del", "s", "code", "pre", "blockquote", "kbd", "sup", "sub",
 		"ul", "ol", "li", "table", "thead", "tbody", "tr", "details", "summary", "span", "div")
-	p.AllowAttrs("id").Matching(regexp.MustCompile(`^[a-z0-9-]{1,100}$`)).OnElements("h1", "h2", "h3", "h4", "h5", "h6")
+	p.AllowAttrs("id").Matching(regexp.MustCompile(`^[\p{L}\p{N}\p{Mn}_-]{1,200}$`)).OnElements("h1", "h2", "h3", "h4", "h5", "h6")
 	p.AllowElements("h1", "h2", "h3", "h4", "h5", "h6")
 	p.AllowAttrs("align").Matching(regexp.MustCompile(`^(left|center|right)$`)).OnElements("th", "td", "div", "p")
 	p.AllowElements("th", "td")

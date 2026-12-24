@@ -27,6 +27,7 @@
     <th scope="col">Acceptance</th>
     <th scope="col">Decisions</th>
     <th scope="col">Questions</th>
+    <th scope="col">Checks</th>
   </tr></thead>
   <tbody>
   {{range .Rows}}<tr>
@@ -40,7 +41,8 @@
     <td data-label="Steps">{{if .S.StepsTotal}}<span class="count">{{.S.StepsDone}} / {{.S.StepsTotal}}</span><progress max="{{.S.StepsTotal}}" value="{{.S.StepsDone}}" aria-label="steps done"></progress>{{else}}<span class="text-dim">-</span>{{end}}</td>
     <td data-label="Acceptance">{{if .S.UATTotal}}<span class="count">{{.S.UATDone}} / {{.S.UATTotal}}</span><progress max="{{.S.UATTotal}}" value="{{.S.UATDone}}" aria-label="criteria ticked"></progress>{{else}}<span class="text-dim">-</span>{{end}}</td>
     <td data-label="Decisions">{{if or .S.ADRAccepted .S.ADRProposed .S.ADROther}}{{.S.ADRAccepted}} accepted{{if .S.ADRProposed}}<span class="block text-warn">{{.S.ADRProposed}} proposed</span>{{end}}{{else}}<span class="text-dim">-</span>{{end}}</td>
-    <td data-label="Questions">{{if .S.QuestionsOpen}}<span class="text-warn">{{.S.QuestionsOpen}} open</span>{{else}}<span class="text-dim">none open</span>{{end}}{{if .S.Unreadable}}<span class="block text-warn">{{plural .S.Unreadable "note" "notes"}} to check</span>{{end}}</td>
+    <td data-label="Questions">{{if .S.QuestionsOpen}}<span class="text-warn">{{.S.QuestionsOpen}} open</span>{{else}}<span class="text-dim">none open</span>{{end}}</td>
+    <td data-label="Checks">{{if .S.Warnings}}<span class="block text-warn">{{plural .S.Warnings "warning" "warnings"}}</span>{{end}}{{if .S.Infos}}<span class="block">{{plural .S.Infos "note" "notes"}}</span>{{end}}{{if not .V.Findings}}<span class="text-dim">nothing found</span>{{end}}</td>
   </tr>{{end}}
   </tbody>
 </table>

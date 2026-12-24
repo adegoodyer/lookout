@@ -29,7 +29,7 @@
   --c-line: #e4e7ea; --c-line-firm: #d3d8dc;
   --c-hl: #111a1f; --c-body: #3b474e; --c-dim: #5f6b73;
   --c-acc: #0a7868; --c-acc-bg: rgb(10 120 104 / 0.08); --c-on-acc: #ffffff;
-  --c-ok: #16865f; --c-warn: #8a4f06; --c-warn-bg: rgb(138 79 6 / 0.08); --c-bad: #c81e1e; --c-bad-bg: rgb(200 30 30 / 0.07); --c-unknown: #9aa5ab;
+  --c-ok: #127551; --c-warn: #8a4f06; --c-warn-bg: rgb(138 79 6 / 0.08); --c-bad: #c81e1e; --c-bad-bg: rgb(200 30 30 / 0.07); --c-unknown: #9aa5ab;
   --f-ui: "Geist", system-ui, sans-serif;
   --f-read: "IBM Plex Sans", system-ui, sans-serif;
   color-scheme: light;
@@ -210,6 +210,14 @@
   .hunk ins, ins.key { background: color-mix(in srgb, var(--c-ok) 18%, transparent); color: var(--c-hl); text-decoration: underline; text-decoration-color: var(--c-ok); text-underline-offset: 0.15em; }
   .hunk del, del.key { background: color-mix(in srgb, var(--c-warn) 18%, transparent); color: var(--c-hl); text-decoration: line-through; text-decoration-color: var(--c-warn); }
 
+  /* what the checks found */
+  .sev { font: 500 0.69rem var(--font-mono); color: var(--c-dim); }
+  .sev.warning { color: var(--c-warn); }
+  .findings { padding: 0 1rem 0.75rem; font-size: 0.84rem; }
+  .findings li { padding: 0.4rem 0; overflow-wrap: anywhere; }
+  .findings li + li { border-top: 1px solid var(--c-line); }
+  .findings .where { display: block; font: 400 0.72rem var(--font-mono); color: var(--c-dim); }
+
   /* search: the page and the palette */
   .search-form { display: flex; gap: 0.5rem; max-width: 40rem; }
   .btn { min-height: 2.75rem; padding: 0 1.1rem; border-radius: 0.5rem; background: var(--c-acc); color: var(--c-on-acc); font: 500 0.88rem var(--f-ui); cursor: pointer; }
@@ -280,7 +288,7 @@
   .seg button, [data-action="reset"] { min-height: 2.75rem; }
   .filter-row a, .versions a, .tabs a { min-height: 2.75rem; }
   .phases summary { min-height: 2.75rem; }
-  .open-gh, a.changed { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .open-gh, .findings a, a.changed { display: inline-flex; align-items: center; min-height: 2.75rem; }
   /* the overview's rows become cards: the name across the top, each figure under its label */
   table.board.cards, table.board.cards tbody { display: block; }
   table.board.cards thead { display: none; }

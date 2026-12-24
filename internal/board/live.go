@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"sync"
 	"syscall"
 	"time"
@@ -181,7 +182,7 @@ func sameView(a, b *View) bool {
 			return false
 		}
 	}
-	return true
+	return slices.Equal(a.Findings, b.Findings) // a link can break without its doc changing
 }
 
 // Run keeps the board up to date until ctx ends: by file events, or by looking every so often when polling was asked

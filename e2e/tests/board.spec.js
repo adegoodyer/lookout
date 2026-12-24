@@ -3,13 +3,25 @@ const { test, expect } = require("@playwright/test");
 test("the overview lists every example project with its status", async ({ page }) => {
   await page.goto("/");
   const rows = page.locator("table.board tbody tr");
-  await expect(rows).toHaveCount(4);
+  await expect(rows).toHaveCount(5);
   await expect(page.locator('a.pname[href="/p/example/ledger"]')).toBeVisible();
   await expect(rows.filter({ hasText: "ledger" }).locator(".pill")).toHaveText("building");
   await expect(rows.filter({ hasText: "pantry" }).locator(".pill")).toHaveText("live");
   await expect(rows.filter({ hasText: "beacon" })).toContainText("draft in feature-search");
   await expect(rows.filter({ hasText: "ledger" })).toContainText("changed in feature-search");
   await expect(rows.filter({ hasText: "ledger" })).toContainText("3 / 5"); // steps done on master
+});
+
+test("what the checks found is counted on the overview and listed on the project", async ({ page }) => {
+  await page.goto("/");
+  const parcel = page.locator("table.board tbody tr").filter({ hasText: "parcel" });
+  await expect(parcel.locator('[data-label="Checks"]')).toContainText(/\d+ warnings/);
+  await parcel.getByRole("link", { name: "parcel" }).click();
+  const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "To check" }) });
+  await expect(panel).toContainText("step 1.2 is on line 9 as well as line 10");
+  await expect(panel).toContainText("apps/parcel/docs/03-roadmap.md line 10");
+  await expect(page.locator(".items li").filter({ hasText: "late parcels" })).toHaveCount(1); // and both rows still show
+  await expect(page.locator(".items li").filter({ hasText: /1\.2\s+the list/ })).toHaveCount(1);
 });
 
 test("a worktree's version shows its own progress", async ({ page }) => {

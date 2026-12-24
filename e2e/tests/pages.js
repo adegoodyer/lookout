@@ -8,6 +8,7 @@ module.exports = {
     "/p/example/ledger/doc/spec",
     "/p/example/ledger/doc/adr-0002",
     "/p/example/beacon",
+    "/p/example/parcel",
     "/p/example/ledger/doc/roadmap?diff=1&v=feature-search",
     "/worktrees",
     "/activity",

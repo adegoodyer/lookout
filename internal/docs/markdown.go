@@ -18,8 +18,9 @@ import (
 
 // Unreadable is a part of a doc lookout couldn't read: it is still in the rendered doc, and a check reports it.
 type Unreadable struct {
-	Line int
-	Why  string
+	Line      int
+	Why       string
+	ADRStatus bool // it is a decision record's Status line, which has a check of its own
 }
 
 // section is a heading with its level, text and line.
