@@ -16,4 +16,14 @@ for (const scheme of ["light", "dark"]) {
     await page.goto("/p/example/ledger");
     await page.screenshot({ path: `../docs/images/project-${scheme}.png` });
   });
+  test(`map, ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1360, height: 860 });
+    await page.goto("/p/example/ledger/map");
+    await page.locator(".map[data-drawn]").focus();
+    await page.keyboard.press("n");
+    await page.keyboard.press("n");
+    await page.waitForTimeout(300); // Cytoscape draws on a later frame
+    await page.screenshot({ path: `../docs/images/map-${scheme}.png` });
+  });
 }

@@ -25,7 +25,7 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 - [Licence](#licence)
 
 ## Status
-**Work in progress - v0.4 is out: the board, live, with search, checks and what to do next.** It reads your repos and their worktrees, shows every project, updates open pages as the files change, finds anything in them and points out docs that have drifted. Each release after it adds one of the parts below, in this order:
+**Work in progress - v0.5 is out: the board, live, with search, checks, what to do next and a map of what needs what.** It reads your repos and their worktrees, shows every project, updates open pages as the files change, finds anything in them and points out docs that have drifted. Each release after it adds one of the parts below, in this order:
 
 | Release | Adds |
 | ------- | ---- |
@@ -33,7 +33,7 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 | v0.2 (out) | live updates: pages change as files change, a feed of what just happened and a view of what each worktree is changing, with a diff against where its branch left the default branch |
 | v0.3 (out) | Ctrl+K search over every doc, step and criterion and checks that point out docs drifting from their layout |
 | v0.4 (out) | each project's next step and last change on the overview, sorting by any column, your own steps in one list and a page of decisions |
-| v0.5 | a dependency map of phases and steps, across projects too |
+| v0.5 (out) | a dependency map of phases and steps, across projects too |
 | v0.6 | board sync: bind a project to a kanban board in another app, so its steps become cards that follow the docs |
 
 ## What It Does
@@ -54,6 +54,11 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
   <img alt="A project page: the version switcher between the main checkout and a worktree, tabs for each doc, the roadmap's phases with each step's status and a link to open it on GitHub and the README's facts" src="docs/images/project-light.png">
 </picture>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/map-dark.png">
+  <img alt="A project's dependency map: its two phases as boxes side by side, each step with its number, title and status, solid arrows for what a step needs, one of them from another project's step, a blocked step in amber and a panel describing the selected step" src="docs/images/map-light.png">
+</picture>
+
 ## How It Works
 lookout is one Go binary in a small container. It reads your repos through read-only mounts, at the same paths as on your machine so that each worktree's link back to its repo still works. It watches the directories that hold your docs, parses each change into a model kept in memory and sends the update to open pages. Where your docs live and how they are laid out comes from a config file, with a default layout (`docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/`) that you can change per repo. [How lookout Reads Your Docs](docs/doc-layout.md) explains what it takes from each file.
 
@@ -70,7 +75,7 @@ examples/make-repo.sh /tmp/lookout-example
 # the example repo mounted read-only at its own path, the config beside it; open http://127.0.0.1:8686
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
   -v /tmp/lookout-example:/tmp/lookout-example:ro -e LOOKOUT_CONFIG=/tmp/lookout-example/lookout.yaml \
-  ghcr.io/adegoodyer/lookout:0.4.1
+  ghcr.io/adegoodyer/lookout:0.5.0
 
 cd -
 ```

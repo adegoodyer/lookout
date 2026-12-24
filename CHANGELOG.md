@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
 ### Added
 - the dependency map, on a project's **Map** tab: its phases as boxes and its steps in them, with a solid arrow for each entry in the roadmap's `Needs` column, into other projects too, and a dashed one where the doc only gives an order. A step waiting for something unfinished is marked blocked, and steps that need each other in a circle are marked as a cycle. Select a step to see its text, its criteria, what it needs and what waits on it
 - **Map** in the header: every project's phases on one map, joined where a step needs a step in another project
