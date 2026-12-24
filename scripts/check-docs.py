@@ -20,6 +20,7 @@ def slug(heading):
 
 
 files = sorted([*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md"), *(ROOT / ".github").rglob("*.md"), *(ROOT / "examples").rglob("*.md")])
+files = [f for f in files if "parcel" not in f.relative_to(ROOT).parts]  # its links are broken on purpose, for the checks to find
 headings = {f: {slug(l.lstrip("#")) for l in prose(f).splitlines() if l.startswith("#")} for f in files}
 
 for f in files:
