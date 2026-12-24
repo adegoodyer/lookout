@@ -1,0 +1,14 @@
+{{define "content"}}{{with .Data}}
+<h1 class="text-2xl font-semibold">Search</h1>
+<form class="search-form mt-4" action="/search" method="get" role="search">
+  <input class="search-box" type="search" name="q" value="{{.Query}}" maxlength="200" aria-label="Search every project" placeholder="A word or a number, such as 2.1" autocomplete="off">
+  <button class="btn" type="submit">Search</button>
+</form>
+{{if not .Query}}<p class="mt-4 text-dim">Finds steps, criteria, decisions, open questions and headings in every project and worktree.</p>
+{{else if not .Groups}}<p class="mt-4">Nothing matches. Every word has to be there, so try fewer.</p>
+{{else}}<p class="mt-4 text-[0.85rem] text-dim">{{template "result-count" .}}</p>
+{{range .Groups}}<section class="panel results mt-4">
+  <div class="panel-h"><h2>{{.Kind}}{{if ne .Kind "Projects"}} <span class="r-in">in {{.Project}}</span>{{end}}</h2><span class="count">{{.Repo}}</span></div>
+  <ul>{{range .Results}}<li><a href="{{.URL}}">{{template "result-body" .}}</a></li>{{end}}</ul>
+</section>{{end}}{{end}}
+{{end}}{{end}}

@@ -11,6 +11,7 @@ module.exports = {
     "/p/example/ledger/doc/roadmap?diff=1&v=feature-search",
     "/worktrees",
     "/activity",
+    "/search?q=a",
     "/settings",
     "/about",
     "/no-such-page",

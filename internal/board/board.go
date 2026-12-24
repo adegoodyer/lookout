@@ -115,7 +115,9 @@ type Doc struct {
 	Rel        string
 	HTML       string
 	Unreadable []docs.Unreadable
-	Problem    string // why it couldn't be shown at all: too large, refused
+	Headings   []docs.Heading
+	ADR        *docs.ADR // for a decision record
+	Problem    string    // why it couldn't be shown at all: too large, refused
 	Changed    bool
 	FileURL    string // open on GitHub, when the config names a pattern
 	Base       []byte // a changed doc as it was where the branch left the default branch; nil when it is new
@@ -401,6 +403,7 @@ func (bl *Builder) view(b *Board, r repoconfig.Repo, v *repos.Version, ready []p
 // parse reads one doc without rendering it.
 func (bl *Builder) parse(d repos.Doc, src []byte) *built {
 	x := &built{doc: Doc{Key: docKey(d), Kind: d.Kind, Rel: d.Rel, Title: title(d, src)}}
+	x.doc.Headings = docs.Headings(src)
 	switch d.Kind {
 	case "readme":
 		x.readme = docs.ParseReadme(src, bl.cfg.Vocabulary)
@@ -417,6 +420,9 @@ func (bl *Builder) parse(d repos.Doc, src []byte) *built {
 	case "adr":
 		x.adr = docs.ParseADR(d.Rel, src)
 		x.doc.Unreadable = x.adr.Unreadable
+		if x.adr.Number > 0 {
+			x.doc.ADR = &x.adr
+		}
 	}
 	return x
 }

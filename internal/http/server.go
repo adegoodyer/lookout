@@ -55,6 +55,7 @@ type Server struct {
 	shuttingDown atomic.Bool
 	stopped      chan struct{} // closed at shutdown, which ends the live streams
 	stopOnce     sync.Once
+	found        index
 
 	requests *prometheus.CounterVec
 	duration *prometheus.HistogramVec
@@ -97,6 +98,8 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /p/{repo}/{project}/doc/{key}", s.doc)
 	mux.HandleFunc("GET /worktrees", s.worktrees)
 	mux.HandleFunc("GET /activity", s.activity)
+	mux.HandleFunc("GET /search", s.searchPage)
+	mux.HandleFunc("POST /search", s.searchResults)
 	mux.HandleFunc("GET /events", s.events)
 	mux.HandleFunc("GET /about", s.about)
 	mux.HandleFunc("GET /settings", s.settings)

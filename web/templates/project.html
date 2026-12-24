@@ -11,7 +11,7 @@
           <summary><span class="ph-id">{{phaseid .ID}}</span> <span class="ph-title">{{.Title}}{{if eq .ID $s.PhaseID}} <span class="pill acc">current</span>{{end}}</span>
             <span class="ph-count count">{{$done}} / {{len .Steps}}</span><progress max="{{len .Steps}}" value="{{$done}}" aria-label="steps done in {{.Title}}"></progress></summary>
           {{if .DoneWhen}}<p class="done-when">{{.DoneWhen}}</p>{{end}}
-          <ul class="items">{{range .Steps}}<li>
+          <ul class="items">{{range .Steps}}<li id="{{.Anchor}}">
             <span class="tick {{if .Done}}done{{else if .Skipped}}skipped{{else}}todo{{end}}">{{if .Done}}done{{else if .Skipped}}set aside{{else}}to do{{end}}</span>
             <span class="item-id">{{.ID}}</span> <span class="item-text">{{.Text}}</span>
             {{with $v.Link "roadmap" .Line}}<a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}
@@ -27,7 +27,7 @@
         <li><details data-keep="uat-{{.ID}}">
           <summary><span class="ph-id">{{phaseid .ID}}</span> <span class="ph-title">{{.Title}}</span>
             <span class="ph-count count">{{$done}} / {{len .Criteria}}</span><progress max="{{len .Criteria}}" value="{{$done}}" aria-label="criteria ticked in {{.Title}}"></progress></summary>
-          <ul class="items">{{range .Criteria}}<li>
+          <ul class="items">{{range .Criteria}}<li id="{{.Anchor}}">
             <span class="tick {{if .Ticked}}done{{else if .NA}}skipped{{else}}todo{{end}}">{{if .Ticked}}ticked{{else if .NA}}N/A{{else}}to do{{end}}</span>
             <span class="item-id">{{.ID}}</span> <span class="item-text">{{.Text}}</span>{{if .Automated}} <span class="auto">automated</span>{{end}}
             {{with $v.Link "uat" .Line}}<a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}
@@ -47,7 +47,7 @@
 
     <section class="panel" aria-labelledby="q-h">
       <div class="panel-h"><h2 id="q-h">Open questions</h2><span class="count">{{$s.QuestionsOpen}} of {{len .V.Spec.Questions}}</span></div>
-      {{if $s.QuestionsOpen}}<ul class="items px-4 py-2">{{range .V.Spec.Questions}}{{if not .Closed}}<li><span class="item-id">{{.Number}}</span> <span class="item-text">{{.Text}}</span>{{with $v.Link "spec" .Line}} <a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}</li>{{end}}{{end}}</ul>
+      {{if $s.QuestionsOpen}}<ul class="items px-4 py-2">{{range .V.Spec.Questions}}{{if not .Closed}}<li id="{{.Anchor}}"><span class="item-id">{{.Number}}</span> <span class="item-text">{{.Text}}</span>{{with $v.Link "spec" .Line}} <a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}</li>{{end}}{{end}}</ul>
       {{else}}<p class="px-4 py-3 text-dim">None open.</p>{{end}}
     </section>
 

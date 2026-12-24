@@ -1,0 +1,10 @@
+{{define "result-text"}}{{range .Parts}}{{if .Hit}}<mark>{{.Text}}</mark>{{else}}{{.Text}}{{end}}{{end}}{{end}}
+{{define "result-body"}}{{if .ID}}<span class="item-id">{{.ID}}</span> {{end}}<span class="r-text">{{template "result-text" .}}</span> <span class="r-meta">{{if .Where}}{{.Where}}{{else}}{{.State}}{{end}}{{if .Worktree}} · {{.Worktree}}{{end}}</span>{{end}}
+{{define "result-count"}}{{if lt .Shown .Total}}The first {{.Shown}} of {{.Total}} results - another word narrows them{{else}}{{plural .Total "result" "results"}}{{end}}{{end}}
+{{define "palette-results"}}{{if .Query}}{{if .Groups}}
+<div role="listbox" id="palette-list" aria-label="Results">{{$n := 0}}{{range $g, $x := .Groups}}
+  <div role="group" aria-labelledby="palette-g{{$g}}"><div class="r-group" id="palette-g{{$g}}">{{$x.Kind}}{{if ne $x.Kind "Projects"}} · {{$x.Project}}{{end}}</div>
+  {{range .Results}}<a role="option" aria-selected="false" tabindex="-1" id="palette-r{{$n}}" href="{{.URL}}">{{template "result-body" .}}</a>{{$n = add $n 1}}
+  {{end}}</div>{{end}}
+</div>{{end}}
+<p class="r-count" data-count>{{if .Total}}{{template "result-count" .}}{{else}}Nothing matches.{{end}}</p>{{end}}{{end}}

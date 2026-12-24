@@ -5,6 +5,7 @@
 
 import "./vendor/htmx-sse.js";
 import { localTimes } from "./live";
+import "./palette";
 
 type Settings = {
   theme?: "light" | "dark"; // absent = follow the system

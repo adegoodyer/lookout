@@ -81,6 +81,7 @@ type Decision struct {
 // Question is an open question in the spec.
 type Question struct {
 	Line   int
+	Anchor string // its place on the project page, as for a step and a criterion
 	Number string
 	Text   string
 	Answer string
@@ -139,6 +140,10 @@ func ParseSpec(src []byte) Spec {
 			}
 		}
 	}
+	anchor := anchors("question")
+	for i, q := range s.Questions {
+		s.Questions[i].Anchor = anchor(q.Number, q.Line)
+	}
 	return s
 }
 
@@ -152,6 +157,7 @@ func question(line int, number, text, answer string) Question {
 // Criterion is one acceptance criterion.
 type Criterion struct {
 	Line      int
+	Anchor    string
 	ID        string
 	Phase     string // its phase's id: 0, 1a, X for cross-cutting, N for the nasty cases
 	Text      string
@@ -191,6 +197,7 @@ func (u UAT) Ticked() (done, total int) {
 func ParseUAT(src []byte, v repoconfig.Vocabulary) UAT {
 	p := parse(src)
 	var u UAT
+	anchor := anchors("criterion")
 	byKey := map[string]int{}
 	for _, t := range p.tables {
 		num, text := t.col("#"), t.col("criterion", "case")
@@ -220,6 +227,7 @@ func ParseUAT(src []byte, v repoconfig.Vocabulary) UAT {
 				u.Unreadable = append(u.Unreadable, Unreadable{Line: row.Line, Why: "a criterion with no number"})
 				continue
 			}
+			c.Anchor = anchor(c.ID, c.Line)
 			u.Phases[i].Criteria = append(u.Phases[i].Criteria, c)
 		}
 	}
@@ -267,6 +275,7 @@ func notApplicable(cell string) bool {
 // Step is one roadmap step.
 type Step struct {
 	Line     int
+	Anchor   string
 	ID       string // its # cell, or the phase's id and its place when the table has none
 	Phase    string
 	Text     string
@@ -317,6 +326,7 @@ var (
 func ParseRoadmap(src []byte, v repoconfig.Vocabulary) Roadmap {
 	p := parse(src)
 	var r Roadmap
+	anchor := anchors("step")
 	byKey := map[string]int{}
 	for _, t := range p.tables {
 		text := t.col("step")
@@ -354,6 +364,7 @@ func ParseRoadmap(src []byte, v repoconfig.Vocabulary) Roadmap {
 			if needs >= 0 {
 				s.Needs, s.Notes = needsOf(row.cell(needs))
 			}
+			s.Anchor = anchor(s.ID, s.Line)
 			r.Phases[i].Steps = append(r.Phases[i].Steps, s)
 		}
 	}

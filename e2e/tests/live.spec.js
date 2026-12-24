@@ -1,4 +1,4 @@
-// The live tests: a doc saved in a worktree shows in open pages with no reload (UAT 2.1, 2.6), and a page left open
+// The live tests: a doc saved in a worktree shows in open pages with no reload (UAT 2.1, 2.6), search finds it (UAT 3.4) and a page left open
 // says when lookout stops and catches up when it is back (UAT 2.9). They run a lookout of their own (scripts/e2e.sh).
 const { test, expect } = require("@playwright/test");
 const { spawn } = require("node:child_process");
@@ -84,6 +84,19 @@ test("ticking a criterion updates the overview, the project page and the feed", 
   await activity.locator(".feed li a").first().click();
   await expect(activity).toHaveURL(/\/doc\/uat\?v=feature-search/);
   expect(errors).toEqual([]);
+});
+
+test("a changed step can be searched for as soon as it is saved", async ({ request }) => {
+  const found = async () => (await (await request.post(`${base}/search`, { form: { q: "marmalade" }, headers: { Origin: base } })).text()).includes("a second bank");
+  expect(await found()).toBe(false);
+  edit("03-roadmap.md", "a second bank's format", "a second bank's marmalade format");
+  const saved = Date.now();
+  while (!(await found()) && Date.now() - saved < 10_000) {
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  expect(Date.now() - saved).toBeLessThan(within);
+  edit("03-roadmap.md", "marmalade ", "");
+  await expect.poll(found).toBe(false);
 });
 
 test("a changed doc's diff follows the file", async ({ page }) => {

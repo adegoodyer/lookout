@@ -24,7 +24,7 @@ curl -sf -o /dev/null "http://127.0.0.1:$port/readyz" || { echo "e2e: lookout di
 (cd e2e && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && BASE_URL="http://127.0.0.1:$port" npx playwright test "$@")
 
 # the log holds routes and statuses, never what the docs say, what was searched for or where the repos are
-for never in "household" "bank CSV" "Postgres" "secret-search-text" "$work/example"; do
+for never in "household" "bank CSV" "Postgres" "secret-search-text" "zzzznothing" "$work/example"; do
   if grep -qF "$never" "$work/lookout.log"; then
     echo "e2e: the log holds something it never should (\"$never\")"
     exit 1

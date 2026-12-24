@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- search: Ctrl+K, or `/` outside a text field, finds any step, acceptance criterion, decision, open question or heading by the words in it, in every project and worktree, and Enter opens it where it is. A number finds a step or criterion, and a project's name narrows to it: "ledger 2.1". The same results are a page at `/search`, which needs no JavaScript
+
 ## [0.2.2] - 2026-12-24
 
 ### Changed

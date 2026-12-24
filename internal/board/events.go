@@ -80,7 +80,7 @@ func (bl *Builder) changes(old, cur *Board) []Event {
 		op := old.Project(p.Repo, p.Name)
 		if op == nil {
 			v := p.Default()
-			out = append(out, Event{Time: now, Kind: "project-added", Repo: p.Repo, Project: p.Name, Checkout: v.Checkout, Text: "project added", URL: pageURL(p, v, "")})
+			out = append(out, Event{Time: now, Kind: "project-added", Repo: p.Repo, Project: p.Name, Checkout: v.Checkout, Text: "project added", URL: PageURL(p, v, "")})
 			continue
 		}
 		if p.Main != nil && op.Main != nil {
@@ -115,7 +115,8 @@ func onBranch(c *repos.Checkout) string {
 	return " on " + c.Branch
 }
 
-func pageURL(p *Project, v *View, doc string) string {
+// PageURL is a project's page, or one of its docs, in a version.
+func PageURL(p *Project, v *View, doc string) string {
 	u := "/p/" + url.PathEscape(p.Repo) + "/" + url.PathEscape(p.Name)
 	if doc != "" {
 		u += "/doc/" + doc
@@ -146,7 +147,7 @@ func (bl *Builder) viewChanges(p *Project, old, v *View, now time.Time) []Event 
 		if before == nil && v.Worktree && d.Base != nil {
 			before = bl.parse(repos.Doc{Kind: d.Kind, Rel: d.Rel}, d.Base)
 		}
-		e := Event{Time: now, Repo: p.Repo, Project: p.Name, Checkout: v.Checkout, URL: pageURL(p, v, d.Key)}
+		e := Event{Time: now, Repo: p.Repo, Project: p.Name, Checkout: v.Checkout, URL: PageURL(p, v, d.Key)}
 		var said []Event
 		say := func(kind, format string, args ...any) {
 			x := e

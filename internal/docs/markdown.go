@@ -72,12 +72,7 @@ type parsed struct {
 var md = goldmark.New(goldmark.WithExtensions(extension.Table, extension.Strikethrough))
 
 func parse(src []byte) *parsed {
-	p := &parsed{src: src, starts: []int{0}}
-	for i, b := range src {
-		if b == '\n' {
-			p.starts = append(p.starts, i+1)
-		}
-	}
+	p := &parsed{src: src, starts: lineStarts(src)}
 	doc := md.Parser().Parse(text.NewReader(src))
 	var open []section // the heading path at this point
 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
