@@ -17,7 +17,7 @@
       lookout
     </a>
     <nav class="site-nav" aria-label="Pages">
-      <a href="/"{{if eq .Title "Board"}} aria-current="page"{{end}}>Projects</a><a href="/worktrees"{{if eq .Title "Worktrees"}} aria-current="page"{{end}}>Worktrees</a><a href="/activity"{{if eq .Title "Activity"}} aria-current="page"{{end}}>Activity</a>
+      <a href="/"{{if eq .Title "Board"}} aria-current="page"{{end}}>Projects</a><a href="/yours"{{if eq .Title "Your steps"}} aria-current="page"{{end}}>Your steps</a><a href="/worktrees"{{if eq .Title "Worktrees"}} aria-current="page"{{end}}>Worktrees</a><a href="/activity"{{if eq .Title "Activity"}} aria-current="page"{{end}}>Activity</a>
     </nav>
     <div class="ml-auto flex items-center gap-1">
       {{if ne .Title "Sign in"}}<a class="icon-btn search-btn" href="/search" data-action="search" aria-label="Search" aria-keyshortcuts="Control+K" title="Search (Ctrl+K)">

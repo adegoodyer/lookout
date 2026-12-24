@@ -16,7 +16,7 @@ test("what the checks found is counted on the overview and listed on the project
   await page.goto("/");
   const parcel = page.locator("table.board tbody tr").filter({ hasText: "parcel" });
   await expect(parcel.locator('[data-label="Checks"]')).toContainText(/\d+ warnings/);
-  await parcel.getByRole("link", { name: "parcel" }).click();
+  await parcel.getByRole("link", { name: "parcel", exact: true }).click();
   const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "To check" }) });
   await expect(panel).toContainText("step 1.2 is on line 9 as well as line 10");
   await expect(panel).toContainText("apps/parcel/docs/03-roadmap.md line 10");
@@ -60,7 +60,7 @@ test("a search query in the URL never reaches the log", async ({ page }) => {
 test("a click anywhere on a project's row opens it, and the row's own links still work", async ({ page }) => {
   await page.goto("/");
   const ledger = page.locator("table.board tbody tr").filter({ hasText: "ledger" });
-  await ledger.click(); // the middle of the row, well away from its name
+  await ledger.click({ position: { x: 20, y: 5 } }); // a corner of the row, not on any of its words
   await expect(page).toHaveURL(/\/p\/example\/ledger$/);
   await page.goBack();
   await ledger.getByRole("link", { name: "changed in feature-search" }).click();
@@ -110,4 +110,24 @@ test("a heading sorts, says which way and turns round", async ({ page }) => {
   await heading("Steps").getByRole("link").click();
   await expect(heading("Steps")).toHaveAttribute("aria-sort", "ascending");
   expect(await names()).toEqual(["ledger", "parcel", "pantry", "beacon", "tally"]);
+});
+
+test("a row shows the project's next step, which opens there", async ({ page }) => {
+  await page.goto("/");
+  const next = page.locator("table.board tbody tr").filter({ hasText: "ledger" }).locator(".next-step");
+  await expect(next).toContainText("1.2 CSV import");
+  await next.click();
+  await expect(page).toHaveURL(/\/ledger#step-1\.2$/);
+  await expect(page.locator(":target")).toContainText("CSV import");
+});
+
+test("your steps are in one list, those a project waits on first", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".site-nav").getByRole("link", { name: "Your steps" }).click();
+  const part = (name) => page.locator("section").filter({ has: page.getByRole("heading", { name }) });
+  await expect(part("Waiting on you now").locator("li")).toHaveCount(1);
+  await expect(part("Waiting on you now")).toContainText("late parcels");
+  await expect(part("Later in the current phase")).toContainText("a second bank's format");
+  await part("Waiting on you now").getByRole("link").click();
+  await expect(page).toHaveURL(/\/p\/example\/parcel#/);
 });

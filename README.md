@@ -32,8 +32,9 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 | v0.1 (out) | the board: your repos, projects and worktrees found from a config file, each project's docs read and rendered, a portfolio overview and a page per project |
 | v0.2 (out) | live updates: pages change as files change, a feed of what just happened and a view of what each worktree is changing, with a diff against where its branch left the default branch |
 | v0.3 (out) | Ctrl+K search over every doc, step and criterion and checks that point out docs drifting from their layout |
-| v0.4 | a dependency map of phases and steps, across projects too |
-| v0.5 | board sync: bind a project to a kanban board in another app, so its steps become cards that follow the docs |
+| v0.4 | each project's next step and last change on the overview, sorting by any column, your own steps in one list and a page of decisions |
+| v0.5 | a dependency map of phases and steps, across projects too |
+| v0.6 | board sync: bind a project to a kanban board in another app, so its steps become cards that follow the docs |
 
 ## What It Does
 | Feature | What you get |
@@ -94,6 +95,16 @@ Environment variables, checked at start-up. A bad value stops the start and name
 | `LOOKOUT_POLL_INTERVAL` | `0` | how often to look for changes, such as `2s`, where file events don't reach the container (Docker Desktop on macOS and Windows can lose them). `0` uses file events. `lookout check --events` tells you whether they arrive |
 | `LOOKOUT_TOKEN_FILE` | - | a file holding an access token of at least 32 characters (`openssl rand -hex 32`). When it is set, every page asks for the token once per browser |
 
+## Your Steps
+A roadmap often mixes work an agent or a colleague does with steps only you can do, such as making a token or trying a release. Mark yours with **you** in bold, in the step or in its tick cell:
+
+```markdown
+| ⬜ | 2.1 | **you - the deploy key**: made and added to the repo |
+| ⬜ | 2.4 | **release v0.2.0** - **you**: try it for a day |
+```
+
+The "Your steps" page lists every one still open, in every project, with those a project is waiting on now first. `vocabulary.yours` in `lookout.yaml` changes the word.
+
 ## Checks
 lookout points out where a project's docs have drifted from their layout or from each other. What it finds is on the project's page with the file and line, and counted on the overview. Nothing is ever hidden because of a finding.
 
@@ -101,6 +112,7 @@ lookout points out where a project's docs have drifted from their layout or from
 | ----- | ----- | - |
 | `unreadable` | a table row or line lookout couldn't read | warning |
 | `docs-for-status` | a doc missing for the project's status: `specification` needs a specification and acceptance tests, `building` a roadmap too and `live` a runbook | warning |
+| `status-behind` | a status the roadmap has overtaken: every step done but not yet `live`, or half of them done but not yet `building` | warning |
 | `adr-in-decisions` | a decision record the specification's decisions table doesn't link (unless it is superseded or withdrawn), or a link to one that doesn't exist | warning |
 | `adr-status` | a decision record with no status or an unknown one, or still `proposed` once the project is past `specification` | warning |
 | `duplicate-ids` | a step or criterion number used twice | warning |

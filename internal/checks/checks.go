@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 
@@ -28,6 +29,7 @@ type Rule struct {
 var Rules = []Rule{
 	{"unreadable", "Couldn't be read", Warning},
 	{"docs-for-status", "Docs missing for the status", Warning},
+	{"status-behind", "Status behind the roadmap", Warning},
 	{"adr-in-decisions", "Decision records and the decisions table", Warning},
 	{"adr-status", "Decision record statuses", Warning},
 	{"duplicate-ids", "Numbers used twice", Warning},
@@ -85,6 +87,7 @@ func Run(p Project, v repoconfig.Vocabulary, c repoconfig.Checks) []Finding {
 	r := &run{p: p, statuses: v.Statuses}
 	r.unreadable()
 	r.docsForStatus()
+	r.statusBehind()
 	r.decisions()
 	r.adrStatus()
 	r.duplicates()
@@ -349,6 +352,22 @@ func (r *run) liveUAT() {
 		if n := len(ph.Criteria); done*2 < n {
 			r.add("live-uat-ticked", r.doc("uat"), ph.Line, "%s has %d of %d criteria ticked", ph.Title, done, n)
 		}
+	}
+}
+
+// statusBehind finds a status the roadmap has overtaken: every step done and not yet live, or half of them done and not
+// yet building.
+func (r *run) statusBehind() {
+	done, total := r.p.Roadmap.Progress()
+	st := r.p.Readme.Status
+	if total == 0 || !slices.Contains(r.statuses, st) || st == "retired" {
+		return
+	}
+	switch before := func(s string) bool { return slices.Contains(r.statuses, s) && !r.reached(s) }; {
+	case done == total && before("live"):
+		r.add("status-behind", r.doc("readme"), 0, "every step is done (%d), but the status is still %s", total, st)
+	case done*2 >= total && before("building"):
+		r.add("status-behind", r.doc("readme"), 0, "%d of %d steps are done, but the status is still %s", done, total, st)
 	}
 }
 

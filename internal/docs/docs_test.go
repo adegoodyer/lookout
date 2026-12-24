@@ -181,3 +181,31 @@ func TestHalfDoneIsToDo(t *testing.T) {
 		t.Errorf("criterion: %+v", c)
 	}
 }
+
+// A step is the reader's when something in bold starts with the word, in the step or its tick cell - and not when the
+// word is only part of one, or outside the bold.
+func TestYours(t *testing.T) {
+	for cell, want := range map[string]bool{
+		"**you - the deploy key**: a key":           true,
+		"**release v0.2.0** - **you**: try it":      true,
+		"**You - one real statement**":              true,
+		"⬜ in git ✅ 2026-10-21 - **you**: the rest": true,
+		"**your settings**":                         false,
+		"**you're signed in** page":                 false,
+		"**release** you can try":                   false,
+		"**walk with you**":                         false,
+	} {
+		if got := yours(cell, repoconfig.DefaultVocabulary); got != want {
+			t.Errorf("%q: %v", cell, got)
+		}
+	}
+}
+
+func TestShortStep(t *testing.T) {
+	r := ParseRoadmap([]byte("## Phase 1 - A\n\n| ✓ | # | Step |\n| - | - | ---- |\n| ⬜ | 1.1 | **you - the key**: made |\n| ⬜ | 1.2 | **try it** - **you** |\n| ⬜ | 1.3 | **you** |\n"), repoconfig.DefaultVocabulary)
+	for i, want := range []string{"the key: made", "try it - you", "you"} {
+		if s := r.Phases[0].Steps[i]; s.Short != want || !s.Yours {
+			t.Errorf("%s: %q yours %v, want %q", s.ID, s.Short, s.Yours, want)
+		}
+	}
+}

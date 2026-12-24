@@ -9,7 +9,9 @@ import (
 	"fmt"
 	"hash/fnv"
 	"net/url"
+	"os"
 	"path"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -90,6 +92,7 @@ type View struct {
 	Docs    []*Doc // the tabs, in order: README, spec, UAT, roadmap, then each ADR
 
 	Summary  Summary
+	Modified time.Time        // when the last of its docs was saved; in a worktree, of those it changed
 	Findings []checks.Finding // warnings first
 
 	filePattern string
@@ -137,6 +140,17 @@ type Doc struct {
 
 // Text is a changed doc as it is now.
 func (d *Doc) Text() string { return d.text }
+
+// Modified is when any version of the project was last worked on.
+func (p *Project) Modified() time.Time {
+	var at time.Time
+	for _, v := range append([]*View{p.Main}, p.Worktrees...) {
+		if v != nil && v.Modified.After(at) {
+			at = v.Modified
+		}
+	}
+	return at
+}
 
 // Records are the decision records, in number order as they are in the folder.
 func (v *View) Records() []*Doc {
@@ -193,7 +207,8 @@ func (v *View) Doc(key string) *Doc {
 // Summary is a project's row on the overview.
 type Summary struct {
 	Status                string
-	PhaseID, PhaseTitle   string // the first phase with steps left; empty when none are left
+	PhaseID, PhaseTitle   string     // the first phase with steps left; empty when none are left
+	Next                  *docs.Step // its first step left
 	StepsDone, StepsTotal int
 	UATDone, UATTotal     int
 	ADRAccepted           int
@@ -395,6 +410,7 @@ func shown(v *repos.Version) bool {
 type prepared struct {
 	id  docID
 	src []byte
+	mod time.Time // when the file was saved
 	x   *built
 	err error
 }
@@ -412,7 +428,11 @@ func (bl *Builder) prepare(r repoconfig.Repo, v *repos.Version, d repos.Doc, own
 	if x == nil {
 		x = bl.build(r, co, d, src, owners)
 	}
-	return prepared{id: id, src: src, x: x}
+	p := prepared{id: id, src: src, x: x}
+	if st, err := os.Stat(filepath.Join(v.Checkout.Path, filepath.FromSlash(d.Rel))); err == nil {
+		p.mod = st.ModTime()
+	}
+	return p
 }
 
 func (bl *Builder) view(b *Board, r repoconfig.Repo, v *repos.Version, ready []prepared) *View {
@@ -425,6 +445,9 @@ func (bl *Builder) view(b *Board, r repoconfig.Repo, v *repos.Version, ready []p
 			continue
 		}
 		bl.next[id] = x
+		if ready[i].mod.After(view.Modified) && (!view.Worktree || contains(v.Changed, d.Rel)) {
+			view.Modified = ready[i].mod
+		}
 		switch d.Kind {
 		case "readme":
 			view.Readme = x.readme
@@ -531,14 +554,13 @@ func summarise(v *View) Summary {
 	s.StepsDone, s.StepsTotal = v.Roadmap.Progress()
 	s.UATDone, s.UATTotal = v.UAT.Ticked()
 	for _, ph := range v.Roadmap.Phases {
-		left := false
 		for _, st := range ph.Steps {
-			if !st.Done && !st.Skipped {
-				left = true
+			if st.Open() {
+				s.Next = &st
 				break
 			}
 		}
-		if left {
+		if s.Next != nil {
 			s.PhaseID, s.PhaseTitle = ph.ID, ph.Title
 			break
 		}

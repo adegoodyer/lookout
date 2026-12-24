@@ -105,11 +105,12 @@
         "statuses": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "description": "A project's statuses in order - default idea, specification, building, live, retired." },
         "done": { "type": "string", "minLength": 1, "description": "The mark of a ticked step or criterion - default ✅." },
         "todo": { "type": "string", "minLength": 1, "description": "The mark of an unticked one - default ⬜." },
-        "automated": { "type": "string", "minLength": 1, "description": "The marker of an automated criterion - default [A]." }
+        "automated": { "type": "string", "minLength": 1, "description": "The marker of an automated criterion - default [A]." },
+        "yours": { "type": "string", "minLength": 1, "description": "The word that marks a step as yours to do, in bold: **you - try it** - default you. Upper and lower case are the same." }
       }
     },
     "rule": {
-      "enum": ["unreadable", "docs-for-status", "adr-in-decisions", "adr-status", "design-gate-questions", "live-uat-ticked", "step-date", "uat-refs", "needs-refs", "duplicate-ids", "internal-links"]
+      "enum": ["unreadable", "docs-for-status", "adr-in-decisions", "adr-status", "design-gate-questions", "live-uat-ticked", "step-date", "uat-refs", "needs-refs", "duplicate-ids", "internal-links", "status-behind"]
     },
     "target": {
       "type": "object",

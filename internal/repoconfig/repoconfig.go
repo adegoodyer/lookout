@@ -23,6 +23,7 @@ var (
 		Done:      "✅",
 		Todo:      "⬜",
 		Automated: "[A]",
+		Yours:     "you",
 	}
 )
 
@@ -84,6 +85,7 @@ type Vocabulary struct {
 	Done      string
 	Todo      string
 	Automated string
+	Yours     string // in bold at the start of what a step leaves to the reader
 }
 
 // Checks says which conformance checks run and how loudly.

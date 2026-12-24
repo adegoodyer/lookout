@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/adegoodyer/lookout/internal/repoconfig"
 )
@@ -286,6 +288,29 @@ type Step struct {
 	Criteria []string // criterion ids from the UAT column, ranges expanded
 	Needs    []string // step refs from the Needs column: 1.3, or <repo>/<project>#<id> across projects
 	Notes    []string // Needs entries that aren't refs, kept as written
+	Short    string   // Text without the word that marks it as the reader's, when it starts with that
+	Yours    bool     // marked as the reader's own to do: **you**, or **you - try it**
+}
+
+// Open is a step with something left to do.
+func (s Step) Open() bool { return !s.Done && !s.Skipped }
+
+// yours finds the word at the start of something in bold: **you - the deploy key**, or "walk through it - **you**".
+func yours(cell string, v repoconfig.Vocabulary) bool {
+	word := strings.ToLower(v.Yours)
+	if word == "" {
+		return false
+	}
+	for _, m := range boldSpan.FindAllStringSubmatch(cell, -1) {
+		rest, ok := strings.CutPrefix(strings.ToLower(strings.TrimSpace(m[1])), word)
+		if !ok {
+			continue
+		}
+		if r, _ := utf8.DecodeRuneInString(rest); rest == "" || !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '\'' && r != '’' {
+			return true
+		}
+	}
+	return false
 }
 
 // Phase is a roadmap section with steps.
@@ -364,6 +389,13 @@ func ParseRoadmap(src []byte, v repoconfig.Vocabulary) Roadmap {
 			}
 			if needs >= 0 {
 				s.Needs, s.Notes = needsOf(row.cell(needs))
+			}
+			s.Yours = yours(row.cell(tick), v) || yours(row.cell(text), v)
+			s.Short = s.Text
+			if s.Yours && len(s.Text) > len(v.Yours) && strings.EqualFold(s.Text[:len(v.Yours)], v.Yours) {
+				if rest := strings.TrimLeft(s.Text[len(v.Yours):], " -–—:"); rest != "" {
+					s.Short = rest
+				}
 			}
 			s.Anchor = anchor(s.ID, s.Line)
 			r.Phases[i].Steps = append(r.Phases[i].Steps, s)

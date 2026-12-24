@@ -57,6 +57,7 @@ type rawFile struct {
 		Done      string   `yaml:"done"`
 		Todo      string   `yaml:"todo"`
 		Automated string   `yaml:"automated"`
+		Yours     string   `yaml:"yours"`
 	} `yaml:"vocabulary"`
 	Checks struct {
 		Disable  []string          `yaml:"disable"`
@@ -115,7 +116,7 @@ func (l *loader) load() *Config {
 	for _, s := range []struct {
 		to *string
 		v  string
-	}{{&c.Vocabulary.Done, v.Done}, {&c.Vocabulary.Todo, v.Todo}, {&c.Vocabulary.Automated, v.Automated}} {
+	}{{&c.Vocabulary.Done, v.Done}, {&c.Vocabulary.Todo, v.Todo}, {&c.Vocabulary.Automated, v.Automated}, {&c.Vocabulary.Yours, v.Yours}} {
 		if s.v != "" {
 			*s.to = s.v
 		}

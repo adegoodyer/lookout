@@ -38,6 +38,7 @@ type Options struct {
 	Boards       Boards       // the board the pages show
 	Images       Images       // the images docs show - nil serves none
 	Statuses     []string     // the vocabulary's statuses, in order, for sorting
+	Yours        string       // the word that marks a step as the reader's own
 	RepoInfo     []RepoInfo   // the config's repos, for About
 	Targets      []TargetInfo // the config's sync targets, for About
 	Web          fs.FS        // templates and static files - web.FS when nil
@@ -99,6 +100,7 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /p/{repo}/{project}/doc/{key}", s.doc)
 	mux.HandleFunc("GET /worktrees", s.worktrees)
 	mux.HandleFunc("GET /activity", s.activity)
+	mux.HandleFunc("GET /yours", s.yours)
 	mux.HandleFunc("GET /search", s.searchPage)
 	mux.HandleFunc("POST /search", s.searchResults)
 	mux.HandleFunc("GET /events", s.events)

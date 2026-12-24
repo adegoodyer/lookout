@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Added
+- "Your steps": every open roadmap step marked **you** in bold, in every project, with those a project is waiting on now first. `vocabulary.yours` in `lookout.yaml` changes the word
+- each project's next step on the overview, under its phase, which opens it there
+- when each project's docs last changed, in any checkout, as a column that sorts
+- a check, `status-behind`: every step done but the project isn't `live`, or half of them done but it isn't `building`
 - every column of the overview but Phase sorts, in either direction, and its heading shows an arrow: which way the table is sorted now, or that it can be. A project with nothing in that column comes last
 
 ### Changed

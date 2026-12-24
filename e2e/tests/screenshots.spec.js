@@ -3,7 +3,7 @@ const { test } = require("@playwright/test");
 // The README's screenshots, from the example repo - never anyone's real repos. Run with SCREENSHOTS=1 (task
 // screenshots); a normal run skips them, so the tests never rewrite docs/images.
 test.skip(!process.env.SCREENSHOTS, "set SCREENSHOTS=1 to retake the README's screenshots");
-test.use({ viewport: { width: 1200, height: 560 }, deviceScaleFactor: 1 });
+test.use({ viewport: { width: 1360, height: 560 }, deviceScaleFactor: 1 });
 
 for (const scheme of ["light", "dark"]) {
   test(`overview, ${scheme}`, async ({ page }) => {

@@ -1,0 +1,19 @@
+{{define "mine-row"}}<li class="row-link"><a href="{{.URL}}"><span class="mine-what"><b>{{.P.Name}}</b> <span class="item-id">{{.Step.ID}}</span> {{.Step.Short}}</span></a><span class="mine-where">{{.Phase}}</span></li>{{end}}
+{{define "content"}}{{with .Data}}
+<h1 class="text-2xl font-semibold">Your steps</h1>
+<p class="mt-2 max-w-prose text-[0.88rem] text-dim">Every open roadmap step marked <b>{{.Word}}</b> in bold, in every project{{if .Total}} - {{.Total}} in all{{end}}.</p>
+{{template "slow" .Notice}}
+{{if .Total}}<section class="panel mt-4" aria-labelledby="now-h">
+  <div class="panel-h"><h2 id="now-h">Waiting on you now</h2><span class="count">{{len .Now}}</span></div>
+  {{if .Now}}<ul class="adrs mine">{{range .Now}}{{template "mine-row" .}}{{end}}</ul>{{else}}<p class="px-4 py-3 text-dim">No project's next step is yours.</p>{{end}}
+</section>
+{{if .Soon}}<section class="panel mt-6" aria-labelledby="soon-h">
+  <div class="panel-h"><h2 id="soon-h">Later in the current phase</h2><span class="count">{{len .Soon}}</span></div>
+  <ul class="adrs mine">{{range .Soon}}{{template "mine-row" .}}{{end}}</ul>
+</section>{{end}}
+{{if .Later}}<details class="panel mt-6" data-keep="later">
+  <summary class="panel-sum">In later phases <span class="count">{{len .Later}}</span></summary>
+  <ul class="adrs mine">{{range .Later}}{{template "mine-row" .}}{{end}}</ul>
+</details>{{end}}
+{{else}}<p class="panel mt-4 px-4 py-3.5">None. Start something in bold with "{{.Word}}" in a roadmap step, such as <code>**{{.Word}} - try the release**</code>, and it shows here until it is ticked.</p>{{end}}
+{{end}}{{end}}

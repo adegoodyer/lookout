@@ -244,7 +244,7 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 	b := live.Current()
 	log.Info("board built", "projects", len(b.Projects), "warnings", len(b.Warnings), "ms", time.Since(start).Milliseconds())
 	s, err := http.New(http.Options{Version: v, Log: log, AllowedHosts: cfg.AllowedHosts, Footer: rc.Footer, Token: cfg.Token,
-		Boards: live, Images: live, Statuses: rc.Vocabulary.Statuses, RepoInfo: repoInfo(rc), Targets: targetInfo(rc)})
+		Boards: live, Images: live, Statuses: rc.Vocabulary.Statuses, Yours: rc.Vocabulary.Yours, RepoInfo: repoInfo(rc), Targets: targetInfo(rc)})
 	if err != nil {
 		log.Error("start", "error", err.Error())
 		return err

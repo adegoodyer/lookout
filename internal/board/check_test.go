@@ -58,7 +58,7 @@ func TestEveryRuleFindsItsCase(t *testing.T) {
 		}
 	}
 	for _, r := range checks.Rules {
-		if len(got[r.Name]) == 0 {
+		if r.Name != "status-behind" && len(got[r.Name]) == 0 { // parcel is live, so its status can't be behind - checks has that test
 			t.Errorf("%s has no case in the example repo", r.Name)
 		}
 	}

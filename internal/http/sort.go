@@ -31,6 +31,7 @@ var sortings = []sorting{
 	{"decisions", "Decisions", true, [2]string{"fewest first", "most first"}},
 	{"questions", "Questions", true, [2]string{"fewest first", "most first"}},
 	{"checks", "Checks", true, [2]string{"fewest first", "most first"}},
+	{"changed", "Last change", true, [2]string{"oldest first", "newest first"}},
 }
 
 // parseSort reads ?sort=steps or ?sort=-steps; anything unknown is by name.
@@ -106,6 +107,9 @@ func (s *Server) sortRows(rows []row, key string, desc bool) {
 			return float64(n), n > 0
 		case "questions":
 			return float64(r.S.QuestionsOpen), r.S.QuestionsOpen > 0
+		case "changed":
+			at := r.P.Modified()
+			return float64(at.Unix()), !at.IsZero()
 		case "checks":
 			return float64(r.S.Warnings*10000 + r.S.Infos), r.S.Warnings+r.S.Infos > 0 // a warning outweighs any notes
 		}
