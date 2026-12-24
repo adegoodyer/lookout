@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-24
+
 ### Added
 - a strip at the top of the overview: how many steps are waiting on you, how many warnings there are and the latest change, each a link to more
 - the overview can show only the projects with warnings
