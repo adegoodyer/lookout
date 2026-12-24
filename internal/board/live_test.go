@@ -260,3 +260,14 @@ func TestLinksStayInTheirRepo(t *testing.T) {
 		}
 	}
 }
+
+// An index beside the decision records has its tab but isn't a decision.
+func TestADRIndexIsNoDecision(t *testing.T) {
+	t.Parallel()
+	r, cfg := newRepo(t)
+	r.write("apps/ledger/docs/adr/README.md", "# Decision records\n\n- [0001](0001-left.md)\n")
+	v := Build(cfg).Project("example", "ledger").Main
+	if len(v.ADRs) != 1 || v.Summary.ADROther != 0 || v.Doc("adr-README") == nil {
+		t.Errorf("%d decisions, %+v", len(v.ADRs), v.Summary)
+	}
+}

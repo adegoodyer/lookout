@@ -5,6 +5,9 @@
 ### Changed
 - lookout starts faster: the first read of the repos uses every core rather than one
 
+### Fixed
+- a `README.md` or template beside the decision records was listed as decision 0000, with a link that gave a 404. It keeps its tab but is no longer counted
+
 ## [0.2.1] - 2026-12-24
 
 ### Fixed

@@ -379,7 +379,9 @@ func (bl *Builder) view(b *Board, r repoconfig.Repo, v *repos.Version, ready []p
 		case "roadmap":
 			view.Roadmap = x.roadmap
 		case "adr":
-			view.ADRs = append(view.ADRs, x.adr)
+			if x.adr.Number > 0 { // an index or a template beside the records has a tab but isn't a decision
+				view.ADRs = append(view.ADRs, x.adr)
+			}
 		}
 		for _, rel := range x.images {
 			b.images[r.Name+"\x00"+co+"\x00"+rel] = image{root: v.Checkout.Path, exclude: r.Exclude}
