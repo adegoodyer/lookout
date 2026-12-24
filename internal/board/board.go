@@ -223,14 +223,31 @@ func (bl *Builder) Build() *Board {
 		}
 	}
 	links := fingerprint(owners)
+	// read, parse and render every doc to be shown, several at once
+	ready := map[*repos.Version][]prepared{}
+	var jobs []func()
+	for _, p := range snap.Projects {
+		r := byRepo[p.Repo]
+		for _, v := range p.Versions {
+			if !shown(v) {
+				continue
+			}
+			ps := make([]prepared, len(v.Docs))
+			ready[v] = ps
+			for i, d := range v.Docs {
+				jobs = append(jobs, func() { ps[i] = bl.prepare(r, v, d, owners, links) })
+			}
+		}
+	}
+	repos.Each(jobs)
 	for _, p := range snap.Projects {
 		r := byRepo[p.Repo]
 		bp := &Project{ID: p.ID, Repo: p.Repo, Name: p.Name}
 		for _, v := range p.Versions {
-			if v.Checkout.Kind == repos.Worktree && len(v.Changed) == 0 {
-				continue // the same as the default branch: nothing to show apart
+			if !shown(v) {
+				continue
 			}
-			view := bl.view(b, r, v, owners, links)
+			view := bl.view(b, r, v, ready[v])
 			if v.Checkout.Kind == repos.Main {
 				bp.Main = view
 			} else {
@@ -313,19 +330,43 @@ func fingerprint(owners map[string]string) uint64 {
 	return sum
 }
 
-func (bl *Builder) view(b *Board, r repoconfig.Repo, v *repos.Version, owners map[string]string, links uint64) *View {
+// shown is whether a version has a page: a worktree's that is the same as the default branch has nothing to show apart.
+func shown(v *repos.Version) bool {
+	return v.Checkout.Kind != repos.Worktree || len(v.Changed) > 0
+}
+
+// prepared is a doc ready for its view.
+type prepared struct {
+	id  docID
+	src []byte
+	x   *built
+	err error
+}
+
+// prepare reads a doc and, unless the last build had the same one, parses and renders it. It only reads what the
+// Builder remembers, so many can run at once.
+func (bl *Builder) prepare(r repoconfig.Repo, v *repos.Version, d repos.Doc, owners map[string]string, links uint64) prepared {
+	src, err := repos.ReadFile(v.Checkout.Path, d.Rel, r.Exclude)
+	if err != nil {
+		return prepared{err: err}
+	}
+	co := checkoutName(v.Checkout)
+	id := docID{repo: r.Name, checkout: co, rel: d.Rel, sum: sha256.Sum256(src), links: links}
+	x := bl.docs[id]
+	if x == nil {
+		x = bl.build(r, co, d, src, owners)
+	}
+	return prepared{id: id, src: src, x: x}
+}
+
+func (bl *Builder) view(b *Board, r repoconfig.Repo, v *repos.Version, ready []prepared) *View {
 	co := checkoutName(v.Checkout)
 	view := &View{Checkout: co, Branch: v.Checkout.Branch, Worktree: v.Checkout.Kind == repos.Worktree, Changed: v.Changed, filePattern: r.FileLink}
-	for _, d := range v.Docs {
-		src, err := repos.ReadFile(v.Checkout.Path, d.Rel, r.Exclude)
+	for i, d := range v.Docs {
+		src, x, id, err := ready[i].src, ready[i].x, ready[i].id, ready[i].err
 		if err != nil {
 			view.Docs = append(view.Docs, &Doc{Key: docKey(d), Kind: d.Kind, Rel: d.Rel, Title: title(d, nil), Problem: problem(err), Changed: contains(v.Changed, d.Rel)})
 			continue
-		}
-		id := docID{repo: r.Name, checkout: co, rel: d.Rel, sum: sha256.Sum256(src), links: links}
-		x := bl.docs[id]
-		if x == nil {
-			x = bl.build(r, co, d, src, owners)
 		}
 		bl.next[id] = x
 		switch d.Kind {

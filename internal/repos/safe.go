@@ -77,7 +77,9 @@ func ReadFile(root, rel string, exclude []string) ([]byte, error) {
 		return nil, fmt.Errorf("%s: %w: a link to somewhere outside the repo", rel, ErrRefused)
 	}
 	// the target is checked as well as the name, so a link called roadmap.md can't open .env
-	if why := Refused(filepath.ToSlash(inside), exclude); why != "" {
+	if at := filepath.ToSlash(inside); at == path.Clean(filepath.ToSlash(rel)) {
+		// no link on the way: it is the name checked above
+	} else if why := Refused(at, exclude); why != "" {
 		return nil, fmt.Errorf("%s: %w: a link to a file that is %s", rel, ErrRefused, why)
 	}
 	f, err := os.Open(real)

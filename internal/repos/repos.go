@@ -161,7 +161,6 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 		s.warn("%s: no branch %s, so worktree changes can't be compared with it", r.Name, r.DefaultBranch)
 	}
 	checkouts := []*Checkout{main}
-	bases := map[*Checkout]*object.Commit{}
 	if r.Worktrees != "" {
 		dirs, _ := filepath.Glob(filepath.Join(r.Path, filepath.FromSlash(r.Worktrees)))
 		sort.Strings(dirs)
@@ -184,9 +183,17 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 			}
 			closeWT()
 			checkouts = append(checkouts, wt)
-			bases[wt] = s.find.base(gr, wt.commit, defaultCommit)
 		}
 	}
+	// where each branch left the default branch: slow the first time, so it runs while the docs are listed and hashed.
+	// Only this goroutine uses the repo's handle until based is closed
+	bases, based := map[*Checkout]*object.Commit{}, make(chan struct{})
+	go func() {
+		defer close(based)
+		for _, c := range checkouts[1:] {
+			bases[c] = s.find.base(gr, c.commit, defaultCommit)
+		}
+	}()
 	s.Checkouts = append(s.Checkouts, checkouts...)
 	if r.Worktrees != "" {
 		s.watch(filepath.Dir(filepath.Join(r.Path, filepath.FromSlash(r.Worktrees))))
@@ -208,6 +215,7 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 	}
 
 	byName := map[string]*Project{}
+	var linked []*Version // the worktrees' versions
 	var order []string
 	for _, c := range checkouts {
 		for _, f := range projectDirs(r, c.Path) {
@@ -225,10 +233,15 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 			if c.Kind == Main {
 				p.Main = v
 			} else {
-				v.Changed, v.Base = s.find.changed(gr, r, c, v, bases[c])
+				linked = append(linked, v)
 			}
 			p.Versions = append(p.Versions, v)
 		}
+	}
+	hashes := s.find.hashAll(r, linked)
+	<-based
+	for _, v := range linked {
+		v.Changed, v.Base = s.find.changed(gr, v, hashes[v], bases[v.Checkout])
 	}
 	for _, n := range order {
 		s.Projects = append(s.Projects, byName[n])
