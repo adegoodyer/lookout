@@ -8,6 +8,7 @@
 @import "tailwindcss" source(none);
 @source "./templates";
 @source "./ts";
+@source not "./ts/vendor";
 
 /* self-hosted fonts (SIL Open Font Licence - the licences are beside them) */
 @font-face { font-family: "Geist"; font-weight: 400; font-display: swap; src: url("/static/fonts/geist-latin-400-normal.woff2") format("woff2"); }
@@ -289,6 +290,9 @@
   .findings li { padding: 0.4rem 0; overflow-wrap: anywhere; }
   .findings li + li { border-top: 1px solid var(--c-line); }
   .findings .where { display: block; font: 400 0.72rem var(--font-mono); color: var(--c-dim); }
+
+  /* the dependency map: Cytoscape draws in it, and needs it positioned and with a height */
+  .map { position: relative; height: min(44rem, 75dvh); overflow: hidden; border: 1px solid var(--c-line); border-radius: 0.75rem; background: var(--c-surface); }
 
   /* search: the page and the palette */
   .search-btn { width: auto; padding: 0 0.625rem; gap: 0.5rem; border: 1px solid var(--c-line); }

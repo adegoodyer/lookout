@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- the libraries for the dependency map to come, Cytoscape.js and dagre, in a script no page loads yet. Their licences are on About
+
 ## [0.4.1] - 2026-12-24
 
 ### Added

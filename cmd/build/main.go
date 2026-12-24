@@ -2,6 +2,7 @@
 //
 //   - the CSS from web/tailwind.css, through the Tailwind standalone CLI (downloaded once, checked against its sha256)
 //   - the JavaScript from web/ts/app.ts and the vendored htmx, through esbuild's Go API
+//   - the map page's from web/ts/map.ts with the vendored Cytoscape.js and dagre, as a script only that page loads
 //
 // Each is written as web/static/dist/<name>.<hash>.<ext>, and web/static/dist/manifest.json maps the name to it
 // ("app.css": "app.3f9a1c2b4d.css") for the templates' {{ asset "app.css" }}. A new build is a new file name, so
@@ -51,6 +52,8 @@ const (
 	distDir = "web/static/dist"
 	// the performance budget: under 50 KB of first-party JavaScript (gzipped) per page
 	jsBudgetGzip = 50 * 1024
+	// the map's script has a budget of its own, because only the map page loads it (UAT 4.10)
+	mapBudgetGzip = 150 * 1024
 )
 
 func main() {
@@ -72,14 +75,21 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	js, err := buildJS("web/ts/app.ts")
-	if err != nil {
-		return err
+	dist := map[string][]byte{"app.css": css}
+	for _, s := range []struct {
+		name, entry string
+		budget      int
+	}{{"app.js", "web/ts/app.ts", jsBudgetGzip}, {"map.js", "web/ts/map.ts", mapBudgetGzip}} {
+		js, err := buildJS(s.entry)
+		if err != nil {
+			return err
+		}
+		if gz := gzipSize(js); gz > s.budget {
+			return fmt.Errorf("%s is %d bytes gzipped - over the %d byte budget", s.name, gz, s.budget)
+		}
+		dist[s.name] = js
 	}
-	if gz := gzipSize(js); gz > jsBudgetGzip {
-		return fmt.Errorf("app.js is %d bytes gzipped - over the %d byte budget", gz, jsBudgetGzip)
-	}
-	return writeDist(map[string][]byte{"app.css": css, "app.js": js})
+	return writeDist(dist)
 }
 
 // tailwind returns the CLI's path: $TAILWIND, or .bin/tailwindcss-<platform>-<version>, downloaded and checked on

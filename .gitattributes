@@ -1,0 +1,2 @@
+# vendored: left out of the language count and collapsed in diffs
+web/ts/vendor/*.js linguist-vendored linguist-generated

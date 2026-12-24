@@ -69,10 +69,15 @@ tasks:
 
   assets:
     desc: Build the CSS and JavaScript into web/static/dist (Tailwind, downloaded once, and esbuild - no Node)
-    sources: [web/tailwind.css, web/ts/**/*.ts, web/templates/**/*.html, cmd/build/*.go]
+    sources: [web/tailwind.css, web/ts/**/*.ts, web/ts/vendor/*.js, web/templates/**/*.html, cmd/build/*.go]
     generates: [web/static/dist/manifest.json]
     cmds:
       - go run ./cmd/build
+
+  vendor:map:
+    desc: Remake the map's vendored libraries from their npm packages, at the versions pinned in cmd/vendorjs
+    cmds:
+      - go run ./cmd/vendorjs
 
   build:
     desc: Build bin/lookout, assets included

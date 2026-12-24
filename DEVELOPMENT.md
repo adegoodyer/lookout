@@ -9,6 +9,7 @@
 ```
 cmd/lookout/         the entry point: wiring only -> internal/cli
 cmd/build/           the asset build: Tailwind's CSS and esbuild's JavaScript, fingerprinted into web/static/dist
+cmd/vendorjs/        makes the map's vendored libraries from their npm packages (task vendor:map)
 internal/
   cli/               the commands: serve, check, healthcheck, version
   board/             what the pages show: every project's versions, docs parsed and rendered, summaries - rebuilt when stale
@@ -24,7 +25,7 @@ internal/
 web/
   templates/         the pages (html/template): layout.html, _partials shared by pages, then one file per page
   tailwind.css       the styles' source - colours are variables, so the dark theme only redefines them
-  ts/                the page script (TypeScript, bundled by esbuild)
+  ts/                the page script and the map's (TypeScript, bundled by esbuild), with the libraries they use in vendor/
   static/            fonts and dist/ - the built CSS and JavaScript (git-ignored), all embedded
 scripts/             the docs check
 schema/              the config's JSON Schema - embedded for lookout check, published for editors
@@ -79,4 +80,5 @@ task run       # serve this checkout on http://127.0.0.1:8080
 ## Dependencies
 - [renovate.json](renovate.json) covers Go modules, `tools/go.mod`, `mise.toml`, the Dockerfile's base images and the GitHub Actions
 - updates merge once CI passes, 3 days after the upstream release. Majors are merged by hand
+- the scripts in [web/ts/vendor](web/ts/vendor/README.md) are upgraded by hand, as its README says
 - GitHub Actions are pinned to a commit, not a tag
