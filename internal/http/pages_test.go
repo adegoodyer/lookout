@@ -87,11 +87,10 @@ func TestOverview(t *testing.T) {
 		"3 / 5",  // roadmap steps done, the fixture's own count
 		"4 / 7",  // criteria ticked, N/A counted
 		"1 open", // the one question left
-		"1 proposed",
-		"2 of 2 shown")
+		"1 proposed")
 	// filtered by status: only the live one
 	body = get(t, s, "localhost:8686", "/?status=live").Body.String()
-	if strings.Contains(body, `href="/p/example/ledger"`) || !strings.Contains(body, `href="/p/example/pantry"`) {
+	if strings.Contains(body, `href="/p/example/ledger"`) || !strings.Contains(body, `href="/p/example/pantry"`) || !strings.Contains(body, "1 of 2 shown") {
 		t.Error("the status filter didn't filter")
 	}
 }

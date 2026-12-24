@@ -2,7 +2,7 @@
 module.exports = {
   pages: [
     "/",
-    "/?status=live",
+    "/?status=live&sort=-steps",
     "/p/example/ledger",
     "/p/example/ledger?v=feature-search",
     "/p/example/ledger/doc/spec",

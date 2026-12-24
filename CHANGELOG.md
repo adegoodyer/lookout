@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Added
+- every column of the overview but Phase sorts, in either direction, and its heading shows an arrow: which way the table is sorted now, or that it can be. A project with nothing in that column comes last
+
+### Changed
+- the overview's filters are behind a "Filter and sort" button. A filter that is on shows beside the title, where a click removes it
+- progress bars are thicker, with an empty part that is easy to see in both themes and the percentage beside them. A finished one is green
+- the overview is quieter: a dash where a project has nothing, and one count of its decisions
+
+### Fixed
+- the overview was in order of repo, though its heading said it was by name
+
 ## [0.3.1] - 2026-12-24
 
 ### Added

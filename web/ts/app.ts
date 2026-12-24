@@ -93,3 +93,19 @@ function onClick(e: MouseEvent): void {
 apply(load());
 localTimes();
 document.addEventListener("click", onClick);
+
+// The filter menu closes on a click outside it and on Escape, which gives the keyboard back to its button.
+document.addEventListener("click", (e) => {
+  document.querySelectorAll<HTMLDetailsElement>("details.menu[open]").forEach((m) => {
+    if (!m.contains(e.target as Node)) {
+      m.open = false;
+    }
+  });
+});
+document.addEventListener("keydown", (e) => {
+  const menu = e.key === "Escape" ? document.querySelector<HTMLDetailsElement>("details.menu[open]") : null;
+  if (menu) {
+    menu.open = false;
+    menu.querySelector("summary")?.focus();
+  }
+});

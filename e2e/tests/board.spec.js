@@ -79,3 +79,35 @@ test("the decisions are one tab, and each leads to the next", async ({ page }) =
   await expect(page).toHaveURL(/adr-0002$/);
   await expect(page.locator('.pager a[rel="prev"]')).toContainText("ADR 0001");
 });
+
+test("the filters are behind a button, and one that is on can be removed without opening it", async ({ page }) => {
+  await page.goto("/");
+  const rows = page.locator("table.board tbody tr");
+  const live = page.locator(".filters").getByRole("link", { name: /^live/ });
+  await expect(live).toBeHidden();
+  await page.locator(".menu summary").click();
+  await expect(live).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(live).toBeHidden();
+  await page.locator(".menu summary").click();
+  await live.click();
+  await expect(page).toHaveURL(/\?status=live$/);
+  await expect(rows).toHaveCount(2);
+  await page.getByRole("link", { name: /status: live/ }).click();
+  await expect(rows).toHaveCount(5);
+});
+
+test("a heading sorts, says which way and turns round", async ({ page }) => {
+  await page.goto("/");
+  const heading = (name) => page.getByRole("columnheader", { name });
+  const names = () => page.locator("a.pname").allInnerTexts();
+  await expect(heading("Project")).toHaveAttribute("aria-sort", "ascending");
+  expect(await names()).toEqual(["beacon", "ledger", "pantry", "parcel", "tally"]);
+  await heading("Steps").getByRole("link").click();
+  await expect(heading("Steps")).toHaveAttribute("aria-sort", "descending");
+  await expect(heading("Steps")).toContainText("↓");
+  expect(await names()).toEqual(["pantry", "parcel", "ledger", "beacon", "tally"]); // no roadmap comes last
+  await heading("Steps").getByRole("link").click();
+  await expect(heading("Steps")).toHaveAttribute("aria-sort", "ascending");
+  expect(await names()).toEqual(["ledger", "parcel", "pantry", "beacon", "tally"]);
+});

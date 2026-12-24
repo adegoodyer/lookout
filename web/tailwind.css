@@ -109,10 +109,14 @@
 @layer components {
   .count { font: 400 0.75rem var(--font-mono); color: var(--c-dim); white-space: nowrap; }
   .n { font: 400 0.72rem var(--font-mono); color: var(--c-dim); }
-  progress { display: block; width: 100%; max-width: 8rem; height: 0.3rem; margin-top: 0.3rem; border: 0; border-radius: 99px; background: var(--c-sunken); overflow: hidden; appearance: none; }
-  progress::-webkit-progress-bar { background: var(--c-sunken); border-radius: 99px; }
-  progress::-webkit-progress-value { background: var(--c-acc); border-radius: 99px; }
-  progress::-moz-progress-bar { background: var(--c-acc); border-radius: 99px; }
+/* a bar: the empty part is drawn as firmly as the full one, so where it ends shows in both themes */
+  progress { --bar: var(--c-acc); --track: color-mix(in srgb, var(--c-dim) 28%, var(--c-surface)); display: block; width: 100%; height: 0.5rem; margin-top: 0.3rem; border: 0; border-radius: 99px; background: var(--track); overflow: hidden; appearance: none; }
+  progress.full { --bar: var(--c-ok); }
+  progress::-webkit-progress-bar { background: var(--track); border-radius: 99px; }
+  progress::-webkit-progress-value { background: var(--bar); border-radius: 99px; }
+  progress::-moz-progress-bar { background: var(--bar); border-radius: 99px; }
+  .meter-n { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+  .meter-n b { font: 600 0.8rem var(--f-ui); color: var(--c-hl); }
 
   /* a status or a mark: always a word, the colour only adds to it */
   .pill { display: inline-flex; align-items: center; min-height: 1.4rem; padding: 0 0.5rem; border: 1px solid var(--c-line-firm); border-radius: 99px; font: 500 0.72rem var(--f-ui); color: var(--c-body); white-space: nowrap; }
@@ -121,6 +125,15 @@
   .pill.s-specification, .pill.s-idea, .pill.warn { border-color: color-mix(in srgb, var(--c-warn) 45%, transparent); background: var(--c-warn-bg); color: var(--c-warn); }
   .pill.s-retired { color: var(--c-dim); }
 
+  .list-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+  .chip { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2rem; padding: 0 0.7rem; border: 1px solid var(--c-acc); border-radius: 99px; background: var(--c-acc-bg); font: 500 0.8rem var(--f-ui); color: var(--c-hl); text-decoration: none; }
+  .menu { margin-left: auto; }
+  .menu summary { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding: 0 0.8rem; border: 1px solid var(--c-line-firm); border-radius: 0.5rem; background: var(--c-surface); font: 500 0.82rem var(--f-ui); color: var(--c-hl); cursor: pointer; list-style: none; }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu summary:hover, .menu[open] summary { border-color: var(--c-acc); }
+  .menu > .filters { position: absolute; z-index: 5; top: calc(100% + 0.375rem); right: 0; width: min(44rem, 100%); padding: 1rem; border: 1px solid var(--c-line-firm); border-radius: 0.75rem; background: var(--c-raised); box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.2); }
+  .sorted { font: 400 0.8rem var(--f-ui); color: var(--c-dim); }
+  .sorted.on { font-weight: 600; color: var(--c-acc); }
   .filters { display: flex; flex-direction: column; gap: 0.5rem; }
   .filter-row, .versions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; font-family: var(--f-ui); font-size: 0.82rem; }
   .filter-label { min-width: 3.5rem; font: 500 0.69rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-dim); }
@@ -131,7 +144,9 @@
   table.board { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
   table.board thead th { padding: 0.6rem 0.875rem; border-bottom: 1px solid var(--c-line); text-align: left; font: 500 0.7rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--c-dim); white-space: nowrap; }
   table.board thead th a { color: inherit; text-decoration: none; }
-  table.board thead th a[aria-current] { color: var(--c-hl); text-decoration: underline; text-underline-offset: 0.2em; }
+  table.board thead th a { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 1.75rem; }
+  table.board thead th a:hover, table.board thead th[aria-sort] { color: var(--c-hl); }
+  table.board td[data-label="Steps"], table.board td[data-label="Acceptance"] { min-width: 8.5rem; }
   table.board td, table.board tbody th { padding: 0.7rem 0.875rem; border-bottom: 1px solid var(--c-line); vertical-align: top; text-align: left; font-weight: 400; overflow-wrap: anywhere; }
   table.board tbody tr:last-child > * { border-bottom: 0; }
   /* a row that is one link: its name's link covers it, and any other link in the row sits above that */
@@ -185,7 +200,7 @@
   .phases > li { border-bottom: 1px solid var(--c-line); }
   .phases > li:last-child { border-bottom: 0; }
   .phases summary { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.25rem 0.625rem; padding: 0.625rem 1rem; cursor: pointer; font-family: var(--f-ui); font-size: 0.86rem; }
-  .phases summary progress { grid-column: 2 / -1; max-width: none; margin: 0; }
+  .phases summary progress { grid-column: 2 / -1; height: 0.3rem; margin: 0; }
   .ph-id { font: 500 0.75rem var(--font-mono); color: var(--c-dim); }
   .ph-title { color: var(--c-hl); font-weight: 500; }
   .done-when { padding: 0 1rem 0.5rem; font-size: 0.82rem; color: var(--c-dim); }
@@ -314,7 +329,7 @@
   .site-nav { order: 3; width: 100%; margin: 0 0 0.25rem -0.625rem; }
   .feed-what a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .seg button, [data-action="reset"] { min-height: 2.75rem; }
-  .filter-row a, .versions a, .tabs a { min-height: 2.75rem; }
+  .filter-row a, .versions a, .tabs a, .chip, .menu summary { min-height: 2.75rem; }
   .phases summary { min-height: 2.75rem; }
   .search-hint { display: none; }
   .step-to { width: 100%; margin: 0; }

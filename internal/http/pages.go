@@ -3,7 +3,6 @@ package http
 import (
 	"net/http"
 	"net/url"
-	"sort"
 	"strings"
 
 	"github.com/adegoodyer/lookout/internal/board"
@@ -36,8 +35,9 @@ type overview struct {
 	Repos        []string
 	Statuses     []string
 	Repo, Status string
-	Sort         string // name, status or progress
-	SortParam    string // the same, but empty for the default, so links don't carry it
+	SortParam    string // the sort as links carry it: "" for the default, "-steps" for descending
+	Cols         []column
+	Filters      int // how many are on
 	Shown, Total int
 	Warnings     []string
 	ByStatus     map[string]int
@@ -48,8 +48,13 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 	p := s.livePage("Board")
 	b := s.opts.Boards.Current()
 	q := r.URL.Query()
-	o := overview{Repos: b.Repos, Statuses: s.opts.Statuses, Repo: q.Get("repo"), Status: q.Get("status"), Sort: q.Get("sort"),
+	o := overview{Repos: b.Repos, Statuses: s.opts.Statuses, Repo: q.Get("repo"), Status: q.Get("status"),
 		Total: len(b.Projects), Warnings: b.Warnings, ByStatus: map[string]int{}}
+	for _, on := range []string{o.Repo, o.Status} {
+		if on != "" {
+			o.Filters++
+		}
+	}
 	for _, pr := range b.Projects {
 		v := pr.Default()
 		if v == nil {
@@ -61,41 +66,14 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 		}
 		o.Rows = append(o.Rows, row{P: pr, V: v, S: v.Summary})
 	}
-	rank := map[string]int{}
-	for i, st := range s.opts.Statuses {
-		rank[st] = i
-	}
-	switch o.Sort {
-	case "status":
-		sort.SliceStable(o.Rows, func(i, j int) bool {
-			return statusRank(rank, o.Rows[i].S.Status) < statusRank(rank, o.Rows[j].S.Status)
-		})
-	case "progress":
-		sort.SliceStable(o.Rows, func(i, j int) bool { return fraction(o.Rows[i].S) < fraction(o.Rows[j].S) })
-	default:
-		o.Sort = "name"
-	}
-	if o.Sort != "name" {
-		o.SortParam = o.Sort
-	}
+	key, desc := parseSort(q.Get("sort"))
+	s.sortRows(o.Rows, key, desc)
+	o.SortParam = sortParam(key, desc)
+	o.Cols = columns(key, desc, o.Repo, o.Status)
 	o.Shown = len(o.Rows)
 	o.Feed = s.feed(b, onOverview, nil)
 	p.Data = o
 	s.render(w, "index", p)
-}
-
-func statusRank(rank map[string]int, st string) int {
-	if r, ok := rank[st]; ok {
-		return r
-	}
-	return len(rank) // no status: last
-}
-
-func fraction(s board.Summary) float64 {
-	if s.StepsTotal == 0 {
-		return 2 // nothing planned sorts after everything with a plan
-	}
-	return float64(s.StepsDone) / float64(s.StepsTotal)
 }
 
 type projectPage struct {
