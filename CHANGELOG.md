@@ -3,7 +3,10 @@
 ## [Unreleased]
 
 ### Added
-- the libraries for the dependency map to come, Cytoscape.js and dagre, in a script no page loads yet. Their licences are on About
+- the dependency map, on a project's **Map** tab: its phases as boxes and its steps in them, with a solid arrow for each entry in the roadmap's `Needs` column, into other projects too, and a dashed one where the doc only gives an order. A step waiting for something unfinished is marked blocked, and steps that need each other in a circle are marked as a cycle. Select a step to see its text, its criteria, what it needs and what waits on it
+- **Map** in the header: every project's phases on one map, joined where a step needs a step in another project
+- the map moves and zooms with a mouse, a finger or the keyboard, and the same steps are in a list under it
+- Cytoscape.js and dagre, which draw it, in a script only the map pages load. Their licences are on About
 
 ## [0.4.1] - 2026-12-24
 

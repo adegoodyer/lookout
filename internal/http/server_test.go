@@ -172,9 +172,10 @@ func TestTemplateActionInScriptRefused(t *testing.T) {
 	fsys := fstest.MapFS{
 		"templates/layout.html":     {Data: []byte(`{{define "layout"}}<script>var v = "{{.Title}}";</script>{{template "content" .}}{{end}}`)},
 		"templates/index.html":      {Data: []byte(`{{define "content"}}x{{end}}`)},
-		"static/dist/manifest.json": {Data: []byte(`{"app.css": "app.test.css", "app.js": "app.test.js"}`)},
+		"static/dist/manifest.json": {Data: []byte(`{"app.css": "app.test.css", "app.js": "app.test.js", "map.js": "map.test.js"}`)},
 		"static/dist/app.test.css":  {Data: []byte(`body{}`)},
 		"static/dist/app.test.js":   {Data: []byte(`void 0`)},
+		"static/dist/map.test.js":   {Data: []byte(`void 0`)},
 	}
 	allowed, _ := hosts.Parse(hosts.DefaultAllowed)
 	if _, err := New(Options{Log: slog.New(slog.DiscardHandler), AllowedHosts: allowed, Web: fsys, Boards: emptyBoard()}); err == nil || !strings.Contains(err.Error(), "template action") {
@@ -206,9 +207,10 @@ func testWeb(t *testing.T) fs.FS {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m["static/dist/manifest.json"] = &fstest.MapFile{Data: []byte(`{"app.css": "app.test.css", "app.js": "app.test.js"}`)}
+	m["static/dist/manifest.json"] = &fstest.MapFile{Data: []byte(`{"app.css": "app.test.css", "app.js": "app.test.js", "map.js": "map.test.js"}`)}
 	m["static/dist/app.test.css"] = &fstest.MapFile{Data: []byte("body{}")}
 	m["static/dist/app.test.js"] = &fstest.MapFile{Data: []byte("void 0")}
+	m["static/dist/map.test.js"] = &fstest.MapFile{Data: []byte("void 0")}
 	return m
 }
 

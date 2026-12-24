@@ -1,0 +1,42 @@
+{{define "content"}}{{with .Data}}
+{{if .P}}{{template "project-head" .}}{{else}}<h1 class="text-2xl font-semibold">Map</h1>
+<p class="mt-1 text-dim">Every project's phases, joined where a step in one needs a step in another. Open a project's own map for its steps.</p>{{end}}
+{{if .List}}<div class="map-bar mt-4">
+  <div class="seg" role="group" aria-label="What to draw">
+    <button type="button" data-map="order" aria-pressed="true">Order</button>
+    {{if .Criteria}}<button type="button" data-map="criteria" aria-pressed="false">Criteria</button>{{end}}
+  </div>
+  <div class="seg" role="group" aria-label="View">
+    <button type="button" data-map="in" aria-label="Zoom in">+</button>
+    <button type="button" data-map="out" aria-label="Zoom out">−</button>
+    <button type="button" data-map="fit">Fit</button>
+  </div>
+  <p id="map-help" class="map-help">Drag to move, scroll or pinch to zoom. With the keyboard: arrows move, <kbd class="kbd">+</kbd> <kbd class="kbd">-</kbd> zoom, <kbd class="kbd">0</kbd> fits, <kbd class="kbd">N</kbd> <kbd class="kbd">P</kbd> go through the {{if .P}}steps{{else}}phases{{end}}.</p>
+</div>
+<div class="map-area mt-3">
+  <div class="map" data-graph="{{.GraphURL}}" tabindex="0" role="application" aria-label="Dependency map{{if .P}} of {{.P.Name}}{{end}}" aria-describedby="map-help"><noscript>The map needs JavaScript. The list below has the same steps and what they need.</noscript></div>
+  <aside id="map-panel" class="panel map-panel" aria-label="Selected" aria-live="polite"><p class="text-dim">Select a {{if .P}}step{{else}}phase{{end}} to see what it needs and what waits on it.</p></aside>
+</div>
+<details class="panel mt-3 map-key" open>
+  <summary class="panel-sum">Key</summary>
+  <ul>
+    <li><span class="k-node done">done</span> finished</li>
+    <li><span class="k-node">to do</span> nothing stands in its way</li>
+    {{if not .P}}<li><span class="k-node now">current</span> the phase a project is in</li>{{end}}
+    <li><span class="k-node blocked">blocked</span> something it needs isn't done</li>
+    <li><span class="k-node blocked cycle">cycle</span> it waits on itself, through what it needs</li>
+    <li><span class="k-node aside">set aside</span> decided against</li>
+    <li><span class="k-box">{{if .P}}phase{{else}}project{{end}}</span> {{if .P}}a phase, or another project's steps{{else}}a project and its phases{{end}}</li>
+    <li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h36" class="k-needs"/><path d="M36 1l7 4-7 4z" class="k-tip"/></svg> solid: the second needs the first, from the roadmap's Needs column</li>
+    <li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h36" class="k-order"/><path d="M36 1l7 4-7 4z" class="k-tip dim"/></svg> dashed: only the order in the doc</li>
+    {{if .Criteria}}<li><span class="k-crit">✓ 1.2</span> an acceptance criterion, ✓ when met</li>
+    <li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h44" class="k-crit-line"/></svg> dotted: the step that names the criterion</li>{{end}}
+  </ul>
+</details>
+<details class="panel mt-3">
+  <summary class="panel-sum">As a list</summary>
+  {{range .List}}{{if .Rows}}<h2 class="map-list-h">{{.Label}} <span class="count">{{.Done}} / {{.Total}}</span></h2>
+  <ul class="map-list">{{range .Rows}}<li><a href="{{.URL}}">{{if .Label}}<span class="item-id">{{.Label}}</span> {{end}}{{.Title}}</a> <span class="map-state{{if eq .State "blocked"}} text-warn{{end}}">{{.State}}{{if .Cycle}}, in a cycle{{end}}{{if .Yours}}, yours{{end}}</span>{{if .Needs}} <span class="text-dim">needs {{range $i, $n := .Needs}}{{if $i}}, {{end}}{{$n}}{{end}}</span>{{end}}</li>{{end}}</ul>{{end}}{{end}}
+</details>
+<script src="{{asset "map.js"}}" defer></script>{{else}}<p class="panel mt-4 px-4 py-3 text-dim">There are no roadmap steps to draw.</p>{{end}}
+{{end}}{{end}}

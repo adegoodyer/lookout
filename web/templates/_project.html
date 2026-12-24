@@ -14,7 +14,8 @@
 {{if .Gone}}<p class="notes mt-3" role="note">{{if .Ended}}There is no worktree <b>{{.Gone}}</b> now{{else}}The worktree <b>{{.Gone}}</b> has no changes to this project now - they were merged or undone{{end}}, so this is the main checkout's version.</p>{{end}}
 {{if .V.Worktree}}<p class="mt-2 text-[0.85rem] text-dim">The worktree <b class="font-medium text-hl">{{.V.Checkout}}</b>{{if .V.Branch}} on <code>{{.V.Branch}}</code>{{end}} - changes measured from where its branch left the default branch.</p>{{end}}
 <nav class="tabs mt-5" aria-label="Docs">
-  <a href="/p/{{esc .P.Repo}}/{{esc .P.Name}}{{.Query}}"{{if not (or .Doc .Decisions)}} aria-current="page"{{end}}>Overview</a>
+  <a href="/p/{{esc .P.Repo}}/{{esc .P.Name}}{{.Query}}"{{if not (or .Doc .Decisions .Map)}} aria-current="page"{{end}}>Overview</a>
+  {{if .V.Summary.StepsTotal}}<a href="/p/{{esc .P.Repo}}/{{esc .P.Name}}/map{{.Query}}"{{if .Map}} aria-current="page"{{end}}>Map</a>{{end}}
   {{$q := .Query}}{{$p := .P}}{{$open := .Doc}}{{range .V.Docs}}{{if ne .Kind "adr"}}<a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}/doc/{{.Key}}{{$q}}"{{if and $open (eq .Key $open.Key)}} aria-current="page"{{end}}>{{.Title}}{{if .Changed}} <span class="changed-mark">changed</span>{{end}}</a>{{end}}{{end}}
   {{if .V.DecisionDocs}}<a href="/p/{{esc .P.Repo}}/{{esc .P.Name}}/decisions{{.Query}}"{{if .Decisions}} aria-current="page"{{else if and .Doc (eq .Doc.Kind "adr")}} aria-current="true"{{end}}>Decisions <span class="n">{{len .V.Records}}</span>{{if .V.DecisionsChanged}} <span class="changed-mark">changed</span>{{end}}</a>{{end}}
 </nav>

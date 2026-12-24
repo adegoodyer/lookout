@@ -167,6 +167,7 @@ type projectPage struct {
 	Ended bool   // and the worktree itself was removed
 	live  page
 
+	Map        bool       // the map is open
 	Decisions  bool       // the list of decision records is open
 	Prev, Next *board.Doc // the records either side of the open one
 }

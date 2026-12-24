@@ -15,4 +15,4 @@ Done when last month's statement imports without a fix by hand.
 | - | - | ---- | --- | ----- |
 | ✅ 2027-01-10 | 1.1 | **accounts** | 1.1 | 0.2 |
 | ✅ 2027-01-15 | 1.2 | **CSV import** for the first bank | 1.2, 1.3 | 1.1 |
-| ⬜ | 1.3 | **a second bank's format** - **you**: export a month of statements | 1.2 | 1.2 |
+| ⬜ | 1.3 | **a second bank's format** - **you**: export a month of statements | 1.2 | 1.2, example/parcel#1.1 |

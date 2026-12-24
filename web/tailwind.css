@@ -291,8 +291,41 @@
   .findings li + li { border-top: 1px solid var(--c-line); }
   .findings .where { display: block; font: 400 0.72rem var(--font-mono); color: var(--c-dim); }
 
+  .map-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+  .map-help { font-size: 0.78rem; color: var(--c-dim); }
+  .map-area { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .map-panel { padding: 0.875rem 1rem; overflow: auto; overflow-wrap: anywhere; font-size: 0.85rem; }
+  .map-panel h2 { font-size: 0.95rem; font-weight: 600; }
+  .map-panel h3 { margin-top: 0.75rem; font: 500 0.7rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-dim); }
+  .map-panel li { padding: 0.2rem 0; }
+  .map-panel li > * { margin-right: 0.35rem; }
+  .map-panel li > span, .panel-state { color: var(--c-dim); }
+  .panel-state { margin: 0.1rem 0 0.5rem; }
+  .map-panel button { cursor: pointer; text-align: left; color: var(--c-acc); text-decoration: underline; text-underline-offset: 0.15em; }
+  .map-panel .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.75rem; }
+  .map-key ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.4rem 1.5rem; padding: 0.25rem 1rem 0.875rem; font-size: 0.8rem; }
+  .map-key li { display: flex; align-items: center; gap: 0.6rem; }
+  .map-key svg { flex: none; width: 2.75rem; }
+  .k-node, .k-box, .k-crit { flex: none; padding: 0.1rem 0.5rem; border: 1px solid var(--c-line-firm); border-radius: 0.375rem; background: var(--c-surface); font: 500 0.72rem var(--f-ui); color: var(--c-hl); }
+  .k-node.done { border-color: var(--c-ok); color: var(--c-ok); }
+  .k-node.now { border-color: var(--c-acc); color: var(--c-acc); }
+  .k-node.blocked { border-color: var(--c-warn); color: var(--c-warn); }
+  .k-node.cycle { border: 3px double var(--c-warn); }
+  .k-node.aside { border-style: dotted; border-color: var(--c-dim); color: var(--c-dim); }
+  .k-box { background: var(--c-sunken); color: var(--c-dim); }
+  .k-crit { border-radius: 99px; font: 400 0.7rem var(--font-mono); color: var(--c-body); }
+  .k-needs { stroke: var(--c-body); stroke-width: 2; }
+  .k-order { stroke: var(--c-dim); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .k-crit-line { stroke: var(--c-dim); stroke-width: 1.5; stroke-dasharray: 1.5 3; }
+  .k-tip { fill: var(--c-body); }
+  .k-tip.dim { fill: var(--c-dim); }
+  .map-list-h { padding: 0.5rem 1rem 0; font-size: 0.85rem; font-weight: 600; }
+  .map-list { padding: 0.25rem 1rem 0.75rem; font-size: 0.85rem; }
+  .map-list li { padding: 0.2rem 0; }
+  .map-state { white-space: nowrap; color: var(--c-dim); }
+  .map-state::before { content: "- "; }
   /* the dependency map: Cytoscape draws in it, and needs it positioned and with a height */
-  .map { position: relative; height: min(44rem, 75dvh); overflow: hidden; border: 1px solid var(--c-line); border-radius: 0.75rem; background: var(--c-surface); }
+  .map { position: relative; height: max(20rem, 62dvh); touch-action: none; overflow: hidden; border: 1px solid var(--c-line); border-radius: 0.75rem; background: var(--c-surface); }
 
   /* search: the page and the palette */
   .search-btn { width: auto; padding: 0 0.625rem; gap: 0.5rem; border: 1px solid var(--c-line); }
@@ -361,8 +394,13 @@
 /* a phone: every control is at least 44px tall to tap */
 @media (max-width: 700px) {
   .icon-btn, .brand, .site-nav a { min-width: 2.75rem; min-height: 2.75rem; }
+  .site-nav { flex-wrap: wrap; gap: 0; font-size: 0.8rem; }
+  .site-nav a { padding: 0 0.35rem; }
+  .map-help { display: none; }
+  .map-panel :is(button, a) { min-height: 2.75rem; display: inline-flex; align-items: center; }
+  .map-list a { display: inline-flex; align-items: center; min-height: 2.75rem; gap: 0.4rem; }
   header > div { flex-wrap: wrap; height: auto; padding-top: 0.375rem; column-gap: 0; }
-  .site-nav { order: 3; width: 100%; margin: 0 0 0.25rem -0.625rem; }
+  .site-nav { order: 3; width: 100%; margin: 0 0 0.25rem -0.35rem; }
   .feed-what a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .seg button, [data-action="reset"] { min-height: 2.75rem; }
   .filter-row a, .versions a, .tabs a, .chip, .menu summary { min-height: 2.75rem; }
@@ -396,6 +434,10 @@
   /* room for the arrow, said here because these rules are outside the layers and beat any that are in one */
   table.board.cards :is(.row-link > :last-child, th:last-child) { padding-right: 2.4rem; }
   .below.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (min-width: 1000px) {
+  .map-area { grid-template-columns: minmax(0, 1fr) 21rem; }
+  .map-panel { height: max(20rem, 62dvh); }
 }
 @media (min-width: 1500px) {
   .row-link a.changed { max-width: 17rem; }
