@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-24
+
 ### Fixed
 - a link to a worktree's version of a project, such as one in the feed, gave a 404 once the worktree's changes were merged or undone or the worktree was removed. It now shows the main checkout's version and says why
 
