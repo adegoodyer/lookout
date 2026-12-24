@@ -69,7 +69,7 @@ examples/make-repo.sh /tmp/lookout-example
 # the example repo mounted read-only at its own path, the config beside it; open http://127.0.0.1:8686
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
   -v /tmp/lookout-example:/tmp/lookout-example:ro -e LOOKOUT_CONFIG=/tmp/lookout-example/lookout.yaml \
-  ghcr.io/adegoodyer/lookout:0.3.0
+  ghcr.io/adegoodyer/lookout:0.3.1
 
 cd -
 ```

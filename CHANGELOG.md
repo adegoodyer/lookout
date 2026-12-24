@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-24
+
 ### Added
 - a Decisions page for each project, listing every decision record with its title, date and status, and links to the previous and next one on each record
 
