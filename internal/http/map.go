@@ -37,13 +37,14 @@ func (s *Server) projectMap(w http.ResponseWriter, r *http.Request) {
 	if query != "" {
 		query = "?" + query
 	}
-	p := s.page("Map - " + pp.P.Name)
+	p := pp.live
+	p.Title = "Map - " + pp.P.Name
 	p.Data = mapPage{GraphURL: strings.TrimSuffix(path, "/map") + "/graph.json" + query, Criteria: len(g.Criteria) > 0, List: listed(g), projectPage: pp}
 	s.render(w, "map", p)
 }
 
 func (s *Server) portfolioMap(w http.ResponseWriter, _ *http.Request) {
-	p := s.page("Map")
+	p := s.livePage("Map")
 	p.Data = mapPage{GraphURL: "/graph.json", List: listed(graph.Portfolio(s.opts.Boards.Current()))}
 	s.render(w, "map", p)
 }

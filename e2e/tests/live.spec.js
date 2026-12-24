@@ -86,6 +86,42 @@ test("ticking a criterion updates the overview, the project page and the feed", 
   expect(errors).toEqual([]);
 });
 
+// UAT 4.7: the reader's view, selection and open list are left alone.
+test("ticking a step in a worktree updates its map", async ({ page }) => {
+  const errors = [];
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("pageerror", (e) => errors.push(String(e)));
+  const stream = page.waitForResponse((r) => r.url().includes("/events"));
+  await page.goto(base + "/p/example/ledger/map?v=feature-search");
+  await stream;
+  const map = page.locator(".map[data-drawn]");
+  const label = (id) => map.evaluate((el, n) => el._cyreg.cy.nodes().filter((x) => (x.data("label") || "").startsWith(n)).first().data("label"), id);
+  const view = () => map.evaluate((el) => [el._cyreg.cy.zoom(), el._cyreg.cy.pan()]);
+  await map.focus();
+  await page.keyboard.press("n");
+  await page.keyboard.press("+");
+  await page.click("[data-map=order]");
+  await page.locator("#map-list summary").click();
+  const title = await page.locator("#map-panel h2").innerText();
+  const before = await view();
+  const open = "| ⬜ | " + title + " ";
+  expect(await label(title)).toMatch(/to do/);
+
+  const saved = Date.now();
+  edit("03-roadmap.md", open, open.replace("⬜", "✅ 2027-01-20"));
+  await expect.poll(() => label(title), { timeout: 5000, intervals: [50] }).toMatch(/\ndone/);
+  expect(Date.now() - saved).toBeLessThan(within);
+  await expect(page.locator("#map-panel .panel-state")).toContainText("done");
+  await expect(page.locator("#map-list")).toHaveAttribute("open", "");
+  await expect(page.locator("#map-list li").filter({ hasText: title }).first()).toContainText("done");
+  expect(await view()).toEqual(before);
+  expect(await map.evaluate((el) => el._cyreg.cy.$("edge.order").filter((e) => e.visible()).length)).toBe(0);
+
+  edit("03-roadmap.md", open.replace("⬜", "✅ 2027-01-20"), open);
+  await expect.poll(() => label(title), { timeout: 5000 }).toMatch(/to do/);
+  expect(errors).toEqual([]);
+});
+
 test("a changed step can be searched for as soon as it is saved", async ({ request }) => {
   const found = async () => (await (await request.post(`${base}/search`, { form: { q: "marmalade" }, headers: { Origin: base } })).text()).includes("a second bank");
   expect(await found()).toBe(false);

@@ -99,6 +99,21 @@ document.addEventListener("htmx:sseOpen", () => {
   document.getElementById("live-stopped")?.setAttribute("hidden", "");
 });
 
+// A map page keeps its drawing, so where the reader has moved to and what they have selected stay put. Only the parts
+// around it are replaced, and map.ts fetches the graph again. False when the new page has no map: then all of it swaps.
+function refreshMap(html: string): boolean {
+  const page = new DOMParser().parseFromString(html, "text/html");
+  if (!page.querySelector(".map[data-graph]")) return false;
+  document.querySelectorAll<HTMLElement>("#main [data-part]").forEach((old) => {
+    const part = page.getElementById(old.id);
+    if (!part) return;
+    if (old instanceof HTMLDetailsElement) (part as HTMLDetailsElement).open = old.open;
+    if (part.outerHTML !== old.outerHTML) old.replaceWith(document.adoptNode(part));
+  });
+  document.dispatchEvent(new Event("lookout:board"));
+  return true;
+}
+
 // What the reader had open and where the keyboard was, put back after the page's content is replaced.
 let opened = new Map<string, boolean>();
 let focused: { href: string; nth: number } | null = null;
@@ -114,6 +129,10 @@ document.addEventListener("htmx:beforeSwap", (e) => {
   }
   const html: string = d.xhr.responseText;
   const main = html.slice(html.indexOf("<main"), html.lastIndexOf("</main>"));
+  if (document.querySelector(".map[data-graph]") && refreshMap(html)) {
+    d.shouldSwap = false;
+    return;
+  }
   if (main === shown) {
     d.shouldSwap = false; // the change was somewhere else: leave the page, its selection and its scroll alone
     return;

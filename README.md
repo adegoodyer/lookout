@@ -45,7 +45,7 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 | activity feed | changes as they happen, written as what changed ("step 1.4 done in feature-search"), not as file events |
 | search | Ctrl+K over everything lookout has read |
 | checks | warnings when a doc doesn't match the layout it's meant to follow, such as a decision record the specification doesn't list |
-| dependency map | phases, steps and criteria as a graph you can pan and zoom, from an optional `Needs` column in a roadmap |
+| dependency map | phases, steps and criteria as a graph you can pan and zoom, from an optional [`Needs` column](docs/doc-layout.md#the-needs-column) in a roadmap |
 | board sync | one-way: the docs win and the receiving app makes its board match, through a documented JSON contract that anyone can implement |
 | nothing stored | no database and no files written: every page is built from your repos, so a restart shows the same board |
 
@@ -55,7 +55,7 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 </picture>
 
 ## How It Works
-lookout is one Go binary in a small container. It reads your repos through read-only mounts, at the same paths as on your machine so that each worktree's link back to its repo still works. It watches the directories that hold your docs, parses each change into a model kept in memory and sends the update to open pages. Where your docs live and how they are laid out comes from a config file, with a default layout (`docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/`) that you can change per repo.
+lookout is one Go binary in a small container. It reads your repos through read-only mounts, at the same paths as on your machine so that each worktree's link back to its repo still works. It watches the directories that hold your docs, parses each change into a model kept in memory and sends the update to open pages. Where your docs live and how they are laid out comes from a config file, with a default layout (`docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/`) that you can change per repo. [How lookout Reads Your Docs](docs/doc-layout.md) explains what it takes from each file.
 
 ## Running It
 To try it on the example repo in this repository - five made-up projects and a worktree - with Docker and Git:

@@ -178,14 +178,12 @@ function link(text: string, href: string): HTMLElement {
   return a;
 }
 
-export function draw(el: HTMLElement, g: MapGraph): void {
-  keepStylesOut();
-  const panel = document.getElementById("map-panel");
-  const hint = panel?.innerHTML ?? "";
-  const boxes = new Map(g.boxes.map((b) => [b.id, b]));
+// elements is the graph as Cytoscape takes it, in place, with what is switched off hidden.
+function elements(g: MapGraph, on: { order: boolean; criteria: boolean }): cytoscape.ElementDefinition[] {
   const nodes = new Map(g.nodes.map((n) => [n.id, n]));
-  const crits = new Map(g.criteria.map((c) => [c.id, c]));
-  const at = place(g, false);
+  const crits = new Set(g.criteria.map((c) => c.id));
+  const at = place(g, on.criteria);
+  const off = { needs: "", order: on.order ? "" : "off", criterion: on.criteria ? "" : "off" };
   const homes = new Map([...owners(g)].flatMap(([s, all]) => all.map((c) => [c, s] as const)));
 
   // a box's title gets the width its steps take up
@@ -195,21 +193,46 @@ export function draw(el: HTMLElement, g: MapGraph): void {
   };
   const filled = g.boxes.filter((b) => g.nodes.some((n) => n.box === b.id));
   const drawn = new Set([...filled.map((b) => b.id), ...nodes.keys(), ...crits.keys()]);
+  return [
+    ...filled.map((b) => ({ data: { id: b.id, label: `${b.label} - ${b.done} / ${b.total}`, room: room(b.id) }, classes: "box", grabbable: false })),
+    ...g.nodes.map((n) => ({
+      data: { id: n.id, parent: n.box, label: cut(`${n.label} ${n.title}`.trim(), 29) + "\n" + words(n) },
+      position: at.get(n.id),
+      classes: [n.state === "set aside" ? "aside" : n.state.replace(" ", ""), n.cycle ? "cycle" : ""].join(" "),
+      grabbable: false,
+    })),
+    ...g.criteria.map((c) => ({
+      data: { id: c.id, parent: nodes.get(homes.get(c.id) ?? "")?.box, label: (c.done ? "✓ " : "") + c.label },
+      position: at.get(c.id),
+      classes: `crit ${off.criterion}`,
+      grabbable: false,
+    })),
+    ...g.edges
+      .filter((e) => drawn.has(e.from) && drawn.has(e.to))
+      .map((e) => ({ data: { source: e.from, target: e.to }, classes: [e.kind, e.cycle ? "cycle" : "", off[e.kind]].join(" ") })),
+  ];
+}
+
+// draw shows the graph and returns what puts a newer one in its place.
+export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
+  keepStylesOut();
+  const panel = document.getElementById("map-panel");
+  const hint = panel?.innerHTML ?? "";
+  let g: MapGraph;
+  let boxes: Map<string, Box>;
+  let nodes: Map<string, Step>;
+  let crits: Map<string, Crit>;
+  const read = (now: MapGraph) => {
+    g = now;
+    boxes = new Map(g.boxes.map((b) => [b.id, b]));
+    nodes = new Map(g.nodes.map((n) => [n.id, n]));
+    crits = new Map(g.criteria.map((c) => [c.id, c]));
+  };
+  read(first);
+  const on = { order: true, criteria: false };
   const cy = cytoscape({
     container: el,
-    elements: [
-      ...filled.map((b) => ({ data: { id: b.id, label: `${b.label} - ${b.done} / ${b.total}`, room: room(b.id) }, classes: "box", grabbable: false })),
-      ...g.nodes.map((n) => ({
-        data: { id: n.id, parent: n.box, label: cut(`${n.label} ${n.title}`.trim(), 29) + "\n" + words(n) },
-        position: at.get(n.id),
-        classes: [n.state === "set aside" ? "aside" : n.state.replace(" ", ""), n.cycle ? "cycle" : ""].join(" "),
-        grabbable: false,
-      })),
-      ...g.criteria.map((c) => ({ data: { id: c.id, parent: nodes.get(homes.get(c.id) ?? "")?.box, label: (c.done ? "✓ " : "") + c.label }, classes: "crit off", grabbable: false })),
-      ...g.edges
-        .filter((e) => drawn.has(e.from) && drawn.has(e.to))
-        .map((e) => ({ data: { source: e.from, target: e.to }, classes: [e.kind, e.cycle ? "cycle" : "", e.kind === "criterion" ? "off" : ""].join(" ") })),
-    ],
+    elements: elements(first, on),
     layout: { name: "preset" },
     style: styles(),
     minZoom: 0.08,
@@ -268,7 +291,9 @@ export function draw(el: HTMLElement, g: MapGraph): void {
     ];
   }
 
-  cy.on("select unselect", () => {
+  let replacing = false;
+  const selected = () => {
+    if (replacing) return;
     const on = cy.$(":selected");
     cy.elements().removeClass("faded near");
     if (on.empty()) {
@@ -285,11 +310,13 @@ export function draw(el: HTMLElement, g: MapGraph): void {
       cy.elements().not(near).not(".box").addClass("faded");
     }
     panel?.replaceChildren(...describe(id));
-  });
+  };
+  cy.on("select unselect", selected);
 
   // The first view is the whole map when it can be read at that size, or else what is next.
   const fit = () => cy.fit(undefined, 24);
-  const next = g.nodes.find((n) => !n.finished && !boxes.get(n.box)!.other);
+  const upNext = () => g.nodes.find((n) => !n.finished && !boxes.get(n.box)!.other);
+  const next = upNext();
   fit();
   if (cy.zoom() > 1.2) {
     cy.zoom(1.2);
@@ -304,26 +331,29 @@ export function draw(el: HTMLElement, g: MapGraph): void {
     in: () => zoom(1.25),
     out: () => zoom(0.8),
     fit,
-    order: (b) => cy.$("edge.order").toggleClass("off", !press(b)),
+    order: (b) => {
+      on.order = press(b);
+      cy.$("edge.order").toggleClass("off", !on.order);
+    },
     criteria: (b) => {
-      const on = press(b);
-      const to = place(g, on);
+      on.criteria = press(b);
+      const to = place(g, on.criteria);
       cy.batch(() => {
         to.forEach((p, id) => cy.getElementById(id).position(p));
-        cy.$(".crit, edge.criterion").toggleClass("off", !on);
+        cy.$(".crit, edge.criterion").toggleClass("off", !on.criteria);
       });
     },
   };
   function press(b: HTMLElement): boolean {
-    const on = b.getAttribute("aria-pressed") !== "true";
-    b.setAttribute("aria-pressed", String(on));
-    return on;
+    const pressed = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(pressed));
+    return pressed;
   }
   document.querySelectorAll<HTMLElement>("[data-map]").forEach((b) => b.addEventListener("click", () => acts[b.dataset.map!]?.(b)));
 
   const walk = (by: number) => {
     const i = g.nodes.findIndex((n) => n.id === el.dataset.selected);
-    const from = i < 0 ? g.nodes.findIndex((n) => n === next) - by : i;
+    const from = i < 0 ? g.nodes.findIndex((n) => n === upNext()) - by : i;
     show(g.nodes[(from + by + g.nodes.length) % g.nodes.length].id);
   };
   const pan = (x: number, y: number) => cy.panBy({ x, y });
@@ -353,19 +383,59 @@ export function draw(el: HTMLElement, g: MapGraph): void {
   new MutationObserver(restyle).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-font"] });
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", restyle);
   void document.fonts.ready.then(restyle);
-  el.dataset.drawn = String(g.nodes.length);
+  el.dataset.drawn = String(first.nodes.length);
+
+  // The view and the selection stay as they are: a change shows where the reader is looking.
+  return (now) => {
+    const was = el.dataset.selected;
+    replacing = true;
+    read(now);
+    cy.batch(() => {
+      cy.elements().remove();
+      cy.add(elements(now, on));
+      if (was) cy.getElementById(was).select();
+    });
+    replacing = false;
+    selected();
+    el.dataset.drawn = String(now.nodes.length);
+  };
 }
 
 async function start(): Promise<void> {
   const el = document.querySelector<HTMLElement>(".map[data-graph]");
   if (!el) return;
-  try {
+  const get = async () => {
     const res = await fetch(el.dataset.graph!);
     if (!res.ok) throw new Error(String(res.status));
-    draw(el, await res.json());
+    return res.text();
+  };
+  let shown: string;
+  let update: (g: MapGraph) => void;
+  try {
+    shown = await get();
+    update = draw(el, JSON.parse(shown));
   } catch (e) {
     el.textContent = "The map couldn't be drawn. The list below has the same steps and what they need.";
     throw e;
   }
+
+  // live.ts says when the board has changed. One fetch at a time, and one more if it changed meanwhile.
+  let busy = false;
+  let again = false;
+  const refresh = async () => {
+    again = true;
+    if (busy) return;
+    busy = true;
+    while (again && el.isConnected) {
+      again = false;
+      const now = await get().catch(() => shown); // the page's own banner says when lookout has gone
+      if (now !== shown) {
+        shown = now;
+        update(JSON.parse(now));
+      }
+    }
+    busy = false;
+  };
+  document.addEventListener("lookout:board", () => void refresh());
 }
 void start();

@@ -1,5 +1,5 @@
 {{define "content"}}{{with .Data}}
-{{if .P}}{{template "project-head" .}}{{else}}<h1 class="text-2xl font-semibold">Map</h1>
+{{if .P}}<div id="map-head" data-part>{{template "project-head" .}}</div>{{else}}<h1 class="text-2xl font-semibold">Map</h1>
 <p class="mt-1 text-dim">Every project's phases, joined where a step in one needs a step in another. Open a project's own map for its steps.</p>{{end}}
 {{if .List}}<div class="map-bar mt-4">
   <div class="seg" role="group" aria-label="What to draw">
@@ -33,7 +33,7 @@
     <li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h44" class="k-crit-line"/></svg> dotted: the step that names the criterion</li>{{end}}
   </ul>
 </details>
-<details class="panel mt-3">
+<details id="map-list" class="panel mt-3" data-part>
   <summary class="panel-sum">As a list</summary>
   {{range .List}}{{if .Rows}}<h2 class="map-list-h">{{.Label}} <span class="count">{{.Done}} / {{.Total}}</span></h2>
   <ul class="map-list">{{range .Rows}}<li><a href="{{.URL}}">{{if .Label}}<span class="item-id">{{.Label}}</span> {{end}}{{.Title}}</a> <span class="map-state{{if eq .State "blocked"}} text-warn{{end}}">{{.State}}{{if .Cycle}}, in a cycle{{end}}{{if .Yours}}, yours{{end}}</span>{{if .Needs}} <span class="text-dim">needs {{range $i, $n := .Needs}}{{if $i}}, {{end}}{{$n}}{{end}}</span>{{end}}</li>{{end}}</ul>{{end}}{{end}}
