@@ -2,7 +2,7 @@ package http
 
 import (
 	"cmp"
-	"net/url"
+	"html/template"
 	"slices"
 	"strings"
 )
@@ -10,10 +10,10 @@ import (
 // column is one heading of the overview: how the table is sorted by it now, and where a click on it leads.
 type column struct {
 	Label string
-	Key   string // "" when it can't be sorted
-	Dir   string // ascending or descending when the table is sorted by it, as aria-sort says it
-	URL   string // sorts by it; when it is sorted already, the other way round
-	Hint  string // what that click does
+	Key   string       // "" when it can't be sorted
+	Dir   string       // ascending or descending when the table is sorted by it, as aria-sort says it
+	URL   template.URL // sorts by it; when it is sorted already, the other way round
+	Hint  string       // what that click does
 }
 
 type sorting struct {
@@ -58,7 +58,7 @@ func sortParam(key string, desc bool) string {
 	return key
 }
 
-func columns(key string, desc bool, repo, status string) []column {
+func columns(key string, desc bool, link func(...string) template.URL) []column {
 	out := make([]column, 0, len(sortings))
 	for _, s := range sortings {
 		c := column{Label: s.label, Key: s.key}
@@ -71,16 +71,7 @@ func columns(key string, desc bool, repo, status string) []column {
 					c.Dir = "descending"
 				}
 			}
-			v := url.Values{}
-			for k, x := range map[string]string{"repo": repo, "status": status, "sort": sortParam(s.key, next)} {
-				if x != "" {
-					v.Set(k, x)
-				}
-			}
-			c.URL = "/"
-			if len(v) > 0 {
-				c.URL += "?" + v.Encode()
-			}
+			c.URL = link("sort", sortParam(s.key, next))
 			c.Hint = "Sort by " + strings.ToLower(s.label) + ", " + s.says[0]
 			if next {
 				c.Hint = "Sort by " + strings.ToLower(s.label) + ", " + s.says[1]

@@ -127,6 +127,14 @@ func PageURL(p *Project, v *View, doc string) string {
 	return u
 }
 
+// stepName is "step 1.4", or "a step" when its table has no numbers.
+func stepName(s docs.Step) string {
+	if n := s.Label(); n != "" {
+		return "step " + n
+	}
+	return "a step"
+}
+
 // viewChanges compares a version's docs with the last build's. A worktree's doc that hadn't changed until now is
 // compared with where its branch left the default branch, which is what it was.
 func (bl *Builder) viewChanges(p *Project, old, v *View, now time.Time) []Event {
@@ -189,11 +197,11 @@ func docChanges(kind string, a, b *built, say func(kind, format string, args ...
 				o, ok := was[s.ID]
 				switch done, before := s.Done || s.Skipped, ok && (o.Done || o.Skipped); {
 				case s.Skipped && !before:
-					say("step-done", "step %s set aside: %s", s.ID, short(s.Text))
+					say("step-done", "%s set aside: %s", stepName(s), short(s.Text))
 				case done && !before:
-					say("step-done", "step %s done: %s", s.ID, short(s.Text))
+					say("step-done", "%s done: %s", stepName(s), short(s.Text))
 				case !done && before:
-					say("step-done", "step %s reopened: %s", s.ID, short(s.Text))
+					say("step-done", "%s reopened: %s", stepName(s), short(s.Text))
 				}
 			}
 		}

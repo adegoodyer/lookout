@@ -3,6 +3,7 @@ module.exports = {
   pages: [
     "/",
     "/?status=live&sort=-steps",
+    "/?checks=warnings",
     "/p/example/ledger",
     "/p/example/ledger?v=feature-search",
     "/p/example/ledger/doc/spec",

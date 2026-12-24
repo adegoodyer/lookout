@@ -84,7 +84,7 @@ func New(b *board.Board) *Index {
 			}
 			for _, ph := range v.Roadmap.Phases {
 				for _, s := range ph.Steps {
-					add(v, first, Entry{Kind: KindStep, ID: s.ID, State: state(s.Done, s.Skipped, "done", "set aside"), Text: s.Text, URL: page + "#" + s.Anchor})
+					add(v, first, Entry{Kind: KindStep, ID: s.Label(), State: state(s.Done, s.Skipped, "done", "set aside"), Text: s.Text, URL: page + "#" + s.Anchor})
 				}
 			}
 			for _, ph := range v.UAT.Phases {

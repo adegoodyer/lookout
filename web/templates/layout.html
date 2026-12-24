@@ -11,7 +11,7 @@
 </head>
 <body>
 <header class="sticky top-0 z-10 border-b border-line bg-surface">
-  <div class="mx-auto flex h-15 max-w-[1440px] items-center gap-3 px-4 sm:px-7">
+  <div class="mx-auto flex h-15 max-w-[1720px] items-center gap-3 px-4 sm:px-7">
     <a class="brand flex items-center gap-2 font-ui text-[1.06rem] font-semibold tracking-tight text-hl no-underline" href="/">
       <svg class="size-5 text-acc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/></svg>
       lookout
@@ -38,12 +38,12 @@
 </header>
 <div class="flex flex-1 flex-col"{{if .Live}} hx-ext="sse" sse-connect="/events?seen={{.Live}}"{{end}}>
 {{if .Live}}<p id="live-stopped" class="stopped" role="status" hidden>Live updates stopped - this page may be out of date. Trying to reconnect.</p>{{end}}
-<main id="main" class="mx-auto w-full max-w-[1440px] flex-1 px-4 py-7 sm:px-7"{{if .Live}} hx-get="" hx-trigger="sse:board" hx-select="#main &gt; *"{{end}}>
+<main id="main" class="mx-auto w-full max-w-[1720px] flex-1 px-4 py-7 sm:px-7"{{if .Live}} hx-get="" hx-trigger="sse:board" hx-select="#main &gt; *"{{end}}>
 {{template "content" .}}
 </main>
 </div>
 <footer class="border-t border-line">
-  <div class="mx-auto flex max-w-[1440px] flex-col justify-between gap-1 px-4 py-3.5 font-mono text-[0.75rem] text-dim sm:flex-row sm:px-7">
+  <div class="mx-auto flex max-w-[1720px] flex-col justify-between gap-1 px-4 py-3.5 font-mono text-[0.75rem] text-dim sm:flex-row sm:px-7">
     <span>lookout · {{.Version.Release}} · build {{.Version.Commit}}</span>
     {{if .Footer}}<span>{{.Footer}}</span>{{end}}
   </div>

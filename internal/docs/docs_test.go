@@ -117,6 +117,9 @@ func TestRoadmap(t *testing.T) {
 		t.Errorf("1.2: %+v", s2)
 	}
 	fixes := r.Phases[2].Steps
+	if len(fixes) > 0 && fixes[0].Label() != "" {
+		t.Errorf("a step without a number is shown as %q", fixes[0].Label())
+	}
 	if len(fixes) != 2 || fixes[0].ID != "later-offline-fixes.1" || !fixes[0].Done || fixes[1].Done {
 		t.Errorf("steps with no # column: %+v", fixes)
 	}

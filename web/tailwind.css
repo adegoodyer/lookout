@@ -1,6 +1,6 @@
 /* lookout's styles - Tailwind v4, built by cmd/build (task assets) into static/dist/app.<hash>.css.
    Calm and functional: neutral surfaces, one accent for links and focus, colour only where it means something -
-   green, amber and red for status, always with a word beside it. The colours are variables redefined for the dark
+   green for done and live, amber for warnings only, always with a word beside it. The colours are variables redefined for the dark
    theme; <html> carries data-theme, data-text-size and data-font, set before first paint by the layout's inline
    script. */
 /* source(none): only the templates and the script name classes - an automatic scan of the whole project made
@@ -122,10 +122,28 @@
   .pill { display: inline-flex; align-items: center; min-height: 1.4rem; padding: 0 0.5rem; border: 1px solid var(--c-line-firm); border-radius: 99px; font: 500 0.72rem var(--f-ui); color: var(--c-body); white-space: nowrap; }
   .pill.s-live { border-color: color-mix(in srgb, var(--c-ok) 45%, transparent); color: var(--c-ok); }
   .pill.s-building, .pill.acc { border-color: color-mix(in srgb, var(--c-acc) 45%, transparent); color: var(--c-acc); }
-  .pill.s-specification, .pill.s-idea, .pill.warn { border-color: color-mix(in srgb, var(--c-warn) 45%, transparent); background: var(--c-warn-bg); color: var(--c-warn); }
+  .pill.warn { border-color: color-mix(in srgb, var(--c-warn) 45%, transparent); background: var(--c-warn-bg); color: var(--c-warn); }
   .pill.s-retired { color: var(--c-dim); }
 
   .list-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+  /* what matters now, above the table */
+  .strip { display: flex; flex-wrap: wrap; margin-top: 1rem; border: 1px solid var(--c-line); border-radius: 0.75rem; background: var(--c-surface); font: 400 0.86rem var(--f-ui); }
+  .strip li { display: flex; min-width: 0; }
+  .strip li + li { border-left: 1px solid var(--c-line); }
+  .strip li > * { display: flex; align-items: baseline; gap: 0.35rem; min-width: 0; padding: 0.65rem 1rem; color: var(--c-body); text-decoration: none; }
+  .strip a:hover { color: var(--c-hl); text-decoration: underline; text-underline-offset: 0.2em; }
+  .strip b { font-weight: 600; color: var(--c-hl); }
+  .strip .text-warn b { color: inherit; }
+  .strip .latest { flex: 1 1 0; }
+  .latest .feed-when { flex: none; margin-right: 0.25rem; }
+  .latest-what { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+  /* the projects with little to show, beside the feed when there is room */
+  .below { display: grid; gap: 1.5rem; align-items: start; margin-top: 1.5rem; }
+  .below > * { min-width: 0; }
+  .prepo { display: block; color: var(--c-dim); }
+  table.others .prepo { display: inline; margin-left: 0.5rem; }
+
   .chip { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2rem; padding: 0 0.7rem; border: 1px solid var(--c-acc); border-radius: 99px; background: var(--c-acc-bg); font: 500 0.8rem var(--f-ui); color: var(--c-hl); text-decoration: none; }
   .menu { margin-left: auto; }
   .menu summary { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding: 0 0.8rem; border: 1px solid var(--c-line-firm); border-radius: 0.5rem; background: var(--c-surface); font: 500 0.82rem var(--f-ui); color: var(--c-hl); cursor: pointer; list-style: none; }
@@ -141,7 +159,7 @@
   .filter-row a:hover, .versions a:hover { border-color: var(--c-line-firm); color: var(--c-hl); }
   .filter-row a[aria-current], .versions a[aria-current] { border-color: var(--c-acc); background: var(--c-acc-bg); color: var(--c-hl); font-weight: 500; }
 
-  .panel:has(> table.board) { overflow-x: auto; } /* with a large text size, the table scrolls and not the page */
+  .panel:has(> table.board) { overflow-x: auto; overflow-y: hidden; } /* with a large text size, the table scrolls and not the page */
   table.board { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
   table.board thead th { padding: 0.6rem 0.875rem; border-bottom: 1px solid var(--c-line); text-align: left; font: 500 0.7rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--c-dim); white-space: nowrap; }
   table.board thead th a { color: inherit; text-decoration: none; }
@@ -149,8 +167,8 @@
   table.board thead th a:hover, table.board thead th[aria-sort] { color: var(--c-hl); }
   table.board td[data-label="Phase"] { min-width: 11rem; }
   table.cards tbody th { min-width: 11rem; overflow-wrap: break-word; }
-  table.board td[data-label="Last change"] { white-space: nowrap; }
-  table.board td[data-label="Steps"], table.board td[data-label="Acceptance"] { min-width: 7.5rem; }
+  table.board td:is([data-label="Last change"], [data-label="Checks"], [data-label="Questions"], [data-label="Decisions"]) { white-space: nowrap; }
+  table.board td[data-label="Steps"], table.board td[data-label="Acceptance"] { min-width: 9rem; }
   table.board td, table.board tbody th { padding: 0.7rem 0.875rem; border-bottom: 1px solid var(--c-line); vertical-align: top; text-align: left; font-weight: 400; overflow-wrap: anywhere; }
   table.board tbody tr:last-child > * { border-bottom: 0; }
   /* a row that is one link: its name's link covers it, and any other link in the row sits above that */
@@ -161,21 +179,23 @@
   .row-link a:not(.changed, .next-step):focus-visible::after { outline: 2px solid var(--c-acc); outline-offset: -2px; border-radius: 0.375rem; }
   .row-link a:is(.changed, .next-step) { position: relative; z-index: 1; width: fit-content; }
   .next-step { display: block; margin-top: 0.15rem; font-size: 0.8rem; color: var(--c-dim); text-decoration: none; }
-  .next-step > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .next-step > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; word-break: break-all; }
   .next-step:hover { color: var(--c-acc); text-decoration: underline; }
   .next-step b { font-weight: 600; color: var(--c-acc); }
   .mine-what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-width: 0; overflow-wrap: anywhere; }
   .mine-what b { font-weight: 600; color: var(--c-hl); }
   .mine-where { flex: none; max-width: 16rem; font: 400 0.75rem var(--f-ui); color: var(--c-dim); text-align: right; }
   .panel-sum { min-height: 2.75rem; padding: 0.7rem 1rem; cursor: pointer; font: 600 0.95rem var(--f-ui); color: var(--c-hl); }
-  .row-link::after { content: ""; position: absolute; top: 50%; right: 1.1rem; width: 0.45rem; height: 0.45rem; margin-top: -0.25rem; border: solid var(--c-dim); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); pointer-events: none; }
+  .row-link::after { content: ""; position: absolute; top: 1.2rem; right: 1.1rem; width: 0.45rem; height: 0.45rem; border: solid var(--c-dim); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); pointer-events: none; }
   .row-link:hover::after { border-color: var(--c-acc); }
   .row-link:hover .pname { color: var(--c-acc); text-decoration: underline; text-underline-offset: 0.2em; }
   table.board tbody tr.row-link:hover > *, li.row-link:hover { background: var(--c-acc-bg); }
   table.board tr.row-link > :last-child, .adrs li.row-link { padding-right: 2.4rem; }
   .pname { font: 600 0.9rem var(--f-ui); color: var(--c-hl); text-decoration: none; }
   .pname:hover { color: var(--c-acc); }
-  a.changed { display: block; margin-top: 0.2rem; font: 400 0.75rem var(--f-ui); color: var(--c-warn); text-decoration: none; }
+  a.changed { display: block; margin-top: 0.2rem; font: 400 0.75rem var(--f-ui); color: var(--c-acc); text-decoration: none; }
+  .row-link a.changed { max-width: 10rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--c-dim); }
+  .row-link a.changed:hover { color: var(--c-acc); }
   a.changed:hover { text-decoration: underline; }
   table.board .pill { margin-top: 0.25rem; }
 
@@ -205,7 +225,7 @@
   .tabs a { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.5rem; padding: 0 0.75rem; border-bottom: 2px solid transparent; font: 500 0.82rem var(--f-ui); color: var(--c-dim); text-decoration: none; white-space: nowrap; }
   .tabs a:hover { color: var(--c-hl); }
   .tabs a[aria-current] { border-bottom-color: var(--c-acc); color: var(--c-hl); }
-  .changed-mark { font: 400 0.68rem var(--font-mono); color: var(--c-warn); }
+  .changed-mark { font: 400 0.68rem var(--font-mono); color: var(--c-acc); }
 
   .panel-h { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--c-line); }
   .panel-h h2 { font-size: 0.95rem; font-weight: 600; }
@@ -355,7 +375,11 @@
   .adrs.wide a, .adrs.mine a { flex: 1 0 100%; }
   .adrs.mine li { flex-wrap: wrap; gap: 0.125rem; }
   .mine-where { max-width: none; text-align: left; }
-  .next-step { min-height: 2.75rem; }
+  .next-step { display: flex; align-items: center; min-height: 2.75rem; }
+  .strip { flex-direction: column; }
+  .strip li + li { border-top: 1px solid var(--c-line); border-left: 0; }
+  .strip li > * { flex: 1; min-height: 2.75rem; }
+  .strip .latest { flex: none; }
   .adrs .row-link::after { top: 1.5rem; }
   .open-gh, .findings a, a.changed { display: inline-flex; align-items: center; min-height: 2.75rem; }
 }
@@ -365,6 +389,12 @@
 @media (min-width: 1241px) {
   table.board.cards :is(td, th) { padding-inline: 0.625rem; }
   table.board.cards :is(td, th):first-child { padding-left: 1rem; }
+  /* room for the arrow, said here because these rules are outside the layers and beat any that are in one */
+  table.board.cards :is(.row-link > :last-child, th:last-child) { padding-right: 2.4rem; }
+  .below.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (min-width: 1500px) {
+  .row-link a.changed { max-width: 17rem; }
 }
 @media (min-width: 701px) and (max-width: 1240px) {
   table.board.cards td:not(.nil) + td[data-label="Phase"] { grid-column: 2 / -1; }
@@ -372,12 +402,14 @@
 @media (max-width: 1240px) {
   table.board.cards, table.board.cards tbody { display: block; }
   table.board.cards thead { display: none; }
-  table.board.cards tbody tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.5rem 1rem; padding: 0.875rem 1rem; border-bottom: 1px solid var(--c-line); }
+  table.board.cards tbody tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); gap: 0.5rem 1rem; padding: 0.875rem 1rem; border-bottom: 1px solid var(--c-line); }
   table.board.cards tbody tr:last-child { border-bottom: 0; }
   table.board.cards tbody tr.row-link:hover { background: var(--c-acc-bg); }
   table.board.cards td, table.board.cards tbody th, table.board.cards tr.row-link > :last-child { display: block; padding: 0; border: 0; }
   table.board.cards tr.row-link > td.nil { display: none; }
   table.board.cards tbody th { grid-column: 1 / -1; padding-right: 1.5rem; }
+  table.board.cards td[data-label] { min-width: 0; }
+  .row-link a.changed { max-width: 100%; }
   table.board.cards td::before { content: attr(data-label); display: block; font: 500 0.66rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-dim); }
   table.board.cards td[data-label="Phase"] { grid-column: 1 / -1; }
   table.board.cards td[data-label="Last commit"] { grid-column: 1 / -1; }

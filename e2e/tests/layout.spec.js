@@ -4,7 +4,7 @@ const { pages } = require("./pages");
 // UAT X.4: every page works at 360 px - nothing scrolls sideways, and every control is at least 44 px to tap.
 test.use({ viewport: { width: 360, height: 780 } });
 
-const controls = "header a, header button, .chip, .menu summary, .seg button, .filter-row a, .versions a, .tabs a, .phases summary, .pager a, .step-to a, .panel-more a, .panel-sum, .next-step, .adrs.mine li, form button";
+const controls = "header a, header button, .strip a, .chip, .menu summary, .seg button, .filter-row a, .versions a, .tabs a, .phases summary, .pager a, .step-to a, .panel-more a, .panel-sum, .next-step, .adrs.mine li, form button";
 
 for (const path of pages) {
   test(`360 px: ${path}`, async ({ page }) => {

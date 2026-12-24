@@ -30,7 +30,7 @@ scripts/             the docs check
 schema/              the config's JSON Schema - embedded for lookout check, published for editors
 tools/               go.mod of its own that pins govulncheck
 e2e/                 the Playwright tests (scripts/e2e.sh runs them against the example repo)
-examples/            a made-up repo with three projects and a worktree's changes; make-repo.sh makes it a git repo
+examples/            a made-up repo with five projects and a worktree's changes; make-repo.sh makes it a git repo
 .goreleaser.yaml     the release: tarballs, Linux packages, checksums
 .github/workflows/   CI and Image (every push and pull request), Vulnerabilities (daily too), Release and Image (on a v* tag)
 Dockerfile           the container image

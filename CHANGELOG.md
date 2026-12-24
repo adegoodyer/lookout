@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+- a strip at the top of the overview: how many steps are waiting on you, how many warnings there are and the latest change, each a link to more
+- the overview can show only the projects with warnings
+
+### Changed
+- projects with no status, roadmap, acceptance tests or open questions are in a shorter table of their own, "Other projects", beside "Just changed" on a wide screen
+- a project's next step takes one line on the overview, and the page uses more of a wide screen
+- amber means a warning and nothing else: open questions, worktree changes, drafts and the `specification` status are neutral
+
+### Fixed
+- a date in "Last change" ran into the arrow at the end of its row, and "9 warnings" wrapped
+- a step whose table has no numbers was shown with one lookout had made up, such as `later.1`
+
 ## [0.4.0] - 2026-12-24
 
 ### Added

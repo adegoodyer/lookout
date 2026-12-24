@@ -20,19 +20,6 @@ var helpers = template.FuncMap{
 	"esc": url.PathEscape,
 	// qesc escapes a query value
 	"qesc": url.QueryEscape,
-	// with builds a query string from pairs, leaving out empty values: with "repo" .Repo "sort" "status"
-	"query": func(pairs ...string) template.URL {
-		v := url.Values{}
-		for i := 0; i+1 < len(pairs); i += 2 {
-			if pairs[i+1] != "" {
-				v.Set(pairs[i], pairs[i+1])
-			}
-		}
-		if len(v) == 0 {
-			return "/"
-		}
-		return template.URL("/?" + v.Encode()) //nolint:gosec // built from url.Values, so it is a plain query
-	},
 	// when is a moment as a <time> the page script puts in the reader's own time zone; UTC until it does
 	"when": func(t time.Time) template.HTML {
 		if t.IsZero() {

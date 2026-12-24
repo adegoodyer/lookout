@@ -13,7 +13,7 @@
           {{if .DoneWhen}}<p class="done-when">{{.DoneWhen}}</p>{{end}}
           <ul class="items">{{range .Steps}}<li id="{{.Anchor}}">
             <span class="tick {{if .Done}}done{{else if .Skipped}}skipped{{else}}todo{{end}}">{{if .Done}}done{{else if .Skipped}}set aside{{else}}to do{{end}}</span>
-            <span class="item-id">{{.ID}}</span> <span class="item-text">{{.Text}}</span>{{if and .Yours .Open}} <span class="pill acc">yours</span>{{end}}
+            {{with .Label}}<span class="item-id">{{.}}</span> {{end}}<span class="item-text">{{.Text}}</span>{{if and .Yours .Open}} <span class="pill acc">yours</span>{{end}}
             {{with $v.Link "roadmap" .Line}}<a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}
           </li>{{end}}</ul>
         </details></li>

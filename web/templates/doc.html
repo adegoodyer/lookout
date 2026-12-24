@@ -3,7 +3,7 @@
 <article class="panel mt-4 px-5 py-5 sm:px-8">
   <div class="doc-meta">
     <code>{{.Doc.Rel}}</code>
-    {{if .Doc.Changed}}<span class="pill warn">changed in {{.V.Checkout}}</span>{{end}}
+    {{if .Doc.Changed}}<span class="pill">changed in {{.V.Checkout}}</span>{{end}}
     {{with .Doc.FileURL}}<a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}
     {{if or .Prev .Next}}{{$base := printf "/p/%s/%s/doc/" (esc .P.Repo) (esc .P.Name)}}<nav class="step-to" aria-label="Previous and next decision">
       {{with .Prev}}<a href="{{$base}}{{.Key}}{{$.Data.Query}}" title="{{.ADR.Title}}"><span aria-hidden="true">←&nbsp;</span>{{.Title}}</a>{{end}}

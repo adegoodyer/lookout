@@ -43,7 +43,7 @@ func worktreeServer(t *testing.T) *Server {
 	wt := filepath.Join(root, ".worktrees/feature-pantry")
 	writeTo(t, filepath.Join(wt, "apps/ledger/docs/03-roadmap.md"), "# Roadmap\n\n## Phase 1 - A\n| ✓ | # | Step |\n| - | - | ---- |\n| ✅ 2026-12-23 | 1.1 | a |\n")
 	writeTo(t, filepath.Join(wt, "apps/pantry/README.md"), "# pantry\n\nStatus: **specification**\n")
-	writeTo(t, filepath.Join(other, "README.md"), "# tally\n\nStatus: **live**\n")
+	writeTo(t, filepath.Join(other, "README.md"), "# tally\n\nA score keeper.\n")
 	run(other, "init", "-q")
 	run(other, "add", ".")
 	run(other, "commit", "-q", "-m", "base")
@@ -130,7 +130,7 @@ func TestWorktreeVersionGone(t *testing.T) {
 // UAT 1.7: a project only in a worktree is a draft, with its branch.
 func TestDraftProject(t *testing.T) {
 	s := worktreeServer(t)
-	contains(t, "the overview", get(t, s, "localhost:8686", "/").Body.String(), `<span class="pill warn">draft in feature-pantry</span>`)
+	contains(t, "the overview", get(t, s, "localhost:8686", "/").Body.String(), `<span class="pill">draft in feature-pantry</span>`)
 	w := get(t, s, "localhost:8686", "/p/example/pantry")
 	if w.Code != 200 {
 		t.Fatalf("draft page: %d", w.Code)
@@ -144,7 +144,21 @@ func TestSecondRepo(t *testing.T) {
 	body := get(t, s, "localhost:8686", "/").Body.String()
 	contains(t, "the overview", body, `href="/p/tally/tally"`, `<span class="filter-label">Repo</span>`, `href="/?repo=tally"`)
 	body = get(t, s, "localhost:8686", "/?repo=tally").Body.String()
-	if strings.Contains(body, `href="/p/example/ledger"`) || !strings.Contains(body, `href="/p/tally/tally"`) {
+	if strings.Contains(body, `class="pname" href="/p/example/ledger"`) || !strings.Contains(body, `href="/p/tally/tally"`) {
 		t.Error("the repo filter didn't filter")
+	}
+}
+
+// A project with no status, roadmap or acceptance tests is in a table of its own, and the strip says what matters now.
+func TestOtherProjectsAndStrip(t *testing.T) {
+	s := worktreeServer(t)
+	body := get(t, s, "localhost:8686", "/").Body.String()
+	contains(t, "the overview", body, `aria-label="At a glance"`, "No step is waiting on you", `class="latest"`)
+	main, others, ok := strings.Cut(body, `id="others-h"`)
+	if !ok || strings.Contains(main, `class="pname" href="/p/tally/tally"`) || !strings.Contains(others, `class="pname" href="/p/tally/tally"`) {
+		t.Error("tally has only a README, so it belongs under Other projects")
+	}
+	if strings.Contains(others, `class="pname" href="/p/example/ledger"`) || strings.Contains(others, `data-label="Steps"`) {
+		t.Error("Other projects has more than it should")
 	}
 }

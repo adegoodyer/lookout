@@ -1,10 +1,10 @@
-{{define "adr-status"}}<span class="adr-status {{if eq . "proposed"}}text-warn{{else if eq . "accepted"}}text-ok{{else}}text-dim{{end}}">{{or . "no status"}}</span>{{end}}
+{{define "adr-status"}}<span class="adr-status {{if eq . "proposed"}}text-hl{{else if eq . "accepted"}}text-ok{{else}}text-dim{{end}}">{{or . "no status"}}</span>{{end}}
 {{define "project-head"}}
 <p class="crumbs"><a href="/">Projects</a> <span aria-hidden="true">/</span> {{.P.Repo}}</p>
 <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
   <h1 class="text-2xl font-semibold">{{.P.Name}}</h1>
   {{if .V.Summary.Status}}<span class="pill s-{{.V.Summary.Status}}">{{.V.Summary.Status}}</span>{{end}}
-  {{if .P.Draft}}<span class="pill warn">draft - only in a worktree</span>{{end}}
+  {{if .P.Draft}}<span class="pill">draft - only in a worktree</span>{{end}}
 </div>
 {{if or .P.Worktrees .V.Worktree}}<nav class="versions mt-3" aria-label="Versions of this project">
   <span class="filter-label">Version</span>

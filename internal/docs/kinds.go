@@ -280,6 +280,7 @@ type Step struct {
 	Line     int
 	Anchor   string
 	ID       string // its # cell, or the phase's id and its place when the table has none
+	Made     bool   // ID isn't in the doc, so nothing shows it: use Label
 	Phase    string
 	Text     string
 	Done     bool
@@ -294,6 +295,14 @@ type Step struct {
 
 // Open is a step with something left to do.
 func (s Step) Open() bool { return !s.Done && !s.Skipped }
+
+// Label is the step's number as its doc has it, or "" when it has none.
+func (s Step) Label() string {
+	if s.Made {
+		return ""
+	}
+	return s.ID
+}
 
 // yours finds the word at the start of something in bold: **you - the deploy key**, or "walk through it - **you**".
 func yours(cell string, v repoconfig.Vocabulary) bool {
@@ -382,7 +391,7 @@ func ParseRoadmap(src []byte, v repoconfig.Vocabulary) Roadmap {
 				Skipped: notApplicable(row.cell(tick)) && !unticked(row.cell(tick), v), Date: tickDate(row.cell(tick), v)}
 			s.ID = plain(row.cell(num))
 			if num < 0 || s.ID == "" {
-				s.ID = id + "." + strconv.Itoa(len(r.Phases[i].Steps)+1)
+				s.ID, s.Made = id+"."+strconv.Itoa(len(r.Phases[i].Steps)+1), true
 			}
 			if uat >= 0 {
 				s.Criteria = criteria(row.cell(uat))

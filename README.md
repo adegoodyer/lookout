@@ -11,7 +11,7 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
-  <img alt="lookout's overview of the example repo: five projects with their status, current phase, steps done, criteria ticked, decision records, open questions and what the checks found; one is a draft that exists only in a worktree" src="docs/images/overview-light.png">
+  <img alt="lookout's overview of the example repo: a strip saying what is waiting, what the checks found and what changed last, then the projects with their status, current phase, steps done, criteria ticked, decision records, open questions and what the checks found; one is a draft that exists only in a worktree" src="docs/images/overview-light.png">
 </picture>
 
 - [Status](#status)
@@ -58,7 +58,7 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 lookout is one Go binary in a small container. It reads your repos through read-only mounts, at the same paths as on your machine so that each worktree's link back to its repo still works. It watches the directories that hold your docs, parses each change into a model kept in memory and sends the update to open pages. Where your docs live and how they are laid out comes from a config file, with a default layout (`docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/`) that you can change per repo.
 
 ## Running It
-To try it on the example repo in this repository - four made-up projects and a worktree - with Docker and Git:
+To try it on the example repo in this repository - five made-up projects and a worktree - with Docker and Git:
 
 ```bash
 git clone https://github.com/adegoodyer/lookout
