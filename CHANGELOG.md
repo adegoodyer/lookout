@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
 ### Added
 - search: Ctrl+K, or `/` outside a text field, finds any step, acceptance criterion, decision, open question or heading by the words in it, in every project and worktree, and Enter opens it where it is. A number finds a step or criterion, and a project's name narrows to it: "ledger 2.1". The same results are a page at `/search`, which needs no JavaScript
 - checks: eleven rules that find where a project's docs have drifted, such as a decision record the specification doesn't list, a step naming a criterion that doesn't exist, a number used twice or a link to nothing. Findings are on the project's page with the file and line and counted on the overview. `checks` in `lookout.yaml` turns a rule off or changes its severity
