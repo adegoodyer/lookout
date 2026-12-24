@@ -107,15 +107,15 @@ test("an arrow between finished steps shows only when one is selected", async ({
   expect(await seen(page, "edge.needs")).toBeGreaterThan(all);
 });
 
-for (const path of [ledger, "/p/example/parcel/map", "/map"]) {
+for (const path of [ledger, "/p/example/porch/map", "/p/example/parcel/map", "/map"]) {
   test(`no arrow runs behind a step it doesn't join: ${path}`, async ({ page }) => {
     await open(page, path);
     const check = (cy) => {
       const bad = [];
       const steps = cy.nodes(":childless");
-      cy.$("edge.routed").filter((e) => e.visible()).forEach((e) => {
-        const line = [e.sourceEndpoint(), ...e.segmentPoints(), e.targetEndpoint()];
-        steps.not(e.connectedNodes()).forEach((n) => {
+      cy.edges().filter((e) => e.visible()).forEach((e) => {
+        const line = [e.sourceEndpoint(), ...(e.segmentPoints() || []), e.targetEndpoint()];
+        steps.not(e.connectedNodes()).not(e.connectedNodes().children()).forEach((n) => {
           const b = n.boundingBox({ includeLabels: false, includeEdges: false });
           for (let i = 1; i < line.length; i++) {
             for (let k = 0; k <= 200; k++) {
@@ -131,6 +131,8 @@ for (const path of [ledger, "/p/example/parcel/map", "/map"]) {
     const [some, behind] = await drawn(page, check);
     expect(some, "there are some to check").toBeGreaterThan(0);
     expect(behind).toEqual([]);
+    const tilted = await drawn(page, (cy) => cy.$("edge.routed").filter((e) => e.visible() && !e.source().parent().same(e.target().parent())).map((e) => e.segmentPoints()).filter((l) => l.some((p, i) => i && Math.min(Math.abs(p.x - l[i - 1].x), Math.abs(p.y - l[i - 1].y)) > 0.1)).length);
+    expect(tilted, "arrows between boxes are level or upright").toBe(0);
     await page.click("[data-map=finished]");
     expect((await drawn(page, check))[1]).toEqual([]);
   });

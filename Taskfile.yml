@@ -57,9 +57,14 @@ tasks:
       - scripts/e2e.sh {{.CLI_ARGS}}
 
   screenshots:
-    desc: Retake the README's screenshots from the example repo into docs/images
+    desc: Retake the README's screenshots and its animated map from the example repo into docs/images
+    vars:
+      FRAMES: {sh: mktemp -d}
     cmds:
-      - SCREENSHOTS=1 scripts/e2e.sh screenshots
+      - defer: rm -rf {{.FRAMES}}
+      - SCREENSHOTS=1 DEMO_FRAMES={{.FRAMES}} scripts/e2e.sh screenshots demo
+      - go run ./scripts/gif docs/images/map-light.gif {{.FRAMES}}/light
+      - go run ./scripts/gif docs/images/map-dark.gif {{.FRAMES}}/dark
 
   release:snapshot:
     desc: Build the release archives and packages into dist/ without publishing

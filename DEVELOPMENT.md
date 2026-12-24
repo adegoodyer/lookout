@@ -31,7 +31,7 @@ scripts/             the docs check
 schema/              the config's JSON Schema - embedded for lookout check, published for editors
 tools/               go.mod of its own that pins govulncheck
 e2e/                 the Playwright tests (scripts/e2e.sh runs them against the example repo)
-examples/            a made-up repo with five projects and a worktree's changes; make-repo.sh makes it a git repo
+examples/            a made-up repo with six projects and a worktree's changes; make-repo.sh makes it a git repo
 .goreleaser.yaml     the release: tarballs, Linux packages, checksums
 .github/workflows/   CI and Image (every push and pull request), Vulnerabilities (daily too), Release and Image (on a v* tag)
 Dockerfile           the container image
@@ -50,7 +50,7 @@ task secrets   # gitleaks over every commit
 task assets    # the CSS and JavaScript into web/static/dist (task run and task build do it first)
 task build     # bin/lookout
 task e2e       # the browser tests against the example repo (needs Node and: cd e2e && npx playwright install chromium)
-task screenshots  # retake the README's screenshots from the example repo
+task screenshots  # retake the README's screenshots and its animated map from the example repo
 task release:snapshot   # the release files in dist/, without publishing
 task run       # serve this checkout on http://127.0.0.1:8080
 ```

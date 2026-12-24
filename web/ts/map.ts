@@ -72,8 +72,8 @@ function styles(): cytoscape.StylesheetStyle[] {
     { selector: "edge", style: { width: 1.5, "curve-style": "bezier", "target-arrow-shape": "triangle", "arrow-scale": 0.9, ...line(c("dim")) } },
     { selector: "edge.needs", style: { width: 2, ...line(c("body")) } },
     { selector: "edge.order", style: { "line-style": "dashed" } },
-    { selector: "edge.routed", style: { "curve-style": "round-segments", "segment-radii": 6, "segment-weights": "data(weights)", "segment-distances": "data(distances)", "edge-distances": "endpoints", "source-endpoint": "0 50%", "target-endpoint": "0 -50%" } },
-    { selector: "edge.level", style: { "source-endpoint": "50% 0", "target-endpoint": "-50% 0" } },
+    { selector: "edge.routed", style: { "curve-style": "round-segments", "segment-radii": 6, "segment-weights": "data(weights)", "segment-distances": "data(distances)", "edge-distances": "endpoints", "source-endpoint": "data(out)", "target-endpoint": "data(into)" } },
+    { selector: "edge.across", style: { "curve-style": "round-taxi", "taxi-direction": "horizontal", "taxi-turn": "-22px", "taxi-turn-min-distance": 4, "taxi-radius": 6 } },
     { selector: "edge.past", style: { display: "none" } },
     { selector: "edge.criterion", style: { "line-style": "dotted", "target-arrow-shape": "none" } },
     { selector: "edge.cycle", style: { ...line(c("warn")) } },
@@ -133,8 +133,8 @@ function elements(g: MapGraph, p: Plan, on: { order: boolean; criteria: boolean;
     const key = JSON.stringify([from, to, e.kind]);
     if (from === to || !drawn.has(from) || !drawn.has(to) || edges.has(key)) continue;
     const past = !on.finished && nodes.get(e.from)?.finished && nodes.get(e.to)?.finished;
-    const way = e.kind === "needs" || (e.kind === "order" && !boxes.has(from)) ? p.route(from, to) : undefined;
-    edges.set(key, { data: { source: from, target: to, weights: way?.weights, distances: way?.distances }, classes: [e.kind, e.cycle ? "cycle" : "", past ? "past" : "", way ? "routed" : "", way?.within && isPortfolio(g) ? "level" : "", off[e.kind]].join(" ") });
+    const way = e.kind === "needs" || (e.kind === "order" && !boxes.has(from)) ? p.route(from, to) : e.kind === "order" ? p.over(from, to) : undefined;
+    edges.set(key, { data: { source: from, target: to, weights: way?.weights, distances: way?.distances, out: way?.out, into: way?.into }, classes: [e.kind, e.cycle ? "cycle" : "", past ? "past" : "", way ? "routed" : "", p.columns.has(from) && p.columns.get(from) !== p.columns.get(to) && !way ? "across" : "", off[e.kind]].join(" ") });
   }
   return [
     ...around.map((b) => ({ data: { id: b.id, label: `${cut(b.label, Math.floor((room(b.id) + 2 * gap.pad) / 7.5) - 8)} - ${b.done} / ${b.total}`, room: `${room(b.id) + 2 * gap.pad}px` }, classes: "box", grabbable: false })),

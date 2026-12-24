@@ -3,7 +3,7 @@ const { test, expect } = require("@playwright/test");
 test("the overview lists every example project with its status", async ({ page }) => {
   await page.goto("/");
   const rows = page.locator("table.projects tbody tr");
-  await expect(rows).toHaveCount(5);
+  await expect(rows).toHaveCount(6);
   await expect(page.locator('a.pname[href="/p/example/ledger"]')).toBeVisible();
   await expect(rows.filter({ hasText: "ledger" }).locator(".pill")).toHaveText("building");
   await expect(rows.filter({ hasText: "pantry" }).locator(".pill")).toHaveText("live");
@@ -94,7 +94,7 @@ test("the filters are behind a button, and one that is on can be removed without
   await expect(page).toHaveURL(/\?status=live$/);
   await expect(rows).toHaveCount(2);
   await page.getByRole("link", { name: /status: live/ }).click();
-  await expect(rows).toHaveCount(5);
+  await expect(rows).toHaveCount(6);
 });
 
 test("a heading sorts, says which way and turns round", async ({ page }) => {
@@ -102,14 +102,14 @@ test("a heading sorts, says which way and turns round", async ({ page }) => {
   const heading = (name) => page.locator("table.projects").getByRole("columnheader", { name });
   const names = () => page.locator("table.projects a.pname").allInnerTexts();
   await expect(heading("Project")).toHaveAttribute("aria-sort", "ascending");
-  expect(await names()).toEqual(["beacon", "ledger", "pantry", "parcel", "tally"]);
+  expect(await names()).toEqual(["beacon", "ledger", "pantry", "parcel", "porch", "tally"]);
   await heading("Steps").getByRole("link").click();
   await expect(heading("Steps")).toHaveAttribute("aria-sort", "descending");
   await expect(heading("Steps")).toContainText("↓");
-  expect(await names()).toEqual(["pantry", "parcel", "ledger", "beacon", "tally"]); // no roadmap comes last
+  expect(await names()).toEqual(["pantry", "parcel", "ledger", "porch", "beacon", "tally"]); // no roadmap comes last
   await heading("Steps").getByRole("link").click();
   await expect(heading("Steps")).toHaveAttribute("aria-sort", "ascending");
-  expect(await names()).toEqual(["ledger", "parcel", "pantry", "beacon", "tally"]);
+  expect(await names()).toEqual(["porch", "ledger", "parcel", "pantry", "beacon", "tally"]);
 });
 
 test("a row shows the project's next step, which opens there", async ({ page }) => {

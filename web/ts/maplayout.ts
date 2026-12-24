@@ -63,7 +63,8 @@ export interface Unit {
   h: number;
 }
 export interface Route {
-  within: boolean; // the box both ends are in
+  out: string; // where on each step it starts and ends, from the middle
+  into: string;
   weights: string;
   distances: string;
 }
@@ -71,8 +72,10 @@ export interface Plan {
   units: Unit[];
   home: Map<string, string>; // the unit or box that stands for each step and box
   at: Map<string, Point>;
+  columns: Map<string, number>; // the column each box stands in, or on the portfolio its row
   owner: Map<string, string>; // the step each criterion is drawn under
   route(from: string, to: string): Route | undefined; // undefined: a straight line will do
+  over(from: string, to: string): Route | undefined; // the way from box to box when another stands between them
 }
 
 export const step = { w: 188, h: 56, done: 34, fold: 48 };
@@ -115,12 +118,13 @@ function fold(g: MapGraph, all: boolean, opened: Set<string>, keep: string): Uni
 }
 
 // inOrder is the boxes as they stand: a project's phases as in the doc, each with the steps it needs elsewhere just
-// before it, and those waiting on the project at the end. On the portfolio the finished projects come last.
+// before it, and those waiting on the project at the end. Finished ones come first, clear of the arrows. On the portfolio the finished projects come last.
 function inOrder(g: MapGraph, whole: Set<string>): Box[] {
   if (isPortfolio(g)) return [...g.boxes.filter((b) => !whole.has(b.id)), ...g.boxes.filter((b) => whole.has(b.id))];
   const boxOf = new Map(g.nodes.map((n) => [n.id, n.box]));
   const rest = new Set(g.boxes.filter((b) => b.other));
-  const out: Box[] = [];
+  const out = [...rest].filter((b) => whole.has(b.id));
+  for (const b of out) rest.delete(b);
   for (const b of g.boxes.filter((b) => !b.other)) {
     for (const o of rest) {
       if (g.edges.some((e) => e.kind === "needs" && boxOf.get(e.from) === o.id && boxOf.get(e.to) === b.id)) {
@@ -160,6 +164,8 @@ export function plan(g: MapGraph, on: { criteria: boolean; finished: boolean }, 
 
   const at = new Map<string, Point>();
   const spots = new Map<string, Spot>();
+  const columns = new Map<string, number>();
+  const middles = new Map<string, Point & { half: number }>(); // of each box, and half its width
   const starts: number[] = []; // where each column starts, or each row on the portfolio
   const whole = new Map(units.filter((u) => u.fold && !u.parent).map((u) => [u.id, u]));
   const inner = new Map<string, Point[]>(); // the way dagre found for an arrow past other steps in its box
@@ -175,10 +181,12 @@ export function plan(g: MapGraph, on: { criteria: boolean; finished: boolean }, 
         starts[++col] = edge;
         edge += (portfolio ? closed.h : closed.w) + apart;
       }
+      columns.set(b.id, col);
       const p = portfolio
         ? { x: closed.w / 2 + stacked * (closed.w + gap.stack), y: starts[col] + closed.h / 2 }
         : { x: starts[col] + closed.w / 2, y: closed.h / 2 + stacked * (closed.h + gap.stack) };
       at.set(b.id, p);
+      middles.set(b.id, { ...p, half: closed.w / 2 });
       spots.set(b.id, { col, box: b.id, top: p.y - closed.h / 2, bottom: p.y + closed.h / 2 });
       stacked++;
       continue;
@@ -187,6 +195,7 @@ export function plan(g: MapGraph, on: { criteria: boolean; finished: boolean }, 
     if (!mine.length) continue;
     stacked = 0;
     starts[++col] = edge;
+    columns.set(b.id, col);
     const d = new Graph();
     d.setGraph({ rankdir: portfolio ? "LR" : "TB", nodesep: 20, ranksep: portfolio ? 40 : 26 });
     d.setDefaultEdgeLabel(() => ({}));
@@ -198,6 +207,7 @@ export function plan(g: MapGraph, on: { criteria: boolean; finished: boolean }, 
     }
     layout(d);
     const size = d.graph() as unknown as { width: number; height: number };
+    middles.set(b.id, { x: edge + size.width / 2, y: size.height / 2, half: size.width / 2 + gap.pad });
     // a row is the steps dagre put level with each other: arrows run between the rows
     const rows = new Map<number, { top: number; bottom: number }>();
     const level = (y: number) => (portfolio ? 0 : Math.round(y));
@@ -238,14 +248,27 @@ export function plan(g: MapGraph, on: { criteria: boolean; finished: boolean }, 
   };
   const height = new Map(units.map((u) => [u.id, u.h]));
 
+  const between = (i: number, from: string) => (starts[i] ?? edge) - apart / 2 + [0, 6, -6, 9, -9][lane(`gap ${i}`, from) % 5];
+
+  function over(from: string, to: string): Route | undefined {
+    const [a, z] = [middles.get(from), middles.get(to)];
+    const [c1, c2] = [columns.get(from), columns.get(to)];
+    if (!a || !z || c1 === undefined || c2 === undefined || c2 - c1 < 2 || portfolio) return undefined;
+    const y = -58 - (lane("top", from) % 6) * 7;
+    const [x1, x2] = [between(c1 + 1, from), between(c2, from)];
+    return bend({ x: a.x + a.half, y: a.y }, { x: z.x - z.half, y: z.y }, [{ x: x1, y: a.y }, { x: x1, y }, { x: x2, y }, { x: x2, y: z.y }], `${a.half}px 0px`, `${-z.half}px 0px`);
+  }
+
   function route(from: string, to: string): Route | undefined {
     const [a, z] = [spots.get(from), spots.get(to)];
     if (!a || !z) return undefined;
     const past = inner.get(JSON.stringify([from, to]));
+    // in pixels: a share of the height would count the border, which differs from step to step, and tilt the lines
+    const down = [`0px ${height.get(from)! / 2}px`, `0px ${-height.get(to)! / 2}px`] as const;
     if (past) {
       const [p, q] = [at.get(from)!, at.get(to)!];
-      if (portfolio) return bend({ x: p.x + step.w / 2, y: p.y }, { x: q.x - step.w / 2, y: q.y }, past, true);
-      return bend({ x: p.x, y: p.y + height.get(from)! / 2 }, { x: q.x, y: q.y - height.get(to)! / 2 }, past, true);
+      if (portfolio) return bend({ x: p.x + step.w / 2, y: p.y }, { x: q.x - step.w / 2, y: q.y }, past, `${step.w / 2}px 0px`, `${-step.w / 2}px 0px`);
+      return bend({ x: p.x, y: p.y + height.get(from)! / 2 }, { x: q.x, y: q.y - height.get(to)! / 2 }, past, ...down);
     }
     if (a.box === z.box || a.col === z.col) return undefined;
     const s = { x: at.get(from)!.x, y: at.get(from)!.y + height.get(from)! / 2 };
@@ -260,33 +283,30 @@ export function plan(g: MapGraph, on: { criteria: boolean; finished: boolean }, 
         points.push({ x: s.x, y: out }, { x, y: out }, { x, y: into }, { x: t.x, y: into });
       }
     } else {
-      const between = (i: number) => {
-        const x = (starts[i] ?? edge) - apart / 2;
-        return x + [0, 6, -6, 9, -9][lane(`gap ${i}`, from) % 5];
-      };
       const right = z.col > a.col;
       const [g1, g2] = [right ? a.col + 1 : a.col, right ? z.col : z.col + 1];
       const out = a.bottom + 11;
       const into = z.top - 12;
-      points.push({ x: s.x, y: out }, { x: between(g1), y: out });
+      points.push({ x: s.x, y: out }, { x: between(g1, from), y: out });
       if (g1 !== g2) {
         const y = -58 - (lane("top", from) % 6) * 7; // over the boxes and their titles
-        points.push({ x: between(g1), y }, { x: between(g2), y });
+        points.push({ x: between(g1, from), y }, { x: between(g2, from), y });
       }
-      points.push({ x: between(g2), y: into }, { x: t.x, y: into });
+      points.push({ x: between(g2, from), y: into }, { x: t.x, y: into });
     }
-    return bend(s, t, points, false);
+    return bend(s, t, points, ...down);
   }
-  return { units, home, at, owner, route };
+  return { units, home, at, columns, owner, route, over };
 }
 
 // bend is a way through points as Cytoscape takes it: how far along the straight line each is, and how far to the side.
-function bend(s: Point, t: Point, points: Point[], within: boolean): Route {
+function bend(s: Point, t: Point, points: Point[], out: string, into: string): Route {
   const [dx, dy] = [t.x - s.x, t.y - s.y];
   const long = Math.hypot(dx, dy) || 1;
   const n = (v: number) => v.toFixed(4);
   return {
-    within,
+    out,
+    into,
     weights: points.map((p) => n(((p.x - s.x) * dx + (p.y - s.y) * dy) / long ** 2)).join(" "),
     distances: points.map((p) => n(((p.y - s.y) * dx - (p.x - s.x) * dy) / long)).join(" "),
   };

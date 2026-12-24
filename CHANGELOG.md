@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+- porch, an example project whose roadmap shows the dependency map with phases that overlap. The README has an animated picture of it
+- how to use lookout with Claude Code, in the README
+
+### Fixed
+- a dashed arrow on the map could run behind another box, once finished phases were folded or where another project's steps stood between two phases
+- long arrows on the map tilted by a pixel or two
+
 ## [0.5.1] - 2026-12-24
 
 ### Added

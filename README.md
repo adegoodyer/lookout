@@ -7,15 +7,22 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/adegoodyer/lookout.svg)](https://pkg.go.dev/github.com/adegoodyer/lookout)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-lookout is a live, read-only board over the planning docs in your git repos: each project's README, specification, acceptance tests, roadmap and decision records. It reads them from your main checkout and from every worktree, so when you or a coding agent edit a roadmap in a worktree, the board shows it within a second, long before the change is merged. It runs as a container on your own machine, with your repos mounted read-only.
+**A live board for projects you build with [Claude Code](https://claude.com/product/claude-code).** Claude Code is Anthropic's coding agent. When it works from a written plan, the plan lives in Markdown files in your repo: a specification, acceptance tests, a roadmap and decision records. lookout shows all of them on one page and updates it as Claude edits them.
+
+With several Claude sessions running, each in a git worktree of its own, it's hard to know how far each one has got. lookout reads your main checkout and every worktree, so when Claude ticks a step in any of them the board shows it within a second, long before the change is merged. You can see what each session is changing, what comes next and which steps are waiting for you.
+
+It runs as a container on your own machine with your repos mounted read-only. It reads files and nothing else: it doesn't connect to Claude, needs no API key and works just as well for docs you or another agent write.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
-  <img alt="lookout's overview of the example repo: a strip saying what is waiting, what the checks found and what changed last, then the projects with their status, current phase, steps done, criteria ticked, decision records, open questions and what the checks found; one is a draft that exists only in a worktree" src="docs/images/overview-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/map-dark.gif">
+  <img alt="The map of an example project as its roadmap is edited: a row is ticked in the file, the step on the map turns to done, the steps that were waiting for it stop being blocked and finished phases fold into one box" src="docs/images/map-light.gif">
 </picture>
+
+*An example project's map while steps are ticked in its roadmap. The line at the top is the row being saved.*
 
 - [Status](#status)
 - [What It Does](#what-it-does)
+- [Using It with Claude Code](#using-it-with-claude-code)
 - [How It Works](#how-it-works)
 - [Running It](#running-it)
 - [Settings](#settings)
@@ -50,20 +57,39 @@ lookout is a live, read-only board over the planning docs in your git repos: eac
 | nothing stored | no database and no files written: every page is built from your repos, so a restart shows the same board |
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
+  <img alt="lookout's overview of the example repo: a strip saying what is waiting, what the checks found and what changed last, then the projects with their status, current phase, steps done, criteria ticked, decision records, open questions and what the checks found; one is a draft that exists only in a worktree" src="docs/images/overview-light.png">
+</picture>
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/project-dark.png">
   <img alt="A project page: the version switcher between the main checkout and a worktree, tabs for each doc, the roadmap's phases with each step's status and a link to open it on GitHub and the README's facts" src="docs/images/project-light.png">
 </picture>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/map-dark.png">
-  <img alt="A project's dependency map: its finished phase folded into one small box beside the phase in progress, each step there with its number, title and status, a solid arrow from another project's step to the blocked step that needs it and a panel describing the selected step" src="docs/images/map-light.png">
-</picture>
+## Using It with Claude Code
+lookout shows what is in the files, so Claude has to keep them up to date as it works. The way to ask for that is your repo's `CLAUDE.md`, the file of instructions Claude Code reads at the start of every session. This is an example to copy and change:
+
+```markdown
+## Planning docs
+- each project keeps its plan in `docs/`: `01-specification.md`, `02-user-acceptance-tests.md`, `03-roadmap.md` and a decision record per choice in `docs/adr/`
+- tick a roadmap step as soon as it's done, with the date: `| ✅ 2027-01-10 | 1.1 | ...`. Do the same for each acceptance criterion it meets
+- mark a step only I can do with **you** in bold
+- work on each change in a git worktree of its own
+```
+
+Then keep lookout open while Claude works:
+- **the overview** shows each project's progress and its next step
+- **Worktrees** shows which sessions are active and what each has changed, with a live diff
+- **Activity** lists each step and criterion as it's ticked
+- **Your steps** collects everything waiting for you, across all your projects
+
+[How lookout Reads Your Docs](docs/doc-layout.md) has the full layout, with an example of each file.
 
 ## How It Works
 lookout is one Go binary in a small container. It reads your repos through read-only mounts, at the same paths as on your machine so that each worktree's link back to its repo still works. It watches the directories that hold your docs, parses each change into a model kept in memory and sends the update to open pages. Where your docs live and how they are laid out comes from a config file, with a default layout (`docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/`) that you can change per repo. [How lookout Reads Your Docs](docs/doc-layout.md) explains what it takes from each file.
 
 ## Running It
-To try it on the example repo in this repository - five made-up projects and a worktree - with Docker and Git:
+To try it on the example repo in this repository - six made-up projects and a worktree - with Docker and Git:
 
 ```bash
 git clone https://github.com/adegoodyer/lookout
@@ -101,7 +127,7 @@ Environment variables, checked at start-up. A bad value stops the start and name
 | `LOOKOUT_TOKEN_FILE` | - | a file holding an access token of at least 32 characters (`openssl rand -hex 32`). When it is set, every page asks for the token once per browser |
 
 ## Your Steps
-A roadmap often mixes work an agent or a colleague does with steps only you can do, such as making a token or trying a release. Mark yours with **you** in bold, in the step or in its tick cell:
+A roadmap often mixes work Claude or a colleague does with steps only you can do, such as making a token or trying a release. Mark yours with **you** in bold, in the step or in its tick cell:
 
 ```markdown
 | ⬜ | 2.1 | **you - the deploy key**: made and added to the repo |
@@ -149,3 +175,5 @@ Ideas, bug reports and pull requests are welcome - see [CONTRIBUTING.md](CONTRIB
 
 ## Licence
 [MIT](LICENSE)
+
+lookout is an independent project. It isn't made or endorsed by Anthropic. Claude is a trademark of Anthropic.
