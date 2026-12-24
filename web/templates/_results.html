@@ -1,5 +1,5 @@
 {{define "result-text"}}{{range .Parts}}{{if .Hit}}<mark>{{.Text}}</mark>{{else}}{{.Text}}{{end}}{{end}}{{end}}
-{{define "result-body"}}{{if .ID}}<span class="item-id">{{.ID}}</span> {{end}}<span class="r-text">{{template "result-text" .}}</span> <span class="r-meta">{{if .Where}}{{.Where}}{{else}}{{.State}}{{end}}{{if .Worktree}} · {{.Worktree}}{{end}}</span>{{end}}
+{{define "result-body"}}{{if .ID}}<span class="item-id">{{if eq .Kind "Decisions"}}ADR {{end}}{{.ID}}</span> {{end}}<span class="r-text">{{template "result-text" .}}</span> <span class="r-meta">{{if .Where}}{{.Where}}{{else}}{{.State}}{{end}}{{if .Worktree}} · {{.Worktree}}{{end}}</span>{{end}}
 {{define "result-count"}}{{if lt .Shown .Total}}The first {{.Shown}} of {{.Total}} results - another word narrows them{{else}}{{plural .Total "result" "results"}}{{end}}{{end}}
 {{define "palette-results"}}{{if .Query}}{{if .Groups}}
 <div role="listbox" id="palette-list" aria-label="Results">{{$n := 0}}{{range $g, $x := .Groups}}

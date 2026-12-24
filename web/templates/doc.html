@@ -5,6 +5,10 @@
     <code>{{.Doc.Rel}}</code>
     {{if .Doc.Changed}}<span class="pill warn">changed in {{.V.Checkout}}</span>{{end}}
     {{with .Doc.FileURL}}<a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}
+    {{if or .Prev .Next}}{{$base := printf "/p/%s/%s/doc/" (esc .P.Repo) (esc .P.Name)}}<nav class="step-to" aria-label="Previous and next decision">
+      {{with .Prev}}<a href="{{$base}}{{.Key}}{{$.Data.Query}}" title="{{.ADR.Title}}"><span aria-hidden="true">←&nbsp;</span>{{.Title}}</a>{{end}}
+      {{with .Next}}<a href="{{$base}}{{.Key}}{{$.Data.Query}}" title="{{.ADR.Title}}">{{.Title}}<span aria-hidden="true">&nbsp;→</span></a>{{end}}
+    </nav>{{end}}
   </div>
   {{if .Doc.Changed}}{{$u := printf "/p/%s/%s/doc/%s" (esc .P.Repo) (esc .P.Name) .Doc.Key}}<nav class="versions mb-5" aria-label="Show">
     <a href="{{$u}}?v={{qesc .V.Checkout}}"{{if not .Diff}} aria-current="true"{{end}}>Document</a>
@@ -20,4 +24,8 @@
   {{else}}<p>Only the spacing changed.</p>{{end}}
   {{else}}<div class="prose">{{html .Doc.HTML}}</div>{{end}}
 </article>
+{{if or .Prev .Next}}{{$base := printf "/p/%s/%s/doc/" (esc .P.Repo) (esc .P.Name)}}<nav class="pager" aria-label="Other decisions">
+  {{with .Prev}}<a rel="prev" href="{{$base}}{{.Key}}{{$.Data.Query}}"><small><span aria-hidden="true">←</span> Previous · {{.Title}}</small>{{.ADR.Title}}</a>{{end}}
+  {{with .Next}}<a rel="next" class="next" href="{{$base}}{{.Key}}{{$.Data.Query}}"><small>Next · {{.Title}} <span aria-hidden="true">→</span></small>{{.ADR.Title}}</a>{{end}}
+</nav>{{end}}
 {{end}}{{end}}

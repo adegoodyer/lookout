@@ -40,7 +40,7 @@ func TestFind(t *testing.T) {
 		{"ledger", KindProject, "/p/example/ledger"},
 		{"ledger budget", KindStep, "/p/example/ledger#step-2.2"},
 	} {
-		r := x.Find(c.query)
+		r := x.Find(c.query, "")
 		if len(r.Groups) == 0 {
 			t.Errorf("%q found nothing", c.query)
 			continue
@@ -50,7 +50,7 @@ func TestFind(t *testing.T) {
 		}
 	}
 	for _, q := range []string{"", "   ", "nosuchword", "budget nosuchword"} {
-		if r := x.Find(q); r.Total != 0 || len(r.Groups) != 0 {
+		if r := x.Find(q, ""); r.Total != 0 || len(r.Groups) != 0 {
 			t.Errorf("%q found %d", q, r.Total)
 		}
 	}
@@ -61,7 +61,7 @@ func TestProjectName(t *testing.T) {
 	b := testBoard()
 	other := &board.View{Checkout: board.MainCheckout, Roadmap: docs.Roadmap{Phases: []docs.Phase{{Steps: []docs.Step{{ID: "2.1", Text: "ledger sync"}}}}}}
 	b.Projects = append([]*board.Project{{Repo: "example", Name: "alpha", Main: other}}, b.Projects...)
-	if g := New(b).Find("ledger 2.1").Groups[0]; g.Project != "ledger" {
+	if g := New(b).Find("ledger 2.1", "").Groups[0]; g.Project != "ledger" {
 		t.Errorf("first is %s's", g.Project)
 	}
 }
@@ -69,7 +69,7 @@ func TestProjectName(t *testing.T) {
 // A worktree's version adds only what differs: the step it ticked, not the one it left alone.
 func TestWorktree(t *testing.T) {
 	x := New(testBoard())
-	r := x.Find("budget category")
+	r := x.Find("budget category", "")
 	if r.Total != 2 {
 		t.Fatalf("%d results, want the main checkout's and the worktree's", r.Total)
 	}
@@ -77,7 +77,7 @@ func TestWorktree(t *testing.T) {
 	if got.Worktree != "feature-budget" || got.State != "done" || got.URL != "/p/example/ledger?v=feature-budget#step-2.2" {
 		t.Errorf("%+v", got.Entry)
 	}
-	if r := x.Find("statements bank"); r.Total != 1 {
+	if r := x.Find("statements bank", ""); r.Total != 1 {
 		t.Errorf("an unchanged step came up %d times", r.Total)
 	}
 }
@@ -104,8 +104,26 @@ func TestMostResults(t *testing.T) {
 		ph.Steps = append(ph.Steps, docs.Step{ID: fmt.Sprintf("1.%d", i), Text: fmt.Sprintf("same words %d", i)})
 	}
 	v.Roadmap.Phases = []docs.Phase{ph}
-	r := New(&board.Board{Projects: []*board.Project{{Repo: "r", Name: "p", Main: v}}}).Find("same")
+	r := New(&board.Board{Projects: []*board.Project{{Repo: "r", Name: "p", Main: v}}}).Find("same", "")
 	if r.Total != 200 || r.Shown != Most {
 		t.Errorf("%d of %d", r.Shown, r.Total)
+	}
+}
+
+// A search from a project's page puts that project first, unless the words name another.
+func TestFindNearby(t *testing.T) {
+	view := func(name string) *board.Project {
+		v := &board.View{Docs: []*board.Doc{{Key: "adr-0001", Kind: "adr", ADR: &docs.ADR{Number: 1, Title: "Postgres for storage"}}}}
+		return &board.Project{Repo: "r", Name: name, Main: v}
+	}
+	x := New(&board.Board{Projects: []*board.Project{view("ledger"), view("pantry")}})
+	for _, c := range []struct{ query, in, want string }{
+		{"postgres", "", "ledger"},
+		{"postgres", "/p/r/pantry", "pantry"},
+		{"ledger postgres", "/p/r/pantry", "ledger"},
+	} {
+		if g := x.Find(c.query, c.in).Groups[0]; g.Project != c.want {
+			t.Errorf("%q from %q: %s first, want %s", c.query, c.in, g.Project, c.want)
+		}
 	}
 }

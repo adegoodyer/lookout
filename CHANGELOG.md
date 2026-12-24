@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+- a Decisions page for each project, listing every decision record with its title, date and status, and links to the previous and next one on each record
+
+### Changed
+- a click anywhere on a project's row opens it, not only on its name
+- a project's decision records are one Decisions tab, not a tab each, and are labelled "ADR 0004" rather than "0004". The tabs wrap rather than scroll sideways
+- the search button says Search and Ctrl K on wider screens, and a search from a project's page puts that project's results first
+- the overview and Worktrees are cards on a tablet as well as a phone, and a card leaves out what a project has nothing for
+
+### Fixed
+- words in the overview's narrow columns broke in the middle on a tablet or a small window
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

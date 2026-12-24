@@ -138,6 +138,48 @@ type Doc struct {
 // Text is a changed doc as it is now.
 func (d *Doc) Text() string { return d.text }
 
+// Records are the decision records, in number order as they are in the folder.
+func (v *View) Records() []*Doc {
+	var out []*Doc
+	for _, d := range v.Docs {
+		if d.ADR != nil {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// Newest are the last n decision records, the newest first.
+func (v *View) Newest(n int) []*Doc {
+	all := v.Records()
+	var out []*Doc
+	for i := len(all) - 1; i >= 0 && len(out) < n; i-- {
+		out = append(out, all[i])
+	}
+	return out
+}
+
+// DecisionDocs is everything in the decisions folder: the records, and any index or template beside them.
+func (v *View) DecisionDocs() []*Doc {
+	var out []*Doc
+	for _, d := range v.Docs {
+		if d.Kind == "adr" {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// DecisionsChanged says whether a worktree changed anything in the decisions folder.
+func (v *View) DecisionsChanged() bool {
+	for _, d := range v.DecisionDocs() {
+		if d.Changed {
+			return true
+		}
+	}
+	return false
+}
+
 // Doc finds a tab by its key; nil when there is none.
 func (v *View) Doc(key string) *Doc {
 	for _, d := range v.Docs {
@@ -478,7 +520,7 @@ func title(d repos.Doc, src []byte) string {
 	}
 	if src != nil {
 		if a := docs.ParseADR(d.Rel, src); a.Number > 0 {
-			return fmt.Sprintf("%04d", a.Number)
+			return fmt.Sprintf("ADR %04d", a.Number)
 		}
 	}
 	return path.Base(d.Rel)

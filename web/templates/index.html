@@ -30,19 +30,19 @@
     <th scope="col">Checks</th>
   </tr></thead>
   <tbody>
-  {{range .Rows}}<tr>
+  {{range .Rows}}<tr class="row-link">
     <th scope="row">
       <a class="pname" href="/p/{{esc .P.Repo}}/{{esc .P.Name}}">{{.P.Name}}</a>
       {{if gt (len $.Data.Repos) 1}}<small class="block text-dim">{{.P.Repo}}</small>{{end}}
       {{$p := .P}}{{if .P.Draft}}<span class="pill warn">draft in {{.V.Checkout}}</span>{{else}}{{range .P.Worktrees}}<a class="changed" href="/p/{{esc $p.Repo}}/{{esc $p.Name}}?v={{qesc .Checkout}}">changed in {{.Checkout}}</a>{{end}}{{end}}
     </th>
-    <td data-label="Status">{{if .S.Status}}<span class="pill s-{{.S.Status}}">{{.S.Status}}</span>{{else}}<span class="text-dim">no status</span>{{end}}</td>
-    <td data-label="Phase">{{if .S.PhaseID}}{{with phaseid .S.PhaseID}}<span class="font-mono text-[0.78rem] text-dim">{{.}}</span> {{end}}{{.S.PhaseTitle}}{{else if .S.StepsTotal}}<span class="text-dim">all steps done</span>{{else}}<span class="text-dim">no roadmap</span>{{end}}</td>
-    <td data-label="Steps">{{if .S.StepsTotal}}<span class="count">{{.S.StepsDone}} / {{.S.StepsTotal}}</span><progress max="{{.S.StepsTotal}}" value="{{.S.StepsDone}}" aria-label="steps done"></progress>{{else}}<span class="text-dim">-</span>{{end}}</td>
-    <td data-label="Acceptance">{{if .S.UATTotal}}<span class="count">{{.S.UATDone}} / {{.S.UATTotal}}</span><progress max="{{.S.UATTotal}}" value="{{.S.UATDone}}" aria-label="criteria ticked"></progress>{{else}}<span class="text-dim">-</span>{{end}}</td>
-    <td data-label="Decisions">{{if or .S.ADRAccepted .S.ADRProposed .S.ADROther}}{{.S.ADRAccepted}} accepted{{if .S.ADRProposed}}<span class="block text-warn">{{.S.ADRProposed}} proposed</span>{{end}}{{else}}<span class="text-dim">-</span>{{end}}</td>
-    <td data-label="Questions">{{if .S.QuestionsOpen}}<span class="text-warn">{{.S.QuestionsOpen}} open</span>{{else}}<span class="text-dim">none open</span>{{end}}</td>
-    <td data-label="Checks">{{if .S.Warnings}}<span class="block text-warn">{{plural .S.Warnings "warning" "warnings"}}</span>{{end}}{{if .S.Infos}}<span class="block">{{plural .S.Infos "note" "notes"}}</span>{{end}}{{if not .V.Findings}}<span class="text-dim">nothing found</span>{{end}}</td>
+    <td data-label="Status"{{if not .S.Status}} class="nil"{{end}}>{{if .S.Status}}<span class="pill s-{{.S.Status}}">{{.S.Status}}</span>{{else}}<span class="text-dim">no status</span>{{end}}</td>
+    <td data-label="Phase"{{if not .S.StepsTotal}} class="nil"{{end}}>{{if .S.PhaseID}}{{with phaseid .S.PhaseID}}<span class="font-mono text-[0.78rem] text-dim">{{.}}</span> {{end}}{{.S.PhaseTitle}}{{else if .S.StepsTotal}}<span class="text-dim">all steps done</span>{{else}}<span class="text-dim">no roadmap</span>{{end}}</td>
+    <td data-label="Steps"{{if not .S.StepsTotal}} class="nil"{{end}}>{{if .S.StepsTotal}}<span class="count">{{.S.StepsDone}} / {{.S.StepsTotal}}</span><progress max="{{.S.StepsTotal}}" value="{{.S.StepsDone}}" aria-label="steps done"></progress>{{else}}<span class="text-dim">-</span>{{end}}</td>
+    <td data-label="Acceptance"{{if not .S.UATTotal}} class="nil"{{end}}>{{if .S.UATTotal}}<span class="count">{{.S.UATDone}} / {{.S.UATTotal}}</span><progress max="{{.S.UATTotal}}" value="{{.S.UATDone}}" aria-label="criteria ticked"></progress>{{else}}<span class="text-dim">-</span>{{end}}</td>
+    <td data-label="Decisions"{{if not (or .S.ADRAccepted .S.ADRProposed .S.ADROther)}} class="nil"{{end}}>{{if or .S.ADRAccepted .S.ADRProposed .S.ADROther}}{{.S.ADRAccepted}} accepted{{if .S.ADRProposed}}<span class="block text-warn">{{.S.ADRProposed}} proposed</span>{{end}}{{else}}<span class="text-dim">-</span>{{end}}</td>
+    <td data-label="Questions"{{if not .S.QuestionsOpen}} class="nil"{{end}}>{{if .S.QuestionsOpen}}<span class="text-warn">{{.S.QuestionsOpen}} open</span>{{else}}<span class="text-dim">none open</span>{{end}}</td>
+    <td data-label="Checks"{{if not .V.Findings}} class="nil"{{end}}>{{if .S.Warnings}}<span class="block text-warn">{{plural .S.Warnings "warning" "warnings"}}</span>{{end}}{{if .S.Infos}}<span class="block">{{plural .S.Infos "note" "notes"}}</span>{{end}}{{if not .V.Findings}}<span class="text-dim">nothing found</span>{{end}}</td>
   </tr>{{end}}
   </tbody>
 </table>

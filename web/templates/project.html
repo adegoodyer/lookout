@@ -61,11 +61,12 @@
     </section>
 
     <section class="panel" aria-labelledby="adr-h">
-      <div class="panel-h"><h2 id="adr-h">Decision records</h2><span class="count">{{len .V.ADRs}}</span></div>
-      {{if .V.ADRs}}<ul class="adrs">{{range .V.ADRs}}<li>
-        <a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}/doc/adr-{{printf "%04d" .Number}}{{$q}}"><span class="item-id">{{printf "%04d" .Number}}</span> {{.Title}}</a>
-        <span class="adr-status {{if eq .Status "proposed"}}text-warn{{else if eq .Status "accepted"}}text-ok{{else}}text-dim{{end}}">{{or .Status "no status"}}</span>
-      </li>{{end}}</ul>{{else}}<p class="px-4 py-3 text-dim">None.</p>{{end}}
+      {{$n := len .V.Records}}<div class="panel-h"><h2 id="adr-h">Decision records</h2><span class="count">{{if gt $n 8}}newest 8 of {{end}}{{$n}}</span></div>
+      {{if $n}}<ul class="adrs">{{range .V.Newest 8}}<li class="row-link">
+        <a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}/doc/{{.Key}}{{$q}}"><span class="item-id">{{.Title}}</span> {{.ADR.Title}}</a>
+        {{template "adr-status" .ADR.Status}}
+      </li>{{end}}</ul>
+      {{if gt $n 8}}<p class="panel-more"><a href="/p/{{esc .P.Repo}}/{{esc .P.Name}}/decisions{{.Query}}">All {{$n}} decisions</a></p>{{end}}{{else}}<p class="px-4 py-3 text-dim">None.</p>{{end}}
     </section>
   </div>
 </div>

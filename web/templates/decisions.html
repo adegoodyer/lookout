@@ -1,0 +1,11 @@
+{{define "content"}}{{with .Data}}
+{{template "project-head" .}}
+{{$p := .P}}{{$q := .Query}}
+<section class="panel mt-4" aria-labelledby="adr-h">
+  <div class="panel-h"><h2 id="adr-h">Decision records (ADRs)</h2><span class="count">{{len .V.Records}}</span></div>
+  {{if .V.DecisionDocs}}<ul class="adrs wide">{{range .V.DecisionDocs}}<li class="row-link">
+    <a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}/doc/{{.Key}}{{$q}}"><span class="item-id">{{.Title}}</span>{{if .ADR}} {{.ADR.Title}}{{end}}</a>
+    <span class="adr-side">{{if .Changed}}<span class="changed-mark">changed</span>{{end}}{{if .ADR}}{{with .ADR.Date}}<span class="count">{{.}}</span>{{end}}{{template "adr-status" .ADR.Status}}{{else if .Problem}}<span class="text-warn">{{.Problem}}</span>{{else}}<span class="text-dim">not a record</span>{{end}}</span>
+  </li>{{end}}</ul>{{else}}<p class="px-4 py-3 text-dim">None.</p>{{end}}
+</section>
+{{end}}{{end}}

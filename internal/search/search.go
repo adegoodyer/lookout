@@ -3,6 +3,8 @@
 package search
 
 import (
+	"fmt"
+	"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -26,6 +28,7 @@ const (
 	// Most is how many results a search returns; Total says how many there were.
 	Most     = 60
 	maxWords = 10
+	nearby   = 8   // more than how well a word fits decides, less than a number or a project named
 	excerpt  = 160 // how much of a long text a result shows
 )
 
@@ -41,6 +44,7 @@ type Entry struct {
 	Text     string
 	URL      string
 
+	page                       string // its project's page, whatever the version
 	text, id, project, context string // lower case, for matching
 }
 
@@ -64,6 +68,7 @@ func New(b *board.Board) *Index {
 			}
 			known[k] = true
 			e.Repo, e.Project = p.Repo, p.Name
+			e.page = "/p/" + url.PathEscape(p.Repo) + "/" + url.PathEscape(p.Name)
 			if v.Worktree {
 				e.Worktree = v.Checkout
 			}
@@ -102,7 +107,7 @@ func New(b *board.Board) *Index {
 			for _, d := range v.Docs {
 				u := board.PageURL(p, v, d.Key)
 				if a := d.ADR; a != nil {
-					add(v, first, Entry{Kind: KindDecision, ID: d.Title, State: a.Status, Text: a.Title, URL: u})
+					add(v, first, Entry{Kind: KindDecision, ID: fmt.Sprintf("%04d", a.Number), State: a.Status, Text: a.Title, URL: u})
 				}
 				for _, h := range d.Headings {
 					if h.Level == 1 && d.ADR != nil {
@@ -159,8 +164,9 @@ type Results struct {
 }
 
 // Find returns the entries that have every word of the query, in their text or in what they belong to: "ledger 2.1"
-// is step or criterion 2.1 of ledger.
-func (x *Index) Find(query string) Results {
+// is step or criterion 2.1 of ledger. in is the page of the project being read, or "": its entries come before others
+// that match as well.
+func (x *Index) Find(query, in string) Results {
 	words := strings.Fields(strings.ToLower(query))
 	if len(words) > maxWords {
 		words = words[:maxWords]
@@ -173,6 +179,9 @@ func (x *Index) Find(query string) Results {
 	var hits []hit
 	for i := range x.entries {
 		if s := score(&x.entries[i], words); s > 0 {
+			if in != "" && x.entries[i].page == in {
+				s += nearby
+			}
 			hits = append(hits, hit{i, s})
 		}
 	}

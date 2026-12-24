@@ -46,6 +46,9 @@ function problem(text: string): void {
   }
 }
 
+// the page of the project being read, whose results come first
+const here = () => /^\/p\/[^/]+\/[^/]+/.exec(location.pathname)?.[0] ?? "";
+
 async function ask(): Promise<void> {
   asking?.abort();
   const mine = (asking = new AbortController());
@@ -55,7 +58,7 @@ async function ask(): Promise<void> {
     return;
   }
   try {
-    const res = await fetch("/search", { method: "POST", body: new URLSearchParams({ q }), signal: mine.signal });
+    const res = await fetch("/search", { method: "POST", body: new URLSearchParams({ q, in: here() }), signal: mine.signal });
     const body = await res.text();
     if (mine.signal.aborted) {
       return;

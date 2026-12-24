@@ -109,6 +109,22 @@ type projectPage struct {
 	Gone  string // the worktree asked for, when it has no version of this project any more; the main one shows instead
 	Ended bool   // and the worktree itself was removed
 	live  page
+
+	Decisions  bool       // the list of decision records is open
+	Prev, Next *board.Doc // the records either side of the open one
+}
+
+// decisions lists every decision record of a project.
+func (s *Server) decisions(w http.ResponseWriter, r *http.Request) {
+	pp, ok := s.lookup(w, r)
+	if !ok {
+		return
+	}
+	pp.Decisions = true
+	p := pp.live
+	p.Title = "Decisions - " + pp.P.Name
+	p.Data = pp
+	s.render(w, "decisions", p)
 }
 
 func (s *Server) project(w http.ResponseWriter, r *http.Request) {
@@ -138,6 +154,20 @@ func (s *Server) doc(w http.ResponseWriter, r *http.Request) {
 		pp.Diff = true
 		if pp.Doc.Base != nil && pp.Doc.Problem == "" {
 			pp.Hunks = diff.Words(string(pp.Doc.Base), pp.Doc.Text())
+		}
+	}
+	if pp.Doc.ADR != nil {
+		all := pp.V.Records()
+		for i, d := range all {
+			if d != pp.Doc {
+				continue
+			}
+			if i > 0 {
+				pp.Prev = all[i-1]
+			}
+			if i+1 < len(all) {
+				pp.Next = all[i+1]
+			}
 		}
 	}
 	p := pp.live

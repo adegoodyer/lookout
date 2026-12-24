@@ -56,3 +56,26 @@ test("a search query in the URL never reaches the log", async ({ page }) => {
   await page.goto("/?q=secret-search-text");
   await expect(page.locator("h1")).toHaveText("Projects");
 });
+
+test("a click anywhere on a project's row opens it, and the row's own links still work", async ({ page }) => {
+  await page.goto("/");
+  const ledger = page.locator("table.board tbody tr").filter({ hasText: "ledger" });
+  await ledger.click(); // the middle of the row, well away from its name
+  await expect(page).toHaveURL(/\/p\/example\/ledger$/);
+  await page.goBack();
+  await ledger.getByRole("link", { name: "changed in feature-search" }).click();
+  await expect(page).toHaveURL(/\/p\/example\/ledger\?v=feature-search$/);
+});
+
+test("the decisions are one tab, and each leads to the next", async ({ page }) => {
+  await page.goto("/p/example/ledger");
+  const tabs = page.locator(".tabs");
+  await expect(tabs).not.toContainText("ADR");
+  await tabs.getByRole("link", { name: /^Decisions/ }).click();
+  await expect(page).toHaveURL(/\/ledger\/decisions$/);
+  await page.getByRole("link", { name: /^ADR 0001/ }).click();
+  await expect(tabs.locator("[aria-current]")).toContainText("Decisions");
+  await page.locator('.pager a[rel="next"]').click();
+  await expect(page).toHaveURL(/adr-0002$/);
+  await expect(page.locator('.pager a[rel="prev"]')).toContainText("ADR 0001");
+});
