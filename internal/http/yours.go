@@ -3,8 +3,8 @@ package http
 import (
 	"net/http"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/docs"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/docs"
 )
 
 // mine is a step marked as the reader's own, still open.
@@ -23,13 +23,14 @@ type yoursPage struct {
 	Repos  bool
 	Word   string
 	Notice string
+	Feed   feed
 }
 
-// yours lists every open step marked as the reader's own, in the default version of each project.
+// yours is the home page. It lists every open step marked as the reader's own, in the default version of each project.
 func (s *Server) yours(w http.ResponseWriter, _ *http.Request) {
-	p := s.livePage("Your steps")
+	p := s.livePage("Next steps")
 	b := s.opts.Boards.Current()
-	out := yoursPage{Repos: len(b.Repos) > 1, Word: s.opts.Yours, Notice: s.opts.Boards.Notice()}
+	out := yoursPage{Repos: len(b.Repos) > 1, Word: s.opts.Yours, Notice: s.opts.Boards.Notice(), Feed: s.feed(b, onOverview, nil)}
 	for _, pr := range b.Projects {
 		v := pr.Default()
 		if v == nil || v.Summary.Next == nil {

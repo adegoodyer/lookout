@@ -2,7 +2,7 @@
 - [ledger](#ledger)
 
 ## Overview
-A made-up app for lookout's tests.
+A made-up app for Overwatch's tests.
 
 Status: **live** - the paragraph says live, but the facts table wins.
 

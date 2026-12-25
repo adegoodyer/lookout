@@ -1,4 +1,4 @@
-// Package hosts decides which Host headers lookout answers. A local web app is open to DNS rebinding: a page on
+// Package hosts decides which Host headers overwatch answers. A local web app is open to DNS rebinding: a page on
 // another site points a name it controls at 127.0.0.1 and reads the app through it. Answering only the names it was
 // meant to be reached by stops that, because the browser still sends the attacker's name in the Host header.
 package hosts
@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// DefaultAllowed is the allow-list when LOOKOUT_ALLOWED_HOSTS isn't set: this machine only, on any port, because
-// the port published on the host differs from the one lookout listens on inside a container.
+// DefaultAllowed is the allow-list when OVERWATCH_ALLOWED_HOSTS isn't set: this machine only, on any port, because
+// the port published on the host differs from the one overwatch listens on inside a container.
 const DefaultAllowed = "127.0.0.1:*,localhost:*,[::1]:*"
 
 // Pattern is one allowed host: a name or address and a port, where the port may be "*".
@@ -59,7 +59,7 @@ func (l List) Allows(hostHeader string) bool {
 	return false
 }
 
-// NonLoopback returns the patterns that reach beyond this machine. lookout refuses to start with any until it can
+// NonLoopback returns the patterns that reach beyond this machine. overwatch refuses to start with any until it can
 // require a token for them (UAT 1.12).
 func (l List) NonLoopback() []string {
 	var out []string

@@ -1,5 +1,5 @@
 {{define "content"}}{{with .Data}}
-<h1 class="text-2xl font-semibold">Worktrees</h1>
+<h1 class="page-title">Worktrees</h1>
 <p class="mt-2 max-w-prose text-[0.88rem] text-dim">Each linked worktree, the latest worked on first. One is active for 5 minutes after a doc, its index or its branch last changed.</p>
 {{template "slow" .Notice}}
 {{$repos := .Repos}}{{if .Worktrees}}<div class="panel mt-4">

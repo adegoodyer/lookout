@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/adegoodyer/lookout/schema/lookout.schema.json",
-  "title": "lookout config",
-  "description": "The repos lookout reads, where each project's docs are, the words they use, the checks and the board-sync targets. lookout check validates a file against this schema, then checks what a schema can't (duplicate names, sync URLs).",
+  "$id": "https://github.com/adegoodyer/overwatch/schema/overwatch.schema.json",
+  "title": "overwatch config",
+  "description": "The repos Overwatch reads, where each project's docs are, the words they use, the checks and the board-sync targets. overwatch check validates a file against this schema, then checks what a schema can't (duplicate names, sync URLs).",
   "type": "object",
   "additionalProperties": false,
   "required": ["repos"],
@@ -35,7 +35,7 @@
     },
     "sync": {
       "type": "object",
-      "description": "Board-sync targets: apps that keep a kanban board in step with a project's docs. None means lookout makes no outbound connection.",
+      "description": "Board-sync targets: apps that keep a kanban board in step with a project's docs. None means Overwatch makes no outbound connection.",
       "additionalProperties": false,
       "properties": {
         "targets": { "type": "array", "items": { "$ref": "#/$defs/target" } }

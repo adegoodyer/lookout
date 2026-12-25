@@ -5,11 +5,14 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/adegoodyer/lookout/internal/graph"
+	"github.com/adegoodyer/overwatch/internal/graph"
 )
 
-// mapPage is a map and the same graph as a list, for a reader the drawing doesn't reach.
+// mapPage is a map, or the same graph as a list on a page of its own: the list also reaches a reader the drawing doesn't.
 type mapPage struct {
+	View     string // map or list
+	MapURL   string
+	ListURL  string
 	GraphURL string
 	Criteria bool // there are some to switch on
 	List     []mapList
@@ -26,27 +29,44 @@ type mapRow struct {
 	Needs []string // what it needs, by number, with the project's name when it is another's
 }
 
-func (s *Server) projectMap(w http.ResponseWriter, r *http.Request) {
+func (s *Server) projectMap(w http.ResponseWriter, r *http.Request)  { s.projectSteps(w, r, "map") }
+func (s *Server) projectList(w http.ResponseWriter, r *http.Request) { s.projectSteps(w, r, "list") }
+
+func (s *Server) projectSteps(w http.ResponseWriter, r *http.Request, view string) {
 	pp, ok := s.lookup(w, r)
 	if !ok {
 		return
 	}
 	pp.Map = true
 	g := graph.Project(s.opts.Boards.Current(), pp.P, pp.V)
-	path, query, _ := strings.Cut(graph.MapURL(pp.P, pp.V), "?")
-	if query != "" {
-		query = "?" + query
+	at := func(page string) string {
+		path, query, found := strings.Cut(graph.MapURL(pp.P, pp.V), "?")
+		if found {
+			query = "?" + query
+		}
+		return strings.TrimSuffix(path, "map") + page + query
 	}
 	p := pp.live
-	p.Title = "Map - " + pp.P.Name
-	p.Data = mapPage{GraphURL: strings.TrimSuffix(path, "/map") + "/graph.json" + query, Criteria: len(g.Criteria) > 0, List: listed(g), projectPage: pp}
-	s.render(w, "map", p)
+	p.Title = strings.ToUpper(view[:1]) + view[1:] + " - " + pp.P.Name
+	s.renderSteps(w, view, p, mapPage{MapURL: at("map"), ListURL: at("list"), GraphURL: at("graph.json"), Criteria: len(g.Criteria) > 0, List: listed(g), projectPage: pp})
 }
 
 func (s *Server) portfolioMap(w http.ResponseWriter, _ *http.Request) {
-	p := s.livePage("Map")
-	p.Data = mapPage{GraphURL: "/graph.json", List: listed(graph.Portfolio(s.opts.Boards.Current()))}
-	s.render(w, "map", p)
+	s.portfolioPhases(w, "map", s.livePage("Map"))
+}
+func (s *Server) portfolioList(w http.ResponseWriter, _ *http.Request) {
+	s.portfolioPhases(w, "list", s.livePage("List"))
+}
+
+func (s *Server) portfolioPhases(w http.ResponseWriter, view string, p page) {
+	s.renderSteps(w, view, p, mapPage{MapURL: "/map", ListURL: "/list", GraphURL: "/graph.json", List: listed(graph.Portfolio(s.opts.Boards.Current()))})
+}
+
+func (s *Server) renderSteps(w http.ResponseWriter, view string, p page, d mapPage) {
+	d.View = view
+	p.Data = d
+	p.Canvas = view == "map" && len(d.List) > 0
+	s.render(w, view, p)
 }
 
 func (s *Server) projectGraph(w http.ResponseWriter, r *http.Request) {

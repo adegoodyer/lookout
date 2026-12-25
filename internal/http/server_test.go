@@ -12,10 +12,10 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/hosts"
-	"github.com/adegoodyer/lookout/internal/version"
-	"github.com/adegoodyer/lookout/web"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/hosts"
+	"github.com/adegoodyer/overwatch/internal/version"
+	"github.com/adegoodyer/overwatch/web"
 )
 
 func newServer(t *testing.T, fsys fs.FS) (*Server, *bytes.Buffer) {
@@ -51,7 +51,7 @@ func TestEndpoints(t *testing.T) {
 		path, body string
 		status     int
 	}{
-		{"/", "lookout · v0.0.0-test · build 1a2b3c4d", 200},
+		{"/", "Overwatch · v0.0.0-test · build 1a2b3c4d", 200},
 		{"/about", "What it reads", 200},
 		{"/healthz", "ok", 200},
 		{"/readyz", "ok", 200},
@@ -97,8 +97,8 @@ func TestMetrics(t *testing.T) {
 	get(t, s, "localhost:8686", "/healthz")
 	body := get(t, s, "localhost:8686", "/metrics").Body.String()
 	for _, want := range []string{
-		`lookout_build_info{commit="1a2b3c4d",version="v0.0.0-test"} 1`,
-		`lookout_http_requests_total{code="200",method="GET",route="GET /healthz"} 1`,
+		`overwatch_build_info{commit="1a2b3c4d",version="v0.0.0-test"} 1`,
+		`overwatch_http_requests_total{code="200",method="GET",route="GET /healthz"} 1`,
 		`go_goroutines`,
 	} {
 		if !strings.Contains(body, want) {
@@ -232,7 +232,7 @@ func TestSettingsAndNoFlash(t *testing.T) {
 	s, _ := newServer(t, nil)
 	w := get(t, s, "localhost:8686", "/settings")
 	body := w.Body.String()
-	for _, want := range []string{`data-setting="theme"`, `data-setting="size"`, `data-setting="font"`, `data-action="reset"`, `localStorage.getItem("lookout.settings")`, `/static/dist/app.test.css`} {
+	for _, want := range []string{`data-setting="theme"`, `data-setting="size"`, `data-setting="font"`, `data-action="reset"`, `localStorage.getItem("overwatch.settings")`, `/static/dist/app.test.css`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("settings lacks %s", want)
 		}

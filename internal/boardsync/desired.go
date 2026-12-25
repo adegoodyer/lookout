@@ -1,6 +1,6 @@
 // Package boardsync keeps boards in other apps in step with projects, over board-sync/v1 (docs/board-sync.md): it makes
-// the board a project should have from its docs, and sends it to the targets in lookout.yaml. With no target in the
-// config none of it runs, and lookout makes no outbound connection.
+// the board a project should have from its docs, and sends it to the targets in overwatch.yaml. With no target in the
+// config none of it runs, and overwatch makes no outbound connection.
 package boardsync
 
 import (
@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/docs"
-	"github.com/adegoodyer/lookout/internal/graph"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/docs"
+	"github.com/adegoodyer/overwatch/internal/graph"
 )
 
 // Version is the interface's.
@@ -86,7 +86,8 @@ type Item struct {
 
 var badID = regexp.MustCompile(`[^A-Za-z0-9._:/-]+`)
 
-// boardID is a project's id at every target; ok is false for a name an id can't hold.
+// boardID is a project's id at every target; ok is false for a name an id can't hold. The prefix is Overwatch's first
+// name: receivers find a board by its id, so a new prefix would cut every board already made loose.
 func boardID(repo, project string) (id string, ok bool) {
 	id = "lookout:" + repo + "/" + project
 	return id, !badID.MatchString(id) && len(id) <= maxID
@@ -133,12 +134,12 @@ func day(s string) string {
 // maker makes one project's board.
 type maker struct {
 	v     *board.View
-	page  string // the project's page, or "" when lookout's own address isn't known
+	page  string // the project's page, or "" when overwatch's own address isn't known
 	cards ids
 	items ids
 }
 
-// link points at a place on the project's page or, when lookout doesn't know its own address, at the line on GitHub.
+// link points at a place on the project's page or, when overwatch doesn't know its own address, at the line on GitHub.
 func (m *maker) link(name, place, kind string, line int) []Link {
 	u := m.v.Link(kind, line)
 	if m.page != "" {
@@ -156,7 +157,7 @@ func links(name, u string) []Link {
 }
 
 // Make builds the board a project should have, from its main version only: a worktree's changes can still be abandoned.
-// self is lookout's own address, or "". Its errors are for people.
+// self is overwatch's own address, or "". Its errors are for people.
 func Make(p *board.Project, self string) (*Desired, error) {
 	v := p.Main
 	if v == nil {
@@ -172,7 +173,7 @@ func Make(p *board.Project, self string) (*Desired, error) {
 	if self != "" {
 		m.page = strings.TrimRight(self, "/") + board.PageURL(p, v, "")
 	}
-	d := &Desired{Version: Version, Source: Source{Name: "lookout", URL: m.page}, Board: Heading{Title: short(p.Name, maxTitle)}}
+	d := &Desired{Version: Version, Source: Source{Name: "overwatch", URL: m.page}, Board: Heading{Title: short(p.Name, maxTitle)}}
 	d.Lists = append(d.Lists, m.decisions(), m.questions())
 	d.Lists = append(d.Lists, m.phases()...)
 	return d, d.fits()

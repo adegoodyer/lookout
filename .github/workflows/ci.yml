@@ -29,7 +29,7 @@ jobs:
       - run: task secrets
       - run: task release:snapshot
 
-  # the browser tests against the example repo - layout, settings, accessibility - and a search of lookout's log for
+  # the browser tests against the example repo - layout, settings, accessibility - and a search of overwatch's log for
   # anything it should never hold (scripts/e2e.sh)
   e2e:
     runs-on: ubuntu-latest

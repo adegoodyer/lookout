@@ -1,0 +1,9 @@
+{{define "content"}}{{with .Data}}
+{{if .P}}{{template "project-head" .}}
+<div class="mt-4 flex flex-wrap items-center gap-3">{{template "steps-view" .}}<p class="text-[0.85rem] text-dim">Every step, its state and what it needs.</p></div>{{else}}<div class="flex flex-wrap items-center gap-x-4 gap-y-2"><h1 class="page-title">Phases</h1>{{template "steps-view" .}}</div>
+<p class="mt-1 text-dim">Every project's phases, their state and what they need.</p>{{end}}
+{{range .List}}{{if .Rows}}<section class="panel mt-4">
+  <div class="panel-h"><h2>{{.Label}}</h2><span class="count">{{.Done}} / {{.Total}}</span></div>
+  <ul class="map-list">{{range .Rows}}<li><a href="{{.URL}}">{{if .Label}}<span class="item-id">{{.Label}}</span> {{end}}{{.Title}}</a> <span class="map-state{{if eq .State "blocked"}} text-warn{{end}}">{{.State}}{{if .Cycle}}, in a cycle{{end}}{{if .Yours}}, yours{{end}}</span>{{if .Needs}} <span class="text-dim">needs {{range $i, $n := .Needs}}{{if $i}}, {{end}}{{$n}}{{end}}</span>{{end}}</li>{{end}}</ul>
+</section>{{end}}{{else}}<p class="panel mt-4 px-4 py-3 text-dim">There are no roadmap steps to list.</p>{{end}}
+{{end}}{{end}}

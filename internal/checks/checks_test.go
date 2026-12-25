@@ -3,8 +3,8 @@ package checks
 import (
 	"testing"
 
-	"github.com/adegoodyer/lookout/internal/docs"
-	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/docs"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
 func TestStatusBehind(t *testing.T) {

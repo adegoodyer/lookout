@@ -45,12 +45,12 @@ func TestParseRefuses(t *testing.T) {
 }
 
 func TestNonLoopback(t *testing.T) {
-	l, err := Parse("127.0.0.1:*,localhost:*,[::1]:*,127.0.0.2:80,lookout.lan:*,10.0.0.5:8686")
+	l, err := Parse("127.0.0.1:*,localhost:*,[::1]:*,127.0.0.2:80,overwatch.lan:*,10.0.0.5:8686")
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := l.NonLoopback()
-	if len(got) != 2 || got[0] != "lookout.lan:*" || got[1] != "10.0.0.5:8686" {
+	if len(got) != 2 || got[0] != "overwatch.lan:*" || got[1] != "10.0.0.5:8686" {
 		t.Errorf("NonLoopback = %v", got)
 	}
 }

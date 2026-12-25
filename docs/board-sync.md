@@ -1,10 +1,10 @@
 # Board Sync
 
-lookout shows the plans in your git repos: each project's roadmap, acceptance tests and decisions, read from Markdown files. Board sync is how it can also keep a board in another app in step with a project, such as a kanban app with lists and cards. When a step is ticked in the roadmap, its card is completed in that app.
+Overwatch shows the plans in your git repos: each project's roadmap, acceptance tests and decisions, read from Markdown files. Board sync is how it can also keep a board in another app in step with a project, such as a kanban app with lists and cards. When a step is ticked in the roadmap, its card is completed in that app.
 
-This document describes board-sync/v1, the HTTP interface that makes it work. It's for anyone who wants an app to receive boards from lookout or from any other program that follows the same rules. By the end you'll be able to write a receiver and test it with the example files in this repo.
+This document describes board-sync/v1, the HTTP interface that makes it work. It's for anyone who wants an app to receive boards from Overwatch or from any other program that follows the same rules. By the end you'll be able to write a receiver and test it with the example files in this repo.
 
-To use lookout with an app that already receives boards, start with [Sending a Project's Board](#sending-a-projects-board).
+To use Overwatch with an app that already receives boards, start with [Sending a Project's Board](#sending-a-projects-board).
 
 - [Sending a Project's Board](#sending-a-projects-board)
 - [How It Works](#how-it-works)
@@ -22,10 +22,10 @@ To use lookout with an app that already receives boards, start with [Sending a P
 - [Changes to the Interface](#changes-to-the-interface)
 
 ## Sending a Project's Board
-lookout calls the app that receives boards a sync target. It sends nothing until you add one:
+Overwatch calls the app that receives boards a sync target. It sends nothing until you add one:
 
 1. Make a token in the app and save it in a file outside your repos that only you can read (`chmod 600`). In a container, mount the file read-only
-2. Add the target to `lookout.yaml`. `url` is the base address the app gives for board sync:
+2. Add the target to `overwatch.yaml`. `url` is the base address the app gives for board sync:
 
    ```yaml
    sync:
@@ -35,8 +35,8 @@ lookout calls the app that receives boards a sync target. It sends nothing until
          token_file: /run/secrets/boards-token
    ```
 
-3. Set `LOOKOUT_URL` to the address you open lookout at, such as `http://127.0.0.1:8686`, so that cards can link back to it. Without it they link to the docs on GitHub, if `links.file` is set
-4. Run `lookout check`, which says whether the target answers and the token file can be read, then restart lookout
+3. Set `OVERWATCH_URL` to the address you open Overwatch at, such as `http://127.0.0.1:8686`, so that cards can link back to it. Without it they link to the docs on GitHub, if `links.file` is set
+4. Run `overwatch check`, which says whether the target answers and the token file can be read, then restart Overwatch
 
 Each project's page then has a Board sync panel. **Export** makes the board, and from then on it follows the docs in the main checkout. Changes in a worktree aren't sent until they are merged. Nothing is sent while the main checkout is on another branch or while one of the docs can't be read, because the missing cards would be archived. **Sync now** sends the board at once. **Unbind** stops the updates and leaves the board in the app.
 
@@ -51,10 +51,10 @@ This is what each part of the docs becomes:
 | open questions | cards in a Questions list, archived when closed |
 | proposed decision records | cards in a Decisions list, archived when accepted |
 
-The token is read from its file for every request, so you can replace it without a restart. If a sync fails, the panel says why and when lookout tries again.
+The token is read from its file for every request, so you can replace it without a restart. If a sync fails, the panel says why and when Overwatch tries again.
 
 ## How It Works
-There are two sides. The **sender** is the program that knows what the board should look like, which here is lookout. The **receiver** is the app that shows the board.
+There are two sides. The **sender** is the program that knows what the board should look like, which here is Overwatch. The **receiver** is the app that shows the board.
 
 The sender always sends the whole board as it should be now, not a list of changes. The receiver compares it with what it has and makes its own board match. This has two benefits. A request can be sent again safely, because the second one finds nothing to change. A sync that failed also needs no repair, because the next one brings everything up to date.
 
@@ -68,7 +68,7 @@ This is a short but complete board, for a made-up project called ledger. It has 
 ```json
 {
   "version": "board-sync/v1",
-  "source": { "name": "lookout", "url": "http://127.0.0.1:8686/p/home/ledger" },
+  "source": { "name": "overwatch", "url": "http://127.0.0.1:8686/p/home/ledger" },
   "board": { "title": "ledger" },
   "lists": [
     {
@@ -152,7 +152,7 @@ There are three requests:
 | `GET /boards` | lists the boards kept in step |
 | `DELETE /boards/{id}` | stops keeping a board in step |
 
-A board's id follows the same rules as the others and lookout uses `lookout:<repo>/<project>`. The slash is sent as it is, so `PUT /boards/lookout:home/ledger` is a normal request. A receiver has to take everything after `/boards/` as the id.
+A board's id follows the same rules as the others and Overwatch uses `lookout:<repo>/<project>`. The prefix is the name Overwatch had up to v0.6, kept so that boards made before then stay in step. The slash is sent as it is, so `PUT /boards/lookout:home/ledger` is a normal request. A receiver has to take everything after `/boards/` as the id.
 
 ### Sending a Board
 `PUT` is used in two ways. The `If-Match` header tells them apart:
@@ -202,7 +202,7 @@ The answer says what happened to the cards:
 `DELETE /boards/{id}` ends the connection and nothing else. The board and its cards stay in the receiver as ordinary ones that people can edit. The answer is 204, also when there was no such board.
 
 ### Refusing a Request
-A refused request changes nothing. The body is a problem document ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) sent as `application/problem+json`. Its `detail` is a sentence for a person, because lookout shows it on the project's page:
+A refused request changes nothing. The body is a problem document ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) sent as `application/problem+json`. Its `detail` is a sentence for a person, because Overwatch shows it on the project's page:
 
 ```json
 { "title": "Unprocessable Content", "status": 422, "detail": "Card step:1.2: the title is over 500 characters" }
@@ -226,7 +226,7 @@ The sender owns what it sends: the board's title and each list's and card's titl
 - **What finished work means.** If completing a card records something, such as an entry in a log, don't record it for cards that arrive already done in the first export. That work was finished before the board existed
 
 ## What the Sender Does
-A receiver can expect the following from lookout:
+A receiver can expect the following from Overwatch:
 
 - it sends a board 5 seconds after the project's last change and again every 10 minutes, so most requests change nothing
 - it tries again after a failure, first after 30 seconds and then less and less often, up to every 10 minutes
@@ -248,7 +248,7 @@ Send each step to `/boards` for a `GET` and to `/boards/` followed by the file's
 | `boards` | the ids `GET /boards` should list |
 | `archived` | the ids of every card that should now be archived, which your test has to look up in the receiver |
 
-lookout's own tests do this with a small receiver that keeps its boards in memory. It's in [`internal/boardsync/contract_test.go`](../internal/boardsync/contract_test.go) and is a useful starting point.
+Overwatch's own tests do this with a small receiver that keeps its boards in memory. It's in [`internal/boardsync/contract_test.go`](../internal/boardsync/contract_test.go) and is a useful starting point.
 
 The steps don't cover everything. Test these in the receiver as well: a label or a card added by a person survives a sync, two requests for one board at the same moment don't create anything twice and an export of a deleted board gets a 409.
 

@@ -1,5 +1,5 @@
 // Package render turns a doc into HTML that is safe to show: goldmark renders the markdown, its links and images are
-// resolved against the doc's place in the repo, GitHub's light and dark <picture> pairs follow lookout's own theme, and
+// resolved against the doc's place in the repo, GitHub's light and dark <picture> pairs follow overwatch's own theme, and
 // bluemonday removes everything but a short allow-list - so a doc that holds script, written by an agent or pasted from
 // somewhere, can't run it on the page (UAT N.3).
 package render
@@ -21,21 +21,21 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
-	"github.com/adegoodyer/lookout/internal/docs"
+	"github.com/adegoodyer/overwatch/internal/docs"
 )
 
 // Resolver turns repo-relative paths into URLs. Each returns "" when there is nowhere to link, and the link becomes
 // plain text.
 type Resolver interface {
-	// Image is where lookout serves an image the doc shows.
+	// Image is where overwatch serves an image the doc shows.
 	Image(rel string) string
-	// Doc is lookout's page for another doc, with its anchor.
+	// Doc is overwatch's page for another doc, with its anchor.
 	Doc(rel, anchor string) string
 	// File is where to open any other file - on GitHub, when the config names a pattern.
 	File(rel string) string
 }
 
-// Result is a rendered doc and the images it may show - the only ones lookout will serve.
+// Result is a rendered doc and the images it may show - the only ones overwatch will serve.
 type Result struct {
 	HTML   template.HTML
 	Images []string // repo-relative
@@ -126,7 +126,7 @@ func (w *walker) image(src string) string {
 	return u
 }
 
-// img points a local image at lookout's image route. Another site's image would break the CSP, so it becomes its
+// img points a local image at overwatch's image route. Another site's image would break the CSP, so it becomes its
 // alt text.
 func (w *walker) img(n *html.Node) {
 	src := attr(n, "src")
@@ -141,7 +141,7 @@ func (w *walker) img(n *html.Node) {
 
 var scheme = regexp.MustCompile(`^(?i)(https?|mailto):`)
 
-// link resolves a relative link: another doc to lookout's page for it, any other file to the File pattern. Links to
+// link resolves a relative link: another doc to overwatch's page for it, any other file to the File pattern. Links to
 // other sites keep their URL and open without a referrer; anything else loses its href and reads as plain text.
 func (w *walker) link(n *html.Node) {
 	href := attr(n, "href")
@@ -170,7 +170,7 @@ func (w *walker) link(n *html.Node) {
 }
 
 // picture turns GitHub's light and dark pair - <source media="(prefers-color-scheme: dark)" srcset> and <img> - into
-// two images that follow lookout's theme setting, which the browser's media query can't see.
+// two images that follow overwatch's theme setting, which the browser's media query can't see.
 func (w *walker) picture(n *html.Node) {
 	var dark, light, alt string
 	for c := n.FirstChild; c != nil; c = c.NextSibling {

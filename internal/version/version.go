@@ -1,7 +1,7 @@
 // Package version carries the build's release and commit, stamped in by the linker.
 package version
 
-// Info is what /version, the footer and `lookout version` report.
+// Info is what /version, the footer and `overwatch version` report.
 type Info struct {
 	Release string `json:"release"`
 	Commit  string `json:"commit"`

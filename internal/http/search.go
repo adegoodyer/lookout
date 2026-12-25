@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/search"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/search"
 )
 
 const (
@@ -52,7 +52,7 @@ func (s *Server) searchResults(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
-			http.Error(w, "that search is too long - 4 KB is the most lookout reads", http.StatusRequestEntityTooLarge)
+			http.Error(w, "that search is too long - 4 KB is the most Overwatch reads", http.StatusRequestEntityTooLarge)
 			return
 		}
 		http.Error(w, "the search couldn't be read", http.StatusBadRequest)

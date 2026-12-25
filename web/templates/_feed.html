@@ -4,7 +4,7 @@
   <span class="feed-where">{{if .Checkout}}{{.Checkout}}{{else}}main checkout{{end}}</span>
 </li>{{end}}</ol>{{end}}
 {{define "recent"}}<section class="panel" aria-labelledby="feed-h">
-  <div class="panel-h"><h2 id="feed-h">Just changed</h2>{{if .More}}<a class="text-[0.8rem]" href="/activity">all activity</a>{{end}}</div>
-  {{if .Events}}{{template "feed" .}}{{else}}<p class="px-4 py-3 text-[0.85rem] text-dim">Nothing yet. The feed starts empty each time lookout starts.</p>{{end}}
+  <div class="panel-h"><h2 id="feed-h">Recent changes</h2>{{if .More}}<a class="text-[0.8rem]" href="/activity">all activity</a>{{end}}</div>
+  {{if .Events}}{{template "feed" .}}{{else}}<p class="px-4 py-3 text-[0.85rem] text-dim">Nothing yet. The feed starts empty each time Overwatch starts.</p>{{end}}
 </section>{{end}}
 {{define "slow"}}{{if .}}<p class="notes mt-4" role="note">Changes may take a moment to show: {{.}}.</p>{{end}}{{end}}

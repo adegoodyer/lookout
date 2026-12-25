@@ -6,7 +6,7 @@ body:
     id: problem
     attributes:
       label: What do you want to do?
-      description: The task you're trying to do and why lookout doesn't cover it today
+      description: The task you're trying to do and why Overwatch doesn't cover it today
     validations:
       required: true
   - type: textarea

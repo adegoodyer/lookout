@@ -15,10 +15,10 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 
-	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
-// Finder discovers what lookout reads and remembers what can't have changed between passes: merge bases and the blobs
+// Finder discovers what overwatch reads and remembers what can't have changed between passes: merge bases and the blobs
 // in them (commits never change) and the hash of each file whose size and modified time are the same. Every worktree
 // holds a copy of every doc, so without this each pass would read and hash thousands of unchanged files.
 type Finder struct {

@@ -14,7 +14,7 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
 const (
@@ -181,7 +181,7 @@ func TestWorktreesComeAndGo(t *testing.T) {
 	event(t, l, "worktree-removed", "feature-y", "worktree removed")
 }
 
-// UAT 2.8 and N.12: with no file events - polling asked for, or the watches used up - changes still show, and lookout
+// UAT 2.8 and N.12: with no file events - polling asked for, or the watches used up - changes still show, and overwatch
 // says why it is slower.
 func TestPolling(t *testing.T) {
 	t.Parallel()

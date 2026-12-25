@@ -19,11 +19,11 @@ test("settings apply at once and are kept", async ({ page }) => {
 
 test("the theme is on before first paint - from the inline script, not the page script", async ({ page }) => {
   await page.goto("/settings");
-  await page.evaluate(() => localStorage.setItem("lookout.settings", JSON.stringify({ theme: "dark" })));
+  await page.evaluate(() => localStorage.setItem("overwatch.settings", JSON.stringify({ theme: "dark" })));
   // with the page script blocked, only the layout's inline script can set the theme
   await page.route(/\/static\/dist\/app\.[^/]+\.js$/, (route) => route.abort());
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const bg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--c-page").trim());
-  expect(bg).toBe("#0f1215");
+  expect(bg).toBe("#262624");
 });

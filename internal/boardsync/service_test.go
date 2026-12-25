@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/docs"
-	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/docs"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
 const (
@@ -286,7 +286,7 @@ func TestTargetFails(t *testing.T) {
 			http.Redirect(w, r, "/elsewhere", http.StatusTemporaryRedirect)
 		}, "doesn't follow"},
 		"not a hub":  {func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "<html>") }, "isn't board-sync"},
-		"told off":   {func(w http.ResponseWriter, _ *http.Request) { w.Header().Set("Retry-After", "0"); w.WriteHeader(429) }, "asked lookout to wait"},
+		"told off":   {func(w http.ResponseWriter, _ *http.Request) { w.Header().Set("Retry-After", "0"); w.WriteHeader(429) }, "asked Overwatch to wait"},
 		"over limit": {func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(413) }, "hub answered 413"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -321,7 +321,7 @@ func TestBackoff(t *testing.T) {
 	}
 }
 
-// A target that is down from the start: lookout says it can't tell, and finds out later.
+// A target that is down from the start: overwatch says it can't tell, and finds out later.
 func TestDownAtStart(t *testing.T) {
 	r := newRig(t)
 	r.stop()
@@ -337,7 +337,7 @@ func TestDownAtStart(t *testing.T) {
 			_ = c.Close()
 		}
 	})
-	r.until("no answer", func() bool { return r.status().Problem == "lookout can't reach hub (EOF)" })
+	r.until("no answer", func() bool { return r.status().Problem == "Overwatch can't reach hub (EOF)" })
 	r.target.misbehave(nil)
 	r.s.Ask("hub", "home", "ledger", Sync)
 	r.until("known", func() bool { s := r.status(); return s.Known && !s.Bound && s.Problem == "" && s.Note == "" })

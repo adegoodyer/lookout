@@ -9,10 +9,10 @@ import (
 
 	git "github.com/go-git/go-git/v5"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/hosts"
-	"github.com/adegoodyer/lookout/internal/repoconfig"
-	"github.com/adegoodyer/lookout/internal/version"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/hosts"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/version"
 )
 
 // pagesServer serves a board built from a made-up repo: the parser tests' ledger, a diagram pair and a second
@@ -76,7 +76,7 @@ func contains(t *testing.T, where, body string, wants ...string) {
 // UAT 1.3: every project is listed with its status; the counts match the docs.
 func TestOverview(t *testing.T) {
 	s, _ := pagesServer(t)
-	w := get(t, s, "localhost:8686", "/")
+	w := get(t, s, "localhost:8686", "/projects")
 	if w.Code != 200 {
 		t.Fatalf("overview: %d", w.Code)
 	}
@@ -89,7 +89,7 @@ func TestOverview(t *testing.T) {
 		"1 open", // the one question left
 		"1 proposed")
 	// filtered by status: only the live one
-	body = get(t, s, "localhost:8686", "/?status=live").Body.String()
+	body = get(t, s, "localhost:8686", "/projects?status=live").Body.String()
 	if strings.Contains(body, `href="/p/example/ledger"`) || !strings.Contains(body, `href="/p/example/pantry"`) || !strings.Contains(body, "1 of 2 shown") {
 		t.Error("the status filter didn't filter")
 	}
@@ -112,7 +112,7 @@ func TestProjectPage(t *testing.T) {
 	}
 }
 
-// UAT 1.10: a picture pair renders as two images for lookout's theme, and both are served; UAT 1.9: a part the parser
+// UAT 1.10: a picture pair renders as two images for overwatch's theme, and both are served; UAT 1.9: a part the parser
 // couldn't read is noted with its line and still shown as written.
 func TestDocPage(t *testing.T) {
 	s, _ := pagesServer(t)
@@ -156,13 +156,13 @@ func pagesServerAt(t *testing.T, root string) (*Server, string) {
 	return s, root
 }
 
-// UAT 1.15: About shows the release, the repos and the targets by host, never a token; UAT 1.16: lookout's own 404.
+// UAT 1.15: About shows the release, the repos and the targets by host, never a token; UAT 1.16: overwatch's own 404.
 func TestAboutAndNotFound(t *testing.T) {
 	s, _ := pagesServer(t)
 	body := get(t, s, "localhost:8686", "/about").Body.String()
 	contains(t, "About", body, "/home/you/src/example", "board.example.com", "SIL Open Font Licence", "MIT-licensed")
 	w := get(t, s, "localhost:8686", "/no/such/page")
-	if w.Code != 404 || !strings.Contains(w.Body.String(), "Back to the projects") || !strings.Contains(w.Body.String(), "lookout · test") {
+	if w.Code != 404 || !strings.Contains(w.Body.String(), "Back to the projects") || !strings.Contains(w.Body.String(), "Overwatch · test") {
 		t.Errorf("404: %d", w.Code)
 	}
 }

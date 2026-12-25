@@ -1,5 +1,5 @@
-// lookout's page script: the display settings and the theme toggle. The settings live in this browser only
-// (localStorage, "lookout.settings") and only what differs from the default is stored, so a later default reaches
+// overwatch's page script: the display settings and the theme toggle. The settings live in this browser only
+// (localStorage, "overwatch.settings") and only what differs from the default is stored, so a later default reaches
 // anyone who never chose. The inline script in the layout applies them before first paint; this keeps them in step
 // after that.
 
@@ -13,7 +13,7 @@ type Settings = {
   font?: "serif" | "hyperlegible"; // absent = sans
 };
 
-const KEY = "lookout.settings";
+const KEY = "overwatch.settings";
 
 // each setting's attribute on <html> - the CSS reads them
 const ATTRS: Record<keyof Settings, string> = {
@@ -96,14 +96,14 @@ document.addEventListener("click", onClick);
 
 // The filter menu closes on a click outside it and on Escape, which gives the keyboard back to its button.
 document.addEventListener("click", (e) => {
-  document.querySelectorAll<HTMLDetailsElement>("details.menu[open]").forEach((m) => {
+  document.querySelectorAll<HTMLDetailsElement>("details:is(.menu, .map-versions)[open]").forEach((m) => {
     if (!m.contains(e.target as Node)) {
       m.open = false;
     }
   });
 });
 document.addEventListener("keydown", (e) => {
-  const menu = e.key === "Escape" ? document.querySelector<HTMLDetailsElement>("details.menu[open]") : null;
+  const menu = e.key === "Escape" ? document.querySelector<HTMLDetailsElement>("details:is(.menu, .map-versions)[open]") : null;
   if (menu) {
     menu.open = false;
     menu.querySelector("summary")?.focus();

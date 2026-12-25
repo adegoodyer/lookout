@@ -6,9 +6,9 @@
       {{else if eq .Doing "unbind"}}Unbinding from <b>{{.Target}}</b>…
       {{else if eq .Doing "sync"}}Syncing with <b>{{.Target}}</b>…
       {{else if .Bound}}Kept in step with {{if .URL}}<a href="{{.URL}}" rel="noopener noreferrer">the board in {{.Target}}</a>{{else}}a board in <b>{{.Target}}</b>{{end}}.{{if not .Synced.IsZero}} <span class="sync-when">Last synced {{template "sync-time" .Synced}}</span>{{end}}
-      {{else if not .Known}}lookout is still asking <b>{{.Target}}</b> which boards it has.
+      {{else if not .Known}}Overwatch is still asking <b>{{.Target}}</b> which boards it has.
       {{else}}Not exported to <b>{{.Target}}</b>. Exporting makes a board there that follows this project's docs.{{end}}</p>
-    {{if .Problem}}<p class="notes" role="status"><b>Problem:</b> {{.Problem}}.{{if not .Retry.IsZero}} lookout tries again at {{template "sync-time" .Retry}}.{{end}}</p>{{end}}
+    {{if .Problem}}<p class="notes" role="status"><b>Problem:</b> {{.Problem}}.{{if not .Retry.IsZero}} Overwatch tries again at {{template "sync-time" .Retry}}.{{end}}</p>{{end}}
     {{if .Note}}<p class="sync-when" role="status">{{.Note}}</p>{{end}}
     {{if not .Doing}}<div class="sync-do">
       {{if or .Bound (not .Known)}}<form method="post" action="{{$at}}/sync">{{template "sync-form" args $pp.CSRF .Target}}<button class="btn-line" type="submit">{{if .Bound}}Sync now{{else}}Try again{{end}}</button></form>
@@ -17,7 +17,7 @@
     </div>
     {{if .Bound}}<dialog id="unbind-{{.Target}}" class="ask" aria-labelledby="unbind-{{.Target}}-h">
       <h2 id="unbind-{{.Target}}-h">Unbind {{$pp.P.Name}} from {{.Target}}?</h2>
-      <p>The board stays in {{.Target}} as an ordinary one that you can edit. lookout stops updating it.</p>
+      <p>The board stays in {{.Target}} as an ordinary one that you can edit. Overwatch stops updating it.</p>
       <div class="sync-do">
         <button class="btn-line" type="button" data-close autofocus>Cancel</button>
         <form method="post" action="{{$at}}/unbind">{{template "sync-form" args $pp.CSRF .Target}}<button class="btn" type="submit">Unbind</button></form>

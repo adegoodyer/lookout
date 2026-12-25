@@ -1,6 +1,6 @@
 version: 2
 
-project_name: lookout
+project_name: overwatch
 
 # the CSS and JavaScript the binary embeds - the same command as task assets
 before:
@@ -8,8 +8,8 @@ before:
     - go run ./cmd/build
 
 builds:
-  - main: ./cmd/lookout
-    binary: lookout
+  - main: ./cmd/overwatch
+    binary: overwatch
     env:
       - CGO_ENABLED=0
     goos: [linux, darwin]
@@ -22,17 +22,17 @@ builds:
 
 archives:
   - formats: [tar.gz]
-    name_template: "lookout_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    name_template: "overwatch_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     files:
       - LICENSE
       - README.md
       - CHANGELOG.md
 
 nfpms:
-  - package_name: lookout
-    file_name_template: "lookout_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+  - package_name: overwatch
+    file_name_template: "overwatch_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     maintainer: Adrian Goodyer <7689250+adegoodyer@users.noreply.github.com>
-    homepage: https://github.com/adegoodyer/lookout
+    homepage: https://github.com/adegoodyer/overwatch
     description: A live, read-only board over the planning docs in your git repos and their worktrees
     license: MIT
     formats: [deb, rpm, apk]

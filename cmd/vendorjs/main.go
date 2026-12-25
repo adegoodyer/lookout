@@ -5,7 +5,7 @@
 //   - dagre.js: the package's dist/dagre.esm.js, unchanged
 //
 // It writes their licences to web/static/vendor too. Each package is checked against the integrity value pinned here,
-// which is the registry's. The result is committed, so building lookout never runs this.
+// which is the registry's. The result is committed, so building overwatch never runs this.
 //
 //	go run ./cmd/vendorjs     (task vendor:map)
 //
@@ -58,7 +58,7 @@ func run() error {
 	if _, err := os.Stat(scriptDir); err != nil {
 		return errors.New("run it from the repository's root - " + scriptDir + " not found")
 	}
-	tmp, err := os.MkdirTemp("", "lookout-vendor-")
+	tmp, err := os.MkdirTemp("", "overwatch-vendor-")
 	if err != nil {
 		return err
 	}

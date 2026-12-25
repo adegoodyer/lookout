@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/docs"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/docs"
 )
 
 func testBoard() *board.Board {

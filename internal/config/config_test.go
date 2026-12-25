@@ -21,26 +21,26 @@ func TestDefaults(t *testing.T) {
 }
 
 func TestConfigFile(t *testing.T) {
-	c, err := Load(env(map[string]string{"LOOKOUT_CONFIG": "/etc/lookout/lookout.yaml"}))
-	if err != nil || c.ConfigFile != "/etc/lookout/lookout.yaml" {
+	c, err := Load(env(map[string]string{"OVERWATCH_CONFIG": "/etc/overwatch/overwatch.yaml"}))
+	if err != nil || c.ConfigFile != "/etc/overwatch/overwatch.yaml" {
 		t.Errorf("%+v %v", c, err)
 	}
 }
 
 func TestBadListen(t *testing.T) {
 	for _, v := range []string{"8080", "example.com:8080", ":0", ":70000", ":http"} {
-		_, err := Load(env(map[string]string{"LOOKOUT_LISTEN": v}))
-		if err == nil || !strings.Contains(err.Error(), "LOOKOUT_LISTEN") {
-			t.Errorf("LOOKOUT_LISTEN=%q: %v", v, err)
+		_, err := Load(env(map[string]string{"OVERWATCH_LISTEN": v}))
+		if err == nil || !strings.Contains(err.Error(), "OVERWATCH_LISTEN") {
+			t.Errorf("OVERWATCH_LISTEN=%q: %v", v, err)
 		}
 	}
 }
 
-// UAT 1.12: a host beyond this machine with no LOOKOUT_TOKEN_FILE stops the start, naming the host and the setting.
+// UAT 1.12: a host beyond this machine with no OVERWATCH_TOKEN_FILE stops the start, naming the host and the setting.
 func TestNonLoopbackNeedsToken(t *testing.T) {
-	_, err := Load(env(map[string]string{"LOOKOUT_ALLOWED_HOSTS": "localhost:*,lookout.lan:8686"}))
-	if err == nil || !strings.Contains(err.Error(), "lookout.lan:8686") || !strings.Contains(err.Error(), "LOOKOUT_TOKEN_FILE") {
-		t.Errorf("want a refusal naming the host and LOOKOUT_TOKEN_FILE: %v", err)
+	_, err := Load(env(map[string]string{"OVERWATCH_ALLOWED_HOSTS": "localhost:*,overwatch.lan:8686"}))
+	if err == nil || !strings.Contains(err.Error(), "overwatch.lan:8686") || !strings.Contains(err.Error(), "OVERWATCH_TOKEN_FILE") {
+		t.Errorf("want a refusal naming the host and OVERWATCH_TOKEN_FILE: %v", err)
 	}
 }
 
@@ -54,12 +54,12 @@ func TestToken(t *testing.T) {
 	if err := os.WriteFile(short, []byte("hunter2"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	c, err := Load(env(map[string]string{"LOOKOUT_ALLOWED_HOSTS": "lookout.lan:*", "LOOKOUT_TOKEN_FILE": good}))
-	if err != nil || c.Token != strings.Repeat("a1", 16) || !c.AllowedHosts.Allows("lookout.lan:8686") {
+	c, err := Load(env(map[string]string{"OVERWATCH_ALLOWED_HOSTS": "overwatch.lan:*", "OVERWATCH_TOKEN_FILE": good}))
+	if err != nil || c.Token != strings.Repeat("a1", 16) || !c.AllowedHosts.Allows("overwatch.lan:8686") {
 		t.Errorf("good token: %+v %v", c, err)
 	}
 	for file, want := range map[string]string{short: "at least 32", filepath.Join(dir, "missing"): "can't read it"} {
-		_, err := Load(env(map[string]string{"LOOKOUT_TOKEN_FILE": file}))
+		_, err := Load(env(map[string]string{"OVERWATCH_TOKEN_FILE": file}))
 		if err == nil || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "hunter2") {
 			t.Errorf("%s: %v", file, err)
 		}
@@ -67,7 +67,7 @@ func TestToken(t *testing.T) {
 }
 
 func TestBadAllowedHosts(t *testing.T) {
-	_, err := Load(env(map[string]string{"LOOKOUT_ALLOWED_HOSTS": "localhost"}))
+	_, err := Load(env(map[string]string{"OVERWATCH_ALLOWED_HOSTS": "localhost"}))
 	if err == nil || !strings.Contains(err.Error(), "host:port") {
 		t.Errorf("want host:port: %v", err)
 	}
@@ -75,12 +75,12 @@ func TestBadAllowedHosts(t *testing.T) {
 
 func TestPollInterval(t *testing.T) {
 	for v, want := range map[string]time.Duration{"": 0, "0": 0, "2s": 2 * time.Second, "500ms": 500 * time.Millisecond} {
-		if c, err := Load(env(map[string]string{"LOOKOUT_POLL_INTERVAL": v})); err != nil || c.Poll != want {
+		if c, err := Load(env(map[string]string{"OVERWATCH_POLL_INTERVAL": v})); err != nil || c.Poll != want {
 			t.Errorf("%q: %s, %v", v, c.Poll, err)
 		}
 	}
 	for _, v := range []string{"2", "1ms", "-2s", "1h", "often"} {
-		if _, err := Load(env(map[string]string{"LOOKOUT_POLL_INTERVAL": v})); err == nil || !strings.Contains(err.Error(), "LOOKOUT_POLL_INTERVAL") {
+		if _, err := Load(env(map[string]string{"OVERWATCH_POLL_INTERVAL": v})); err == nil || !strings.Contains(err.Error(), "OVERWATCH_POLL_INTERVAL") {
 			t.Errorf("%q: %v", v, err)
 		}
 	}
@@ -88,13 +88,13 @@ func TestPollInterval(t *testing.T) {
 
 func TestURL(t *testing.T) {
 	for v, want := range map[string]string{"": "", "http://127.0.0.1:8686": "http://127.0.0.1:8686", "http://localhost:8686/": "http://localhost:8686"} {
-		c, err := Load(func(k string) string { return map[string]string{"LOOKOUT_URL": v}[k] })
+		c, err := Load(func(k string) string { return map[string]string{"OVERWATCH_URL": v}[k] })
 		if err != nil || c.URL != want {
 			t.Errorf("%q: %q, %v", v, c.URL, err)
 		}
 	}
-	for _, v := range []string{"127.0.0.1:8686", "ftp://127.0.0.1", "http://127.0.0.1/x", "http://a:b@127.0.0.1", "http://lookout.example.com"} {
-		if _, err := Load(func(k string) string { return map[string]string{"LOOKOUT_URL": v}[k] }); err == nil {
+	for _, v := range []string{"127.0.0.1:8686", "ftp://127.0.0.1", "http://127.0.0.1/x", "http://a:b@127.0.0.1", "http://overwatch.example.com"} {
+		if _, err := Load(func(k string) string { return map[string]string{"OVERWATCH_URL": v}[k] }); err == nil {
 			t.Errorf("%q is accepted", v)
 		}
 	}

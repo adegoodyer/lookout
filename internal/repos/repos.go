@@ -1,4 +1,4 @@
-// Package repos finds what lookout reads: each repo's main checkout and its linked worktrees, the projects in each and
+// Package repos finds what overwatch reads: each repo's main checkout and its linked worktrees, the projects in each and
 // the docs each project has. It reads git through go-git, so the image needs no git binary, and files only through
 // ReadFile, which never leaves a checkout or opens a file on the never-read list.
 package repos
@@ -18,7 +18,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 
-	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
 // Kind tells a repo's main checkout from a linked worktree.
@@ -95,7 +95,7 @@ func (p *Project) Changed() []*Version {
 type Snapshot struct {
 	Checkouts []*Checkout
 	Projects  []*Project
-	Warnings  []string // what couldn't be read and why - lookout check prints them, the pages show them
+	Warnings  []string // what couldn't be read and why - overwatch check prints them, the pages show them
 
 	Watch []string // the directories whose files decide what a board shows
 

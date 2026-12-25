@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
 var vocab = repoconfig.DefaultVocabulary

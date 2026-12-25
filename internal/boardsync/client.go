@@ -16,7 +16,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
 // client makes the three requests to one target.
@@ -96,7 +96,7 @@ func (c *client) token() (string, *failure) {
 	t := strings.TrimSpace(string(b))
 	switch {
 	case err != nil:
-		return "", &failure{kind: "token", target: true, text: "lookout can't read the token file for " + c.target.Name + " - lookout check says why"}
+		return "", &failure{kind: "token", target: true, text: "Overwatch can't read the token file for " + c.target.Name + " - overwatch check says why"}
 	case t == "" || strings.ContainsFunc(t, func(r rune) bool { return r <= ' ' || r > '~' }):
 		return "", &failure{kind: "token", target: true, text: "the token file for " + c.target.Name + " doesn't hold a token"}
 	}
@@ -110,11 +110,11 @@ func (c *client) do(ctx context.Context, method, path string, body []byte, sync 
 	}
 	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(c.target.URL, "/")+path, bytes.NewReader(body))
 	if err != nil {
-		return &failure{kind: "url", target: true, text: "the address of " + c.target.Name + " isn't one lookout can use"}
+		return &failure{kind: "url", target: true, text: "the address of " + c.target.Name + " isn't one Overwatch can use"}
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Accept", "application/json, application/problem+json")
-	req.Header.Set("User-Agent", "lookout")
+	req.Header.Set("User-Agent", "overwatch")
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -150,7 +150,7 @@ func (c *client) unreachable(err error) *failure {
 		}
 		err = ue.Err // without the address, which holds the project's name
 	}
-	return &failure{kind: "unreachable", target: true, text: "lookout can't reach " + c.target.Name + " (" + reason(err) + ")"}
+	return &failure{kind: "unreachable", target: true, text: "Overwatch can't reach " + c.target.Name + " (" + reason(err) + ")"}
 }
 
 // reason is the part of a network error that means something to a person: "connection refused", not the dial and its port.
@@ -179,7 +179,7 @@ func (c *client) refused(res *http.Response, raw []byte, token string) *failure 
 	detail := short(strings.ReplaceAll(problem.Detail, token, "[token]"), 300)
 	switch {
 	case code < 400:
-		f.text = fmt.Sprintf("%s answered with a redirect, which lookout doesn't follow - is its url right?", c.target.Name)
+		f.text = fmt.Sprintf("%s answered with a redirect, which Overwatch doesn't follow - is its url right?", c.target.Name)
 		return f
 	case code == http.StatusUnauthorized:
 		f.text = c.target.Name + " refused the token - it may have been revoked"
@@ -188,7 +188,7 @@ func (c *client) refused(res *http.Response, raw []byte, token string) *failure 
 		f.text = c.target.Name + " doesn't keep this board any more"
 	case code == http.StatusTooManyRequests:
 		f.wait = retryAfter(res.Header.Get("Retry-After"))
-		f.text = c.target.Name + " asked lookout to wait"
+		f.text = c.target.Name + " asked Overwatch to wait"
 	default:
 		f.text = fmt.Sprintf("%s answered %d", c.target.Name, code)
 	}

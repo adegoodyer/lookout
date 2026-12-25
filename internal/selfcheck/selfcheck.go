@@ -1,4 +1,4 @@
-// Package selfcheck is lookout check's view of the setup: which repos can be read and why not, whether they are
+// Package selfcheck is overwatch check's view of the setup: which repos can be read and why not, whether they are
 // mounted at the same path as on your machine, whether file events can arrive and whether the sync targets answer.
 // It reads and asks, and changes nothing - the repos are read-only to it.
 package selfcheck
@@ -16,11 +16,11 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	"github.com/adegoodyer/lookout/internal/repoconfig"
-	"github.com/adegoodyer/lookout/internal/repos"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/repos"
 )
 
-// Level says how a line reads: ok, a warning that leaves lookout working, or a failure that leaves a part blank.
+// Level says how a line reads: ok, a warning that leaves overwatch working, or a failure that leaves a part blank.
 type Level string
 
 const (
@@ -105,7 +105,7 @@ func draftNote(n int) string {
 }
 
 // watches sets up a watch on every directory that holds a doc, as the live view will, and - with Events set - waits
-// for an event. The repos are read-only to lookout, so it can't make one itself.
+// for an event. The repos are read-only to overwatch, so it can't make one itself.
 func watches(ctx context.Context, r *Report, snap *repos.Snapshot, wait time.Duration) {
 	dirs := map[string]bool{}
 	for _, p := range snap.Projects {
@@ -120,7 +120,7 @@ func watches(ctx context.Context, r *Report, snap *repos.Snapshot, wait time.Dur
 	}
 	w, err := fsnotify.NewWatcher()
 	if err != nil {
-		r.add(Warn, "file events: can't watch here (%v) - set LOOKOUT_POLL_INTERVAL=2s to poll instead", err)
+		r.add(Warn, "file events: can't watch here (%v) - set OVERWATCH_POLL_INTERVAL=2s to poll instead", err)
 		return
 	}
 	defer func() { _ = w.Close() }()
@@ -134,15 +134,15 @@ func watches(ctx context.Context, r *Report, snap *repos.Snapshot, wait time.Dur
 			if errors.Is(err, fs.ErrNotExist) {
 				continue
 			}
-			r.add(Warn, "file events: can't watch %d directories (%v) - raise fs.inotify.max_user_watches or set LOOKOUT_POLL_INTERVAL=2s", len(list), err)
+			r.add(Warn, "file events: can't watch %d directories (%v) - raise fs.inotify.max_user_watches or set OVERWATCH_POLL_INTERVAL=2s", len(list), err)
 			return
 		}
 	}
 	if wait <= 0 {
-		r.add(OK, "file events: watching %d directories; to see an event arrive, run lookout check --events and save a doc", len(list))
+		r.add(OK, "file events: watching %d directories; to see an event arrive, run overwatch check --events and save a doc", len(list))
 		return
 	}
-	fmt.Fprintf(os.Stderr, "lookout: watching %d directories - save any doc now (waiting %s)...\n", len(list), wait)
+	fmt.Fprintf(os.Stderr, "overwatch: watching %d directories - save any doc now (waiting %s)...\n", len(list), wait)
 	timer := time.NewTimer(wait)
 	defer timer.Stop()
 	for {
@@ -153,10 +153,10 @@ func watches(ctx context.Context, r *Report, snap *repos.Snapshot, wait time.Dur
 				return
 			}
 		case err := <-w.Errors:
-			r.add(Warn, "file events: the watch failed (%v) - set LOOKOUT_POLL_INTERVAL=2s", err)
+			r.add(Warn, "file events: the watch failed (%v) - set OVERWATCH_POLL_INTERVAL=2s", err)
 			return
 		case <-timer.C:
-			r.add(Warn, "file events: none in %s - if a doc was saved, events don't reach lookout here (common with Docker Desktop on macOS or Windows); set LOOKOUT_POLL_INTERVAL=2s", wait)
+			r.add(Warn, "file events: none in %s - if a doc was saved, events don't reach Overwatch here (common with Docker Desktop on macOS or Windows); set OVERWATCH_POLL_INTERVAL=2s", wait)
 			return
 		case <-ctx.Done():
 			return

@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>{{.Title}} - lookout</title>
-<script>(function(){try{var s=JSON.parse(localStorage.getItem("lookout.settings")||"{}"),d=document.documentElement,m={theme:"data-theme",size:"data-text-size",font:"data-font"};for(var k in m)if(typeof s[k]==="string")d.setAttribute(m[k],s[k])}catch(e){}})();</script>
+<title>{{.Title}} - Overwatch</title>
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("overwatch.settings")||"{}"),d=document.documentElement,m={theme:"data-theme",size:"data-text-size",font:"data-font"};for(var k in m)if(typeof s[k]==="string")d.setAttribute(m[k],s[k])}catch(e){}})();</script>
 <link rel="stylesheet" href="{{asset "app.css"}}">
 <script src="{{asset "app.js"}}" defer></script>
 </head>
-<body>
-<header class="sticky top-0 z-10 border-b border-line bg-surface">
+<body{{if .Canvas}} class="canvas"{{end}}>
+<header class="sticky top-0 z-10 border-b border-line bg-page">
   <div class="mx-auto flex h-15 max-w-[1720px] items-center gap-3 px-4 sm:px-7">
-    <a class="brand flex items-center gap-2 font-ui text-[1.06rem] font-semibold tracking-tight text-hl no-underline" href="/">
-      <svg class="size-5 text-acc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/></svg>
-      lookout
+    <a class="brand flex items-center gap-2 text-[1.2rem] text-hl no-underline" href="/" title="Next steps"{{if eq .Title "Next steps"}} aria-current="page"{{end}}>
+      <svg class="size-5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/></svg>
+      Overwatch
     </a>
     <nav class="site-nav" aria-label="Pages">
-      <a href="/"{{if eq .Title "Board"}} aria-current="page"{{end}}>Projects</a><a href="/map"{{if eq .Title "Map"}} aria-current="page"{{end}}>Map</a><a href="/yours"{{if eq .Title "Your steps"}} aria-current="page"{{end}}>Your steps</a><a href="/worktrees"{{if eq .Title "Worktrees"}} aria-current="page"{{end}}>Worktrees</a><a href="/activity"{{if eq .Title "Activity"}} aria-current="page"{{end}}>Activity</a>
+      <a href="/projects"{{if eq .Title "Projects"}} aria-current="page"{{end}}>Projects</a><a href="/map"{{if or (eq .Title "Map") (eq .Title "List")}} aria-current="page"{{end}}>Map</a><a href="/worktrees"{{if eq .Title "Worktrees"}} aria-current="page"{{end}}>Worktrees</a><a href="/activity"{{if eq .Title "Activity"}} aria-current="page"{{end}}>Activity</a>
     </nav>
     <div class="ml-auto flex items-center gap-1">
       {{if ne .Title "Sign in"}}<a class="icon-btn search-btn" href="/search" data-action="search" aria-label="Search" aria-keyshortcuts="Control+K" title="Search (Ctrl+K)">
@@ -38,16 +38,16 @@
 </header>
 <div class="flex flex-1 flex-col"{{if .Live}} hx-ext="sse" sse-connect="/events?seen={{.Live}}"{{end}}>
 {{if .Live}}<p id="live-stopped" class="stopped" role="status" hidden>Live updates stopped - this page may be out of date. Trying to reconnect.</p>{{end}}
-<main id="main" class="mx-auto w-full max-w-[1720px] flex-1 px-4 py-7 sm:px-7"{{if .Live}} hx-get="" hx-trigger="sse:board" hx-select="#main &gt; *"{{end}}>
+<main id="main" class="{{if .Canvas}}map-page{{else}}mx-auto w-full max-w-[1720px] flex-1 px-4 py-7 sm:px-7{{end}}"{{if .Live}} hx-get="" hx-trigger="sse:board" hx-select="#main &gt; *"{{end}}>
 {{template "content" .}}
 </main>
 </div>
-<footer class="border-t border-line">
+{{if not .Canvas}}<footer class="border-t border-line">
   <div class="mx-auto flex max-w-[1720px] flex-col justify-between gap-1 px-4 py-3.5 font-mono text-[0.75rem] text-dim sm:flex-row sm:px-7">
-    <span>lookout · {{.Version.Release}} · build {{.Version.Commit}}</span>
+    <span>Overwatch · {{.Version.Release}} · build {{.Version.Commit}}</span>
     {{if .Footer}}<span>{{.Footer}}</span>{{end}}
   </div>
-</footer>
+</footer>{{end}}
 {{if ne .Title "Sign in"}}<dialog id="palette" class="palette" aria-label="Search">
   <form action="/search" method="get" role="search">
     <input class="search-box" type="text" name="q" maxlength="200" role="combobox" aria-label="Search every project" aria-expanded="false" aria-controls="palette-results" aria-autocomplete="list" placeholder="A word or a number, such as 2.1" autocomplete="off" spellcheck="false" autofocus>

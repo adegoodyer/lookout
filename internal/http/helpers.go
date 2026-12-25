@@ -23,7 +23,7 @@ var helpers = template.FuncMap{
 		return template.HTML(`<time datetime="` + u.Format(time.RFC3339) + `">` + u.Format("2 Jan 15:04") + ` UTC</time>`) //nolint:gosec // only digits and month names
 	},
 	"add": func(a, b int) int { return a + b },
-	// phaseid is a phase's id as the doc wrote it (0, 1a, D, X) - "" for one lookout made from a heading, which the
+	// phaseid is a phase's id as the doc wrote it (0, 1a, D, X) - "" for one overwatch made from a heading, which the
 	// title already says
 	"args": func(v ...string) []string { return v },
 	"phaseid": func(id string) string {

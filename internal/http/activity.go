@@ -5,11 +5,11 @@ import (
 	"sort"
 	"time"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/repos"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/repos"
 )
 
-// onOverview is how many events the overview and a project's page show; Activity has them all.
+// onOverview is how many events the home page and a project's page show; Activity has them all.
 const onOverview = 8
 
 // feed is a list of events for a page.

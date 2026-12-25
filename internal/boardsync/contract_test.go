@@ -17,7 +17,7 @@ import (
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
-	"github.com/adegoodyer/lookout/schema"
+	"github.com/adegoodyer/overwatch/schema"
 )
 
 const (

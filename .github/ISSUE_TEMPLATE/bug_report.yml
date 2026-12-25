@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in lookout or its docs is wrong
+description: Something in Overwatch or its docs is wrong
 labels: [bug]
 body:
   - type: textarea
@@ -25,4 +25,4 @@ body:
     id: version
     attributes:
       label: Version
-      description: Output of `lookout version`, and how you run it (binary, Docker, Compose)
+      description: Output of `overwatch version`, and how you run it (binary, Docker, Compose)

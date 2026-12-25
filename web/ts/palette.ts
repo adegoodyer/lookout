@@ -33,7 +33,7 @@ function show(html: string): void {
   if (!list || !said) {
     return;
   }
-  list.innerHTML = html; // lookout's own template, which escapes every word from the docs
+  list.innerHTML = html; // overwatch's own template, which escapes every word from the docs
   said.textContent = list.querySelector("[data-count]")?.textContent ?? "";
   choose(0);
 }
@@ -70,7 +70,7 @@ async function ask(): Promise<void> {
     }
   } catch {
     if (!mine.signal.aborted) {
-      problem("lookout didn't answer - is it still running?");
+      problem("Overwatch didn't answer - is it still running?");
     }
   }
 }

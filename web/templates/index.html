@@ -13,7 +13,7 @@
   </tr></thead>{{end}}
 {{define "content"}}{{with .Data}}
 <div class="list-head">
-  <h1 class="text-2xl font-semibold">Projects</h1>
+  <h1 class="page-title">Projects</h1>
   <p class="font-mono text-[0.75rem] text-dim">{{if .Filters}}{{.Shown}} of {{.Total}} shown{{else}}{{.Total}}{{end}}</p>
   {{if .Repo}}<a class="chip" href="{{.Link "repo" ""}}">repo: {{.Repo}} <span aria-hidden="true">×</span><span class="sr-only">- remove this filter</span></a>{{end}}
   {{if .Status}}<a class="chip" href="{{.Link "status" ""}}">status: {{.Status}} <span aria-hidden="true">×</span><span class="sr-only">- remove this filter</span></a>{{end}}
@@ -38,12 +38,11 @@
 {{template "slow" .Feed.Notice}}
 
 <ul class="strip" aria-label="At a glance">
-  <li><a href="/yours">{{if .Waiting}}<b>{{.Waiting}}</b> {{if eq .Waiting 1}}step{{else}}steps{{end}} waiting on you{{else}}No step is waiting on you{{end}}</a></li>
-  <li>{{if .Found}}<a href="/?checks=warnings"><span class="text-warn"><b>{{.Found}}</b> {{if eq .Found 1}}warning{{else}}warnings{{end}}</span> in {{plural .FoundIn "project" "projects"}}</a>{{else}}<span>No warnings</span>{{end}}</li>
+  <li>{{if .Found}}<a href="/projects?checks=warnings"><span class="text-warn"><b>{{.Found}}</b> {{if eq .Found 1}}warning{{else}}warnings{{end}}</span> in {{plural .FoundIn "project" "projects"}}</a>{{else}}<span>No warnings</span>{{end}}</li>
   {{with .Latest}}{{if .Name}}<li class="latest">{{if .URL}}<a href="{{.URL}}">{{else}}<span>{{end}}<span class="feed-when">{{when .Time}}</span> <span class="latest-what"><b>{{.Name}}</b> {{.Text}}</span>{{if .URL}}</a>{{else}}</span>{{end}}</li>{{end}}{{end}}
 </ul>
 
-{{if not .Shown}}<p class="panel mt-4 px-4 py-3.5">No projects match - <a href="/">show all</a>.</p>{{end}}
+{{if not .Shown}}<p class="panel mt-4 px-4 py-3.5">No projects match - <a href="/projects">show all</a>.</p>{{end}}
 {{if .Rows}}<div class="panel mt-4">
 <table class="board cards projects">
   {{template "heads" .Cols}}
@@ -63,8 +62,7 @@
 </table>
 </div>{{end}}
 
-<div class="below{{if .Others}} two{{end}}">
-{{if .Others}}<section aria-labelledby="others-h">
+{{if .Others}}<section class="mt-6" aria-labelledby="others-h">
 <div class="panel">
 <div class="panel-h"><h2 id="others-h">Other projects</h2><p class="text-[0.8rem] text-dim">no status, roadmap or acceptance tests</p></div>
 <table class="board cards others">
@@ -79,11 +77,9 @@
 </table>
 </div>
 </section>{{end}}
-<div>{{template "recent" .Feed}}</div>
-</div>
 
 {{if .Warnings}}<details data-keep="warnings" class="panel mt-6 px-4 py-3">
-  <summary class="cursor-pointer font-ui text-[0.88rem] font-medium">{{plural (len .Warnings) "thing" "things"}} lookout couldn't read</summary>
+  <summary class="cursor-pointer font-ui text-[0.88rem] font-medium">{{plural (len .Warnings) "thing" "things"}} Overwatch couldn't read</summary>
   <ul class="mt-2 list-disc pl-5 text-[0.85rem]">{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>
 </details>{{end}}
 {{end}}{{end}}

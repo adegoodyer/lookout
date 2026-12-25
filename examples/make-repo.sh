@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # make-repo.sh <dir> - turn examples/repo into a real git repo at <dir>, with a linked worktree (.worktrees/feature-search)
-# holding examples/worktree/feature-search's changes, and write <dir>/lookout.yaml for it. lookout reads git repos,
-# and the example in this repository is only a folder, so the e2e tests, the screenshots and anyone trying lookout
+# holding examples/worktree/feature-search's changes, and write <dir>/overwatch.yaml for it. overwatch reads git repos,
+# and the example in this repository is only a folder, so the e2e tests, the screenshots and anyone trying overwatch
 # start here:
 #
-#   examples/make-repo.sh /tmp/lookout-example
-#   LOOKOUT_CONFIG=/tmp/lookout-example/lookout.yaml go run ./cmd/lookout serve
+#   examples/make-repo.sh /tmp/overwatch-example
+#   OVERWATCH_CONFIG=/tmp/overwatch-example/overwatch.yaml go run ./cmd/overwatch serve
 set -euo pipefail
 dest=${1:?usage: make-repo.sh <dir>}
 here=$(cd "$(dirname "$0")" && pwd)
@@ -19,8 +19,8 @@ git add .
 git commit -q -m "The example repo"
 git worktree add -q -b feature/search .worktrees/feature-search
 cp -R "$here/worktree/feature-search/." "$dest/.worktrees/feature-search/"
-cat > "$dest/lookout.yaml" <<YAML
-# lookout's config for the example repo, written by examples/make-repo.sh
+cat > "$dest/overwatch.yaml" <<YAML
+# overwatch's config for the example repo, written by examples/make-repo.sh
 repos:
   - name: example
     path: $dest
@@ -29,6 +29,6 @@ repos:
     projects: apps/*
     links:
       file: https://example.com/you/example/blob/master/{path}#L{line}
-footer: "An example lookout"
+footer: "An example overwatch"
 YAML
-echo "example repo: $dest (config: $dest/lookout.yaml)"
+echo "example repo: $dest (config: $dest/overwatch.yaml)"

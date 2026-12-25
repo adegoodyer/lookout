@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// MaxDoc caps a doc lookout reads: specs and roadmaps are tens of kilobytes; one larger than this is shown by its
+// MaxDoc caps a doc overwatch reads: specs and roadmaps are tens of kilobytes; one larger than this is shown by its
 // size alone (UAT N.10).
 const MaxDoc = 5 << 20
 
@@ -21,13 +21,13 @@ const MaxDoc = 5 << 20
 var neverRead = []string{".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "tokens*", "*.token", "*-token", "*_token",
 	"*.tfstate", "*.tfstate.*", "*.ignore", "id_rsa*", "id_ed25519*", "id_ecdsa*"}
 
-// ErrRefused means a path was asked for that lookout must not read; the message says why, without the file's contents.
+// ErrRefused means a path was asked for that overwatch must not read; the message says why, without the file's contents.
 var ErrRefused = errors.New("refused")
 
 // ErrTooLarge means the file is over MaxDoc.
 var ErrTooLarge = errors.New("too large")
 
-// Refused reports why lookout won't read rel inside a checkout, or "" when it may: rel must stay inside, and no part
+// Refused reports why overwatch won't read rel inside a checkout, or "" when it may: rel must stay inside, and no part
 // of it may be .git or match the built-in list or the repo's exclude globs.
 func Refused(rel string, exclude []string) string {
 	if rel == "" || path.IsAbs(rel) || filepath.IsAbs(rel) {

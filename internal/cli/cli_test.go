@@ -12,8 +12,8 @@ import (
 
 	git "github.com/go-git/go-git/v5"
 
-	"github.com/adegoodyer/lookout/internal/config"
-	"github.com/adegoodyer/lookout/internal/version"
+	"github.com/adegoodyer/overwatch/internal/config"
+	"github.com/adegoodyer/overwatch/internal/version"
 )
 
 // UAT X.9 (so far): the server is never the zero value - every timeout is set.
@@ -54,7 +54,7 @@ func TestHealthcheck(t *testing.T) {
 
 func TestHostHeader(t *testing.T) {
 	cfg, err := config.Load(func(k string) string {
-		return map[string]string{"LOOKOUT_LISTEN": ":9090", "LOOKOUT_ALLOWED_HOSTS": "localhost:*"}[k]
+		return map[string]string{"OVERWATCH_LISTEN": ":9090", "OVERWATCH_ALLOWED_HOSTS": "localhost:*"}[k]
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -74,15 +74,15 @@ func TestCheckAndVersion(t *testing.T) {
 	}
 	out.Reset()
 	c = checkCmd(func(k string) string {
-		if k == "LOOKOUT_ALLOWED_HOSTS" {
-			return "lookout.lan:*"
+		if k == "OVERWATCH_ALLOWED_HOSTS" {
+			return "overwatch.lan:*"
 		}
 		return ""
 	})
 	c.SetArgs(nil)
 	c.SetOut(&out)
 	c.SetErr(&out)
-	if err := c.Execute(); err == nil || !strings.Contains(out.String(), "LOOKOUT_ALLOWED_HOSTS") {
+	if err := c.Execute(); err == nil || !strings.Contains(out.String(), "OVERWATCH_ALLOWED_HOSTS") {
 		t.Errorf("check should refuse a wide host: %v %q", err, out.String())
 	}
 	out.Reset()
@@ -101,7 +101,7 @@ func TestCheckConfig(t *testing.T) {
 	if _, err := git.PlainInit(repoDir, false); err != nil {
 		t.Fatal(err)
 	}
-	good := filepath.Join(t.TempDir(), "lookout.yaml")
+	good := filepath.Join(t.TempDir(), "overwatch.yaml")
 	if err := os.WriteFile(good, []byte("repos:\n  - name: example\n    path: "+repoDir+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -113,13 +113,13 @@ func TestCheckConfig(t *testing.T) {
 		t.Errorf("good: %v %q", err, out.String())
 	}
 
-	bad := filepath.Join(t.TempDir(), "lookout.yaml")
+	bad := filepath.Join(t.TempDir(), "overwatch.yaml")
 	if err := os.WriteFile(bad, []byte("repos:\n  - name: x\n    path: here\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	out.Reset()
 	c = checkCmd(func(k string) string {
-		if k == "LOOKOUT_CONFIG" {
+		if k == "OVERWATCH_CONFIG" {
 			return bad
 		}
 		return ""

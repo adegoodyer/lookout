@@ -1,6 +1,6 @@
-/* lookout's styles - Tailwind v4, built by cmd/build (task assets) into static/dist/app.<hash>.css.
-   Calm and functional: neutral surfaces, one accent for links and focus, colour only where it means something -
-   green for done and live, amber for warnings only, always with a word beside it. The colours are variables redefined for the dark
+/* overwatch's styles - Tailwind v4, built by cmd/build (task assets) into static/dist/app.<hash>.css.
+   Calm and functional: warm paper surfaces, serif titles, one clay accent for links and focus, colour only where it means
+   something - green for done and live, amber for warnings only, always with a word beside it. The colours are variables redefined for the dark
    theme; <html> carries data-theme, data-text-size and data-font, set before first paint by the layout's inline
    script. */
 /* source(none): only the templates and the script name classes - an automatic scan of the whole project made
@@ -26,31 +26,32 @@
 
 /* the colours - light by default, dark when the system asks for it (unless set to light) or when set to dark */
 :root {
-  --c-page: #f6f7f8; --c-surface: #ffffff; --c-sunken: #f1f3f4; --c-raised: #ffffff;
-  --c-line: #e4e7ea; --c-line-firm: #d3d8dc;
-  --c-hl: #111a1f; --c-body: #3b474e; --c-dim: #5f6b73;
-  --c-acc: #0a7868; --c-acc-bg: rgb(10 120 104 / 0.08); --c-on-acc: #ffffff;
-  --c-ok: #127551; --c-warn: #8a4f06; --c-warn-bg: rgb(138 79 6 / 0.08); --c-bad: #c81e1e; --c-bad-bg: rgb(200 30 30 / 0.07); --c-unknown: #9aa5ab;
+  --c-page: #faf9f5; --c-surface: #ffffff; --c-sunken: #f3f1e9; --c-raised: #ffffff;
+  --c-line: #e8e5da; --c-line-firm: #d3cfc2;
+  --c-hl: #1a1918; --c-body: #3d3d3a; --c-dim: #68665e;
+  --c-brand: #d97757; --c-acc: #a8482a; --c-acc-bg: rgb(217 119 87 / 0.11); --c-on-acc: #ffffff;
+  --c-ok: #4a6a2c; --c-warn: #7d5700; --c-warn-bg: rgb(190 140 20 / 0.1); --c-bad: #b3261e; --c-bad-bg: rgb(179 38 30 / 0.07); --c-unknown: #a3a094;
   --f-ui: "Geist", system-ui, sans-serif;
   --f-read: "IBM Plex Sans", system-ui, sans-serif;
+  --f-head: "IBM Plex Serif", Georgia, serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --c-page: #0f1215; --c-surface: #15191d; --c-sunken: #111418; --c-raised: #1b2025;
-    --c-line: #232a30; --c-line-firm: #303840;
-    --c-hl: #e3e7ea; --c-body: #b5bec6; --c-dim: #87929c;
-    --c-acc: #8aa8f0; --c-acc-bg: rgb(138 168 240 / 0.1); --c-on-acc: #0f1215;
-    --c-ok: #4ade80; --c-warn: #fbbf24; --c-warn-bg: rgb(251 191 36 / 0.09); --c-bad: #f87171; --c-bad-bg: rgb(248 113 113 / 0.09); --c-unknown: #5f6a74;
+    --c-page: #262624; --c-surface: #30302d; --c-sunken: #1f1e1d; --c-raised: #383835;
+    --c-line: #3e3e3a; --c-line-firm: #55544e;
+    --c-hl: #faf9f5; --c-body: #cfccc2; --c-dim: #a8a59b;
+    --c-brand: #d97757; --c-acc: #e8987c; --c-acc-bg: rgb(217 119 87 / 0.14); --c-on-acc: #1f1e1d;
+    --c-ok: #a5c07f; --c-warn: #e5b84b; --c-warn-bg: rgb(229 184 75 / 0.1); --c-bad: #f2938a; --c-bad-bg: rgb(242 147 138 / 0.1); --c-unknown: #7a786f;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --c-page: #0f1215; --c-surface: #15191d; --c-sunken: #111418; --c-raised: #1b2025;
-  --c-line: #232a30; --c-line-firm: #303840;
-  --c-hl: #e3e7ea; --c-body: #b5bec6; --c-dim: #87929c;
-  --c-acc: #8aa8f0; --c-acc-bg: rgb(138 168 240 / 0.1); --c-on-acc: #0f1215;
-  --c-ok: #4ade80; --c-warn: #fbbf24; --c-warn-bg: rgb(251 191 36 / 0.09); --c-bad: #f87171; --c-bad-bg: rgb(248 113 113 / 0.09); --c-unknown: #5f6a74;
+  --c-page: #262624; --c-surface: #30302d; --c-sunken: #1f1e1d; --c-raised: #383835;
+  --c-line: #3e3e3a; --c-line-firm: #55544e;
+  --c-hl: #faf9f5; --c-body: #cfccc2; --c-dim: #a8a59b;
+  --c-brand: #d97757; --c-acc: #e8987c; --c-acc-bg: rgb(217 119 87 / 0.14); --c-on-acc: #1f1e1d;
+  --c-ok: #a5c07f; --c-warn: #e5b84b; --c-warn-bg: rgb(229 184 75 / 0.1); --c-bad: #f2938a; --c-bad-bg: rgb(242 147 138 / 0.1); --c-unknown: #7a786f;
   color-scheme: dark;
 }
 /* text size scales the whole page (every size is in rem); the font swaps the reading face */
@@ -58,7 +59,7 @@
 :root[data-text-size="l"] { font-size: 112.5%; }
 :root[data-text-size="xl"] { font-size: 125%; }
 :root[data-font="serif"] { --f-read: "IBM Plex Serif", Georgia, serif; }
-:root[data-font="hyperlegible"] { --f-read: "Atkinson Hyperlegible Next", system-ui, sans-serif; --f-ui: "Atkinson Hyperlegible Next", system-ui, sans-serif; }
+:root[data-font="hyperlegible"] { --f-read: "Atkinson Hyperlegible Next", system-ui, sans-serif; --f-ui: "Atkinson Hyperlegible Next", system-ui, sans-serif; --f-head: "Atkinson Hyperlegible Next", system-ui, sans-serif; }
 
 @theme {
   --color-page: var(--c-page);
@@ -70,6 +71,7 @@
   --color-hl: var(--c-hl);
   --color-body: var(--c-body);
   --color-dim: var(--c-dim);
+  --color-brand: var(--c-brand);
   --color-acc: var(--c-acc);
   --color-acc-bg: var(--c-acc-bg);
   --color-on-acc: var(--c-on-acc);
@@ -97,12 +99,15 @@
 }
 
 @layer components {
+  .page-title, .brand { font-family: var(--f-head); font-weight: 400; letter-spacing: -0.015em; }
+  .page-title { font-size: 1.75rem; line-height: 1.25; }
   .panel { @apply rounded-xl border border-line bg-surface; }
   .kbd { @apply inline-block min-w-[1.6em] rounded-[5px] border border-b-2 border-line-firm bg-surface px-1.5 text-center font-mono text-[0.69rem] leading-relaxed text-dim; }
   /* a segmented control: one button per choice, the chosen one raised (aria-pressed) */
   .seg { @apply inline-flex flex-wrap gap-0.5 rounded-lg border border-line bg-sunken p-0.5; }
-  .seg button { @apply min-h-9 cursor-pointer rounded-md px-3 font-ui text-[0.8rem] font-medium text-dim; }
-  .seg button[aria-pressed="true"] { @apply bg-surface text-hl shadow-[0_0_0_1px_var(--c-line)]; }
+  .seg :is(button, a) { @apply min-h-9 cursor-pointer rounded-md px-3 font-ui text-[0.8rem] font-medium text-dim; }
+  .seg a { @apply inline-flex items-center no-underline; }
+  .seg :is(button[aria-pressed="true"], a[aria-current]) { @apply bg-surface text-hl shadow-[0_0_0_1px_var(--c-line)]; }
   .icon-btn { @apply inline-flex size-9 items-center justify-center rounded-lg text-dim hover:bg-sunken hover:text-hl; }
 }
 
@@ -139,9 +144,9 @@
   .latest .feed-when { flex: none; margin-right: 0.25rem; }
   .latest-what { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
-  /* the projects with little to show, beside the feed when there is room */
-  .below { display: grid; gap: 1.5rem; align-items: start; margin-top: 1.5rem; }
-  .below > * { min-width: 0; }
+  /* the home page: what to do next, with what has just changed beside it when there is room */
+  .home { display: grid; gap: 1.5rem; align-items: start; }
+  .home > * { min-width: 0; }
   .prepo { display: block; color: var(--c-dim); }
   table.others .prepo { display: inline; margin-left: 0.5rem; }
 
@@ -289,10 +294,45 @@
   .findings li + li { border-top: 1px solid var(--c-line); }
   .findings .where { display: block; font: 400 0.72rem var(--font-mono); color: var(--c-dim); }
 
-  .map-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
-  .map-help { font-size: 0.78rem; color: var(--c-dim); }
-  .map-area { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
-  .map-panel { padding: 0.875rem 1rem; overflow: auto; overflow-wrap: anywhere; font-size: 0.85rem; }
+  /* a map fills the window under the header, and everything else floats over it. Cytoscape draws in .map, and needs it
+     positioned and with a height */
+  body.canvas { height: 100dvh; min-height: 0; overflow: hidden; }
+  .canvas > div { min-height: 0; }
+  .map-page { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  .map { position: absolute; inset: 0; touch-action: none; overflow: hidden; }
+  .map:focus-visible { outline-offset: -3px; }
+  .map > noscript { display: block; padding: 5rem 1rem; }
+  .map-float { position: absolute; z-index: 1; border: 1px solid var(--c-line); border-radius: 0.75rem; background: var(--c-raised); box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.08); font-family: var(--f-ui); font-size: 0.82rem; }
+  .map-head { top: 0.75rem; left: 0.75rem; max-width: calc(100% - 1.5rem); display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; padding: 0.375rem 0.375rem 0.375rem 0.875rem; }
+  .map-head h1 { min-width: 0; font: 400 1.1rem var(--f-head); }
+  .map-head h1 a { color: inherit; text-decoration: none; }
+  .map-head h1 a:hover { color: var(--c-acc); }
+  .map-gone { flex-basis: 100%; max-width: 26rem; padding-bottom: 0.25rem; }
+  .map-versions { position: relative; }
+  .map-versions nav { position: absolute; top: calc(100% + 0.625rem); right: 0; display: flex; flex-direction: column; min-width: 12rem; max-height: 50dvh; overflow-y: auto; padding: 0.25rem; border: 1px solid var(--c-line-firm); border-radius: 0.625rem; background: var(--c-raised); box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.15); }
+  .map-versions nav a { display: flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; border-radius: 0.375rem; color: var(--c-body); text-decoration: none; white-space: nowrap; }
+  .map-versions nav a:hover { background: var(--c-sunken); }
+  .map-versions nav a[aria-current] { background: var(--c-acc-bg); color: var(--c-hl); }
+  .map-page summary { display: flex; align-items: center; gap: 0.375rem; min-height: 2.25rem; padding: 0 0.75rem; border-radius: 0.75rem; color: var(--c-hl); font-weight: 500; white-space: nowrap; cursor: pointer; list-style: none; }
+  .map-page summary::-webkit-details-marker { display: none; }
+  .map-foot { display: contents; }
+  :is(.map-side, .map-key) > summary { justify-content: space-between; gap: 0.625rem; }
+  :is(.map-side, .map-key) > summary::after { content: ""; width: 0.4rem; height: 0.4rem; margin-top: -0.2rem; border: solid var(--c-dim); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  :is(.map-side, .map-key)[open] > summary::after { margin-top: 0.2rem; transform: rotate(225deg); }
+  .map-zoom { bottom: 0.75rem; left: 0.75rem; display: flex; padding: 0.125rem; }
+  .map-zoom button { min-width: 2.25rem; min-height: 2.25rem; padding: 0 0.625rem; border-radius: 0.5rem; color: var(--c-hl); font-weight: 500; cursor: pointer; }
+  .map-zoom button:hover { background: var(--c-sunken); }
+  .map-side { top: 0.75rem; right: 0.75rem; max-width: 20rem; }
+  .map-key { right: 0.75rem; bottom: 0.75rem; }
+  .map-side[open] { width: 20rem; }
+  .map-key[open] { width: 17rem; }
+  .map-panel { max-height: calc(45dvh - 6rem); padding: 0.25rem 0.875rem 0.875rem; overflow: auto; overflow-wrap: anywhere; }
+  .map-key-in { max-height: calc(55dvh - 5rem); padding: 0 0.75rem 0.75rem; overflow: auto; }
+  .map-key ul { display: grid; gap: 0.3rem; font-size: 0.76rem; }
+  .map-show { display: flex; gap: 0.25rem; margin-bottom: 0.625rem; }
+  .map-show button { flex: 1; min-height: 2.25rem; padding: 0 0.375rem; border: 1px solid var(--c-line-firm); border-radius: 0.5rem; color: var(--c-dim); font-weight: 500; cursor: pointer; }
+  .map-show button[aria-pressed="true"] { border-color: var(--c-acc); background: var(--c-acc-bg); color: var(--c-hl); }
+  .map-help { margin-top: 0.625rem; font-size: 0.74rem; line-height: 1.8; color: var(--c-dim); }
   .map-panel h2 { font-size: 0.95rem; font-weight: 600; }
   .map-panel h3 { margin-top: 0.75rem; font: 500 0.7rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-dim); }
   .map-panel li { padding: 0.2rem 0; }
@@ -301,7 +341,6 @@
   .panel-state { margin: 0.1rem 0 0.5rem; }
   .map-panel button { cursor: pointer; text-align: left; color: var(--c-acc); text-decoration: underline; text-underline-offset: 0.15em; }
   .map-panel .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.75rem; }
-  .map-key ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.4rem 1.5rem; padding: 0.25rem 1rem 0.875rem; font-size: 0.8rem; }
   .map-key li { display: flex; align-items: center; gap: 0.6rem; }
   .map-key svg { flex: none; width: 2.75rem; }
   .k-node, .k-box, .k-crit { flex: none; padding: 0.1rem 0.5rem; border: 1px solid var(--c-line-firm); border-radius: 0.375rem; background: var(--c-surface); font: 500 0.72rem var(--f-ui); color: var(--c-hl); }
@@ -317,13 +356,10 @@
   .k-crit-line { stroke: var(--c-dim); stroke-width: 1.5; stroke-dasharray: 1.5 3; }
   .k-tip { fill: var(--c-body); }
   .k-tip.dim { fill: var(--c-dim); }
-  .map-list-h { padding: 0.5rem 1rem 0; font-size: 0.85rem; font-weight: 600; }
-  .map-list { padding: 0.25rem 1rem 0.75rem; font-size: 0.85rem; }
+  .map-list { padding: 0.5rem 1rem 0.75rem; font-size: 0.85rem; }
   .map-list li { padding: 0.2rem 0; }
   .map-state { white-space: nowrap; color: var(--c-dim); }
   .map-state::before { content: "- "; }
-  /* the dependency map: Cytoscape draws in it, and needs it positioned and with a height */
-  .map { position: relative; height: max(20rem, 62dvh); touch-action: none; overflow: hidden; border: 1px solid var(--c-line); border-radius: 0.75rem; background: var(--c-surface); }
 
   /* board sync: a project's panel, and the question before unbinding */
   .sync { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.875rem 1rem; font-size: 0.88rem; overflow-wrap: anywhere; }
@@ -393,8 +429,8 @@
   .prose del { color: var(--c-dim); }
 }
 
-/* a doc's light and dark picture pair (render's .themed): the one for lookout's theme shows, the system's when none is
-   set - the browser's own media query can't see lookout's setting */
+/* a doc's light and dark picture pair (render's .themed): the one for overwatch's theme shows, the system's when none is
+   set - the browser's own media query can't see overwatch's setting */
 .themed .theme-dark { display: none; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .themed .theme-light { display: none; }
@@ -414,7 +450,7 @@
   header > div { flex-wrap: wrap; height: auto; padding-top: 0.375rem; column-gap: 0; }
   .site-nav { order: 3; width: 100%; margin: 0 0 0.25rem -0.35rem; }
   .feed-what a { display: inline-flex; align-items: center; min-height: 2.75rem; }
-  .seg button, [data-action="reset"] { min-height: 2.75rem; }
+  .seg :is(button, a), [data-action="reset"] { min-height: 2.75rem; }
   .filter-row a, .versions a, .tabs a, .chip, .menu summary { min-height: 2.75rem; }
   .phases summary { min-height: 2.75rem; }
   .search-hint { display: none; }
@@ -438,6 +474,25 @@
   .open-gh, .findings a, a.changed { display: inline-flex; align-items: center; min-height: 2.75rem; }
 }
 
+/* a map on a small screen: its controls are one row along the bottom, and the key and the steps open as a sheet above it */
+@media (max-width: 900px), (max-height: 560px) {
+  .map-head { top: 0.5rem; left: 0.5rem; max-width: calc(100% - 1rem); }
+  .map-foot { position: absolute; inset: auto 0.5rem 0.5rem; z-index: 1; display: flex; align-items: flex-end; gap: 0.375rem; pointer-events: none; }
+  .map-foot > .map-float { position: static; width: auto; max-width: none; pointer-events: auto; }
+  .map-foot > .map-zoom { margin-right: auto; }
+  .map-foot > details > :not(summary) { position: absolute; right: 0; bottom: calc(100% + 0.375rem); width: min(24rem, 100%); max-height: min(50dvh, 100dvh - 13rem); padding-top: 0.75rem; border: 1px solid var(--c-line-firm); border-radius: 0.75rem; background: var(--c-raised); box-shadow: 0 0.25rem 1.5rem rgb(0 0 0 / 0.18); }
+  .map-page summary, .map-zoom button, .map-show button { min-height: 2.75rem; }
+  .map-zoom button { min-width: 2.75rem; }
+}
+
+/* and on a phone its header is one row: the name is only its mark, and the theme and Settings are on every other page */
+@media (max-width: 700px) {
+  .canvas > header > div { flex-wrap: nowrap; justify-content: space-between; padding: 0 0.5rem; }
+  .canvas .brand { justify-content: center; font-size: 0; gap: 0; }
+  .canvas .site-nav { order: 0; flex-wrap: nowrap; width: auto; margin: 0; }
+  .canvas .icon-btn:not(.search-btn) { display: none; }
+}
+
 /* a phone, a tablet or a small window: a table's rows become cards, the name across the top and each figure under its label. A figure
    there is nothing to say about (.nil) is left out */
 @media (min-width: 1241px) {
@@ -445,11 +500,9 @@
   table.board.cards :is(td, th):first-child { padding-left: 1rem; }
   /* room for the arrow, said here because these rules are outside the layers and beat any that are in one */
   table.board.cards :is(.row-link > :last-child, th:last-child) { padding-right: 2.4rem; }
-  .below.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
-@media (min-width: 1000px) {
-  .map-area { grid-template-columns: minmax(0, 1fr) 21rem; }
-  .map-panel { height: max(20rem, 62dvh); }
+@media (min-width: 1100px) {
+  .home { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 }
 @media (min-width: 1500px) {
   .row-link a.changed { max-width: 17rem; }

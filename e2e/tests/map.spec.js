@@ -84,6 +84,8 @@ test("a finished phase is folded until it is clicked", async ({ page }) => {
 test("with nothing selected the panel lists what can start and what is blocked, by what", async ({ page }) => {
   await open(page, ledger);
   const panel = page.locator("#map-panel");
+  await expect(panel).toBeHidden(); // out of the way until it is asked for
+  await page.locator("#map-side summary").click();
   const under = (title) => panel.locator("h3", { hasText: title }).locator("+ ul");
   await expect(under("Ready to start").locator("li")).toHaveText([/^1\.2 /]);
   await expect(under("Blocked").locator("li")).toHaveText([/^1\.3 .*yours, waits for 1\.2$/]);
@@ -158,7 +160,7 @@ test("selecting a step shows its text, criteria and dependencies", async ({ page
 
   await page.locator(".map").focus();
   await page.keyboard.press("Escape");
-  await expect(panel).toContainText("Select a step");
+  await expect(panel).toBeHidden();
   await page.keyboard.press("n");
   await expect(panel.locator("h2")).toHaveText("1.2"); // it starts at what is next
   await page.keyboard.press("p");
@@ -185,9 +187,9 @@ test("the map pans and zooms", async ({ page }) => {
   expect(await x()).toBe(was - 60);
   const box = await page.locator(".map").boundingBox();
   was = await x();
-  await page.mouse.move(box.x + 8, box.y + 8);
+  await page.mouse.move(box.x + 8, box.y + 200);
   await page.mouse.down();
-  await page.mouse.move(box.x + 88, box.y + 8, { steps: 4 });
+  await page.mouse.move(box.x + 88, box.y + 200, { steps: 4 });
   await page.mouse.up();
   expect(await x()).toBeGreaterThan(was + 40);
 });
@@ -196,11 +198,10 @@ test("a finger moves the map", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, viewport: { width: 360, height: 780 } });
   const page = await context.newPage();
   await open(page, ledger);
-  await page.locator(".map").scrollIntoViewIfNeeded();
   const box = await page.locator(".map").boundingBox();
   const was = await drawn(page, (cy) => cy.pan().x);
   const cdp = await context.newCDPSession(page);
-  const touch = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: box.x + x, y: box.y + 10 }] });
+  const touch = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: box.x + x, y: box.y + 200 }] });
   await touch("touchStart", 40);
   for (const x of [60, 80, 100, 120]) await touch("touchMove", x);
   await touch("touchEnd");
@@ -251,4 +252,72 @@ test("a map that can't be loaded says so", async ({ page }) => {
   await page.route("**/graph.json", (r) => r.fulfill({ status: 500 }));
   await page.goto(ledger);
   await expect(page.locator(".map")).toContainText("couldn't be drawn");
+});
+
+// UAT 4.15: the map has the whole window under the header, and what floats over it stays inside it and apart.
+for (const [width, height] of [[1360, 768], [1920, 1080], [820, 1180], [360, 780], [780, 360]]) {
+  test(`the map fills the window at ${width} x ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, ledger);
+    const box = (s) => page.locator(s).boundingBox();
+    const [map, header] = [await box(".map"), await box("header")];
+    expect([map.x, map.width]).toEqual([0, width]);
+    expect(Math.abs(map.y - header.y - header.height)).toBeLessThan(1);
+    expect(Math.abs(map.y + map.height - height)).toBeLessThan(1);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+    const small = width <= 900 || height <= 560;
+    const key = page.locator(".map-key-in");
+    await expect(key).toBeVisible({ visible: !small });
+    const shut = await page.locator("#map-key summary").boundingBox();
+    expect(shut.x + shut.width, "the key is on the right").toBeGreaterThan(width - 20);
+    if (small) await page.locator("#map-key summary").click();
+    await expect(key).toBeVisible();
+    const inside = async (s) => {
+      const b = await box(s);
+      expect(b.x, s).toBeGreaterThanOrEqual(0);
+      expect(b.y, s).toBeGreaterThanOrEqual(map.y);
+      expect(b.x + b.width, s).toBeLessThanOrEqual(width);
+      expect(b.y + b.height, s).toBeLessThanOrEqual(height);
+      return b;
+    };
+    await inside(".map-key-in");
+    await page.locator("#map-side summary").click();
+    await expect(page.locator("#map-panel")).toBeVisible();
+    const side = await inside("#map-panel");
+    if (small) await expect(key).toBeHidden(); // they open in the same place
+    else expect(side.y + side.height).toBeLessThanOrEqual((await inside("#map-key")).y);
+  });
+}
+
+test("fitting the map leaves nothing behind the key", async ({ page }) => {
+  await open(page, ledger);
+  await page.click("[data-map=fit]");
+  const key = await page.locator("#map-key").boundingBox();
+  const map = await page.locator(".map").boundingBox();
+  const right = await drawn(page, (cy) => cy.elements().renderedBoundingBox().x2);
+  expect(map.x + right).toBeLessThanOrEqual(key.x);
+});
+
+test("the map and the list are pages of their own, and each leads to the other in the same version", async ({ page }) => {
+  await page.goto(ledger + "?v=feature-search");
+  await page.locator(".map-head").getByRole("link", { name: "List" }).click();
+  await expect(page).toHaveURL(/\/ledger\/list\?v=feature-search$/);
+  await expect(page.locator(".map-list li").filter({ hasText: "CSV import" })).toHaveCount(1);
+  await expect(page.locator(".map")).toHaveCount(0);
+  await page.getByRole("link", { name: "Map", exact: true }).and(page.locator(".seg a")).click();
+  await expect(page).toHaveURL(/\/ledger\/map\?v=feature-search$/);
+  await page.locator(".map-versions summary").click();
+  await page.getByRole("link", { name: "main checkout" }).click();
+  await expect(page).toHaveURL(/\/ledger\/map$/);
+});
+
+test("on a phone a tapped step stays in sight above its sheet", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await open(page, ledger);
+  await page.locator(".map").focus();
+  await page.keyboard.press("n");
+  const sheet = await page.locator("#map-panel").boundingBox();
+  const map = await page.locator(".map").boundingBox();
+  const y = await drawn(page, (cy) => cy.$("node:selected").renderedPosition().y);
+  expect(map.y + y).toBeLessThan(sheet.y);
 });

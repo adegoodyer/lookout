@@ -1,5 +1,5 @@
 {{define "content"}}{{with .Data}}
-<h1 class="text-2xl font-semibold">Search</h1>
+<h1 class="page-title">Search</h1>
 <form class="search-form mt-4" action="/search" method="get" role="search">
   <input class="search-box" type="search" name="q" value="{{.Query}}" maxlength="200" aria-label="Search every project" placeholder="A word or a number, such as 2.1" autocomplete="off">
   <button class="btn" type="submit">Search</button>

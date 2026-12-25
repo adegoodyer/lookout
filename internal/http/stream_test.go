@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/hosts"
-	"github.com/adegoodyer/lookout/internal/version"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/hosts"
+	"github.com/adegoodyer/overwatch/internal/version"
 )
 
 // moving is a board the test can change.
@@ -119,5 +119,5 @@ func TestWorktreesDiffAndFeed(t *testing.T) {
 	if b := get(t, s, "localhost:8686", doc).Body.String(); strings.Contains(b, "diff=1") {
 		t.Error("the main checkout's doc has no changes to offer")
 	}
-	contains(t, "the metrics", get(t, s, "localhost:8686", "/metrics").Body.String(), "lookout_projects 3", "lookout_checkouts 3", "lookout_sse_clients 0", "lookout_watch_events_total 0")
+	contains(t, "the metrics", get(t, s, "localhost:8686", "/metrics").Body.String(), "overwatch_projects 3", "overwatch_checkouts 3", "overwatch_sse_clients 0", "overwatch_watch_events_total 0")
 }

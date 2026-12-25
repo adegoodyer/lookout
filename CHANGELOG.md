@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
+lookout is now called Overwatch. To move from v0.6: rename `lookout.yaml` to `overwatch.yaml`, change the `LOOKOUT_` at the start of each environment variable to `OVERWATCH_` and use the image `ghcr.io/adegoodyer/overwatch`. Boards already made by board sync carry on, because their ids are unchanged.
+
+### Added
+- the map and its list are pages of their own, for each project (`/p/<repo>/<project>/list`) and for all of them (`/list`), with a switch between the two
+- the latest changes on the home page, under **Recent changes**
+
+### Changed
+- **breaking:** the program, its image, its environment variables, its config file and its metrics (`overwatch_...`) have the new name. Settings kept in the browser (theme, text size and font) and a sign-in with a token start again
+- the home page is **Next steps**, which was called Your steps, and has no entry in the menu: click the name. The projects moved from `/` to `/projects`. `/yours` leads to the home page
+- the map fills the window, with the key, the zoom and the selected step's details floating over it. On a small screen they are one row along the bottom and open as sheets
+- the choice of what the map draws is in its key
+- a warmer look: paper and clay colours, with serif titles
+- the Projects page no longer repeats the feed or the count of steps waiting for you
+
 ### Fixed
 - a step such as "release v1 and **you** - try it" is called "release v1" on the map and on its synced card, not "release v1 and you"
 

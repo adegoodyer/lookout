@@ -52,7 +52,7 @@ tasks:
       - mise exec -- gitleaks git --redact --no-banner .
 
   e2e:
-    desc: The browser tests against the example repo, then a search of lookout's log (needs Node and Playwright's Chromium)
+    desc: The browser tests against the example repo, then a search of overwatch's log (needs Node and Playwright's Chromium)
     cmds:
       - scripts/e2e.sh {{.CLI_ARGS}}
 
@@ -85,13 +85,13 @@ tasks:
       - go run ./cmd/vendorjs
 
   build:
-    desc: Build bin/lookout, assets included
+    desc: Build bin/overwatch, assets included
     deps: [assets]
     cmds:
-      - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/lookout ./cmd/lookout
+      - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/overwatch ./cmd/overwatch
 
   run:
-    desc: Serve this checkout on http://127.0.0.1:8080 (LOOKOUT_CONFIG names the repos)
+    desc: Serve this checkout on http://127.0.0.1:8080 (OVERWATCH_CONFIG names the repos)
     deps: [assets]
     cmds:
-      - LOOKOUT_LISTEN="${LOOKOUT_LISTEN:-127.0.0.1:8080}" go run -ldflags "{{.LDFLAGS}}" ./cmd/lookout serve
+      - OVERWATCH_LISTEN="${OVERWATCH_LISTEN:-127.0.0.1:8080}" go run -ldflags "{{.LDFLAGS}}" ./cmd/overwatch serve

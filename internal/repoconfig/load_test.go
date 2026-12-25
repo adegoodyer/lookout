@@ -10,7 +10,7 @@ import (
 
 func write(t *testing.T, body string) string {
 	t.Helper()
-	p := filepath.Join(t.TempDir(), "lookout.yaml")
+	p := filepath.Join(t.TempDir(), "overwatch.yaml")
 	if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ sync:
 	problemAt(t, ps, 7, "vocabulary.done")
 	problemAt(t, ps, 10, "token_file")
 	for _, p := range ps {
-		if !strings.HasSuffix(p.File, "lookout.yaml") {
+		if !strings.HasSuffix(p.File, "overwatch.yaml") {
 			t.Errorf("a problem without its file: %v", p)
 		}
 	}

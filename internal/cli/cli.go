@@ -1,4 +1,4 @@
-// Package cli holds lookout's commands.
+// Package cli holds overwatch's commands.
 package cli
 
 import (
@@ -17,13 +17,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/boardsync"
-	"github.com/adegoodyer/lookout/internal/config"
-	"github.com/adegoodyer/lookout/internal/http"
-	"github.com/adegoodyer/lookout/internal/repoconfig"
-	"github.com/adegoodyer/lookout/internal/selfcheck"
-	"github.com/adegoodyer/lookout/internal/version"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/boardsync"
+	"github.com/adegoodyer/overwatch/internal/config"
+	"github.com/adegoodyer/overwatch/internal/http"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/selfcheck"
+	"github.com/adegoodyer/overwatch/internal/version"
 )
 
 // shutdownTimeout is how long in-flight requests get after SIGTERM; Docker's stop timeout must be longer.
@@ -32,7 +32,7 @@ const shutdownTimeout = 20 * time.Second
 // New returns the root command.
 func New(v version.Info) *cobra.Command {
 	root := &cobra.Command{
-		Use:           "lookout",
+		Use:           "overwatch",
 		Short:         "A live, read-only board over the docs in your repos and their worktrees",
 		SilenceUsage:  true,
 		SilenceErrors: true,
@@ -52,14 +52,14 @@ func versionCmd(v version.Info) *cobra.Command {
 	}
 }
 
-// checkCmd validates the settings and lookout.yaml - the one named, or LOOKOUT_CONFIG - then the setup it describes.
+// checkCmd validates the settings and overwatch.yaml - the one named, or OVERWATCH_CONFIG - then the setup it describes.
 func checkCmd(getenv func(string) string) *cobra.Command {
 	var events bool
 	var wait time.Duration
 	cmd := &cobra.Command{
-		Use:   "check [lookout.yaml]",
-		Short: "Check lookout's settings, its config file and the setup: repos, mounts, file events, sync targets",
-		Long: `Check lookout's settings and its config file - every problem, with its line - then what the config
+		Use:   "check [overwatch.yaml]",
+		Short: "Check overwatch's settings, its config file and the setup: repos, mounts, file events, sync targets",
+		Long: `Check overwatch's settings and its config file - every problem, with its line - then what the config
 describes: each repo it can read and why not, whether repos are mounted at the same path as on your machine,
 whether file events can arrive and whether the sync targets answer. It changes nothing. With --events it waits
 for a file event while you save a doc. The exit code is 1 when anything is a problem; warnings leave it 0.`,
@@ -69,7 +69,7 @@ for a file event while you save a doc. The exit code is 1 when anything is a pro
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := config.Load(getenv)
 			if err != nil {
-				fmt.Fprintln(cmd.ErrOrStderr(), "lookout:", err)
+				fmt.Fprintln(cmd.ErrOrStderr(), "overwatch:", err)
 				return err
 			}
 			var allowed []string
@@ -78,21 +78,21 @@ for a file event while you save a doc. The exit code is 1 when anything is a pro
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "ok: listening on %s, answering %s\n", cfg.Listen, strings.Join(allowed, ", "))
 			if cfg.Token != "" {
-				fmt.Fprintln(cmd.OutOrStdout(), "ok: an access token is asked for on every request (LOOKOUT_TOKEN_FILE)")
+				fmt.Fprintln(cmd.OutOrStdout(), "ok: an access token is asked for on every request (OVERWATCH_TOKEN_FILE)")
 			}
 			file := cfg.ConfigFile
 			if len(args) == 1 {
 				file = args[0]
 			}
 			if file == "" {
-				fmt.Fprintln(cmd.OutOrStdout(), "no config checked - name a file, or set LOOKOUT_CONFIG")
+				fmt.Fprintln(cmd.OutOrStdout(), "no config checked - name a file, or set OVERWATCH_CONFIG")
 				return nil
 			}
 			rc, err := loadRepos(file)
 			if err != nil {
 				fmt.Fprintln(cmd.OutOrStdout(), err)
 				err = fmt.Errorf("%s has problems", file)
-				fmt.Fprintln(cmd.ErrOrStderr(), "lookout:", err)
+				fmt.Fprintln(cmd.ErrOrStderr(), "overwatch:", err)
 				return err
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "ok: %s - %d repo(s): %s; %d sync target(s)\n", file, len(rc.Repos), strings.Join(repoNames(rc), ", "), len(rc.Targets))
@@ -106,7 +106,7 @@ for a file event while you save a doc. The exit code is 1 when anything is a pro
 			}
 			if report.Failed() {
 				err := errors.New("the setup has problems")
-				fmt.Fprintln(cmd.ErrOrStderr(), "lookout:", err)
+				fmt.Fprintln(cmd.ErrOrStderr(), "overwatch:", err)
 				return err
 			}
 			return nil
@@ -117,7 +117,7 @@ for a file event while you save a doc. The exit code is 1 when anything is a pro
 	return cmd
 }
 
-// loadRepos reads lookout.yaml, returning every problem as one error, a line each.
+// loadRepos reads overwatch.yaml, returning every problem as one error, a line each.
 func loadRepos(file string) (*repoconfig.Config, error) {
 	rc, problems := repoconfig.Load(file)
 	if problems != nil {
@@ -164,11 +164,11 @@ func healthcheckCmd(getenv func(string) string) *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfg, err := config.Load(getenv)
 			if err != nil {
-				fmt.Fprintln(cmd.ErrOrStderr(), "lookout:", err)
+				fmt.Fprintln(cmd.ErrOrStderr(), "overwatch:", err)
 				return err
 			}
 			if err := healthcheck(cmd.Context(), "127.0.0.1:"+cfg.Port(), hostHeader(cfg)); err != nil {
-				fmt.Fprintln(cmd.ErrOrStderr(), "lookout: unhealthy:", err)
+				fmt.Fprintln(cmd.ErrOrStderr(), "overwatch: unhealthy:", err)
 				return err
 			}
 			return nil
@@ -216,21 +216,21 @@ func serveCmd(v version.Info) *cobra.Command {
 			if err != nil {
 				// a bad setting stops the start, naming the variable - never a half-configured server
 				log.Error("config", "error", err.Error())
-				fmt.Fprintln(cmd.ErrOrStderr(), "lookout:", err)
+				fmt.Fprintln(cmd.ErrOrStderr(), "overwatch:", err)
 				return err
 			}
 			if cfg.ConfigFile == "" {
-				err := errors.New("LOOKOUT_CONFIG: required - the path of lookout.yaml, which names the repos to read")
+				err := errors.New("OVERWATCH_CONFIG: required - the path of overwatch.yaml, which names the repos to read")
 				log.Error("config", "error", err.Error())
-				fmt.Fprintln(cmd.ErrOrStderr(), "lookout:", err)
+				fmt.Fprintln(cmd.ErrOrStderr(), "overwatch:", err)
 				return err
 			}
 			rc, err := loadRepos(cfg.ConfigFile)
 			if err != nil {
 				// every problem, with its line - the log gets the count only, as the file names local paths
-				fmt.Fprintf(cmd.ErrOrStderr(), "lookout: LOOKOUT_CONFIG doesn't load:\n%v\n", err)
-				log.Error("config", "error", "LOOKOUT_CONFIG doesn't load - see lookout check")
-				return errors.New("LOOKOUT_CONFIG doesn't load")
+				fmt.Fprintf(cmd.ErrOrStderr(), "overwatch: OVERWATCH_CONFIG doesn't load:\n%v\n", err)
+				log.Error("config", "error", "OVERWATCH_CONFIG doesn't load - see overwatch check")
+				return errors.New("OVERWATCH_CONFIG doesn't load")
 			}
 			ctx, stop := signal.NotifyContext(cmd.Context(), syscall.SIGTERM, syscall.SIGINT)
 			defer stop()

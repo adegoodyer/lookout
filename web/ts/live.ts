@@ -4,14 +4,14 @@
 
 import htmx from "./vendor/htmx.js";
 
-// the CSP allows no inline styles and no eval, and lookout uses neither
+// the CSP allows no inline styles and no eval, and overwatch uses neither
 htmx.config.includeIndicatorStyles = false;
 htmx.config.allowEval = false;
 htmx.config.historyEnabled = false;
 
 // Stream is an EventSource that closes while its tab is hidden. A browser allows six connections to one host over
 // HTTP/1.1, shared by all its tabs, so a stream for each open tab would soon leave none for loading pages. Coming back,
-// it says the last thing it saw and lookout sends what it missed.
+// it says the last thing it saw and overwatch sends what it missed.
 class Stream extends EventTarget {
   onopen: ((e: Event) => void) | null = null;
   onerror: ((e: Event) => void) | null = null;
@@ -108,9 +108,13 @@ function refreshMap(html: string): boolean {
     const part = page.getElementById(old.id);
     if (!part) return;
     if (old instanceof HTMLDetailsElement) (part as HTMLDetailsElement).open = old.open;
+    old.querySelectorAll<HTMLDetailsElement>("details[data-keep]").forEach((d) => {
+      const now = part.querySelector<HTMLDetailsElement>(`details[data-keep="${CSS.escape(d.dataset.keep!)}"]`);
+      if (now) now.open = d.open;
+    });
     if (part.outerHTML !== old.outerHTML) old.replaceWith(document.adoptNode(part));
   });
-  document.dispatchEvent(new Event("lookout:board"));
+  document.dispatchEvent(new Event("overwatch:board"));
   return true;
 }
 
@@ -150,7 +154,7 @@ const links = (href: string) => [...document.querySelectorAll<HTMLAnchorElement>
 document.addEventListener("htmx:beforeSwap", (e) => {
   const d = (e as CustomEvent).detail;
   if (d.xhr.status === 404) {
-    d.shouldSwap = true; // the project or worktree has gone, and lookout's own page says so
+    d.shouldSwap = true; // the project or worktree has gone, and overwatch's own page says so
     d.isError = false;
   }
   const html: string = d.xhr.responseText;

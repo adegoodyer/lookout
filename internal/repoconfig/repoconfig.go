@@ -1,4 +1,4 @@
-// Package repoconfig reads lookout.yaml: the repos lookout reads, where each project's docs are, the words they use,
+// Package repoconfig reads overwatch.yaml: the repos overwatch reads, where each project's docs are, the words they use,
 // the checks and the board-sync targets. A file is checked against the JSON Schema first, then against the rules a
 // schema can't express; every problem is reported with its file and line, never just the first.
 package repoconfig
@@ -32,7 +32,7 @@ const (
 	defaultProjects = "apps/*"
 )
 
-// Config is a loaded lookout.yaml with every default filled in.
+// Config is a loaded overwatch.yaml with every default filled in.
 type Config struct {
 	Repos      []Repo
 	Vocabulary Vocabulary

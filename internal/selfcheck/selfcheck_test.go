@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
 // fixture makes a repo with one project and a linked worktree; the tests need the git binary to make it.
@@ -96,7 +96,7 @@ func TestMountedElsewhere(t *testing.T) {
 	line(t, r, OK, "example: 1 checkout(s) (0 worktree(s)), 1 project(s)")
 }
 
-// UAT N.5 (lookout check's half): a doc pattern that reaches a secret file is skipped and said.
+// UAT N.5 (overwatch check's half): a doc pattern that reaches a secret file is skipped and said.
 func TestSecretPatternWarned(t *testing.T) {
 	root := fixture(t)
 	c := repo("example", root)
@@ -115,7 +115,7 @@ func TestEvents(t *testing.T) {
 	line(t, r, OK, "file events arrive: 03-roadmap.md changed")
 
 	r = Run(context.Background(), cfg(repo("example", root)), Options{Events: 200 * time.Millisecond})
-	line(t, r, Warn, "set LOOKOUT_POLL_INTERVAL=2s")
+	line(t, r, Warn, "set OVERWATCH_POLL_INTERVAL=2s")
 }
 
 func TestTargets(t *testing.T) {

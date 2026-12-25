@@ -10,17 +10,17 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/adegoodyer/lookout/internal/docs"
-	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/docs"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
-// The severities. There is no "error": lookout shows a project whatever its docs look like.
+// The severities. There is no "error": overwatch shows a project whatever its docs look like.
 const (
 	Warning = "warning"
 	Info    = "info"
 )
 
-// Rule is one check. Its name is what lookout.yaml's checks section uses.
+// Rule is one check. Its name is what overwatch.yaml's checks section uses.
 type Rule struct {
 	Name, Title, Severity string
 }

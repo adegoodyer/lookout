@@ -21,8 +21,8 @@ import (
 	"golang.org/x/text/message"
 	"gopkg.in/yaml.v3"
 
-	"github.com/adegoodyer/lookout/internal/hosts"
-	"github.com/adegoodyer/lookout/schema"
+	"github.com/adegoodyer/overwatch/internal/hosts"
+	"github.com/adegoodyer/overwatch/schema"
 )
 
 // maxFile caps the config file - a config is a few kilobytes; anything near this is a mistake.

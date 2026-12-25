@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/adegoodyer/lookout/internal/hosts"
-	"github.com/adegoodyer/lookout/internal/version"
+	"github.com/adegoodyer/overwatch/internal/hosts"
+	"github.com/adegoodyer/overwatch/internal/version"
 )
 
 // images allows the files a doc showed, in one checkout.

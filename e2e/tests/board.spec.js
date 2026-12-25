@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 
 test("the overview lists every example project with its status", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   const rows = page.locator("table.projects tbody tr");
   await expect(rows).toHaveCount(6);
   await expect(page.locator('a.pname[href="/p/example/ledger"]')).toBeVisible();
@@ -13,7 +13,7 @@ test("the overview lists every example project with its status", async ({ page }
 });
 
 test("what the checks found is counted on the overview and listed on the project", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   const parcel = page.locator("table.projects tbody tr").filter({ hasText: "parcel" });
   await expect(parcel.locator('[data-label="Checks"]')).toContainText(/\d+ warnings/);
   await parcel.getByRole("link", { name: "parcel", exact: true }).click();
@@ -32,7 +32,7 @@ test("a worktree's version shows its own progress", async ({ page }) => {
   await expect(page.locator(".tabs")).toContainText("changed");
 });
 
-test("a doc shows its diagram for the theme lookout is set to", async ({ page }) => {
+test("a doc shows its diagram for the theme overwatch is set to", async ({ page }) => {
   await page.goto("/p/example/ledger/doc/spec");
   const light = page.locator(".themed .theme-light");
   const dark = page.locator(".themed .theme-dark");
@@ -45,7 +45,7 @@ test("a doc shows its diagram for the theme lookout is set to", async ({ page })
   expect(res.status()).toBe(200);
 });
 
-test("lookout's own 404 page", async ({ page }) => {
+test("overwatch's own 404 page", async ({ page }) => {
   const res = await page.goto("/no-such-page");
   expect(res.status()).toBe(404);
   await expect(page.locator("h1")).toHaveText("Not found");
@@ -53,12 +53,12 @@ test("lookout's own 404 page", async ({ page }) => {
 
 test("a search query in the URL never reaches the log", async ({ page }) => {
   // scripts/e2e.sh searches the log for this text once the tests are done (UAT X.3)
-  await page.goto("/?q=secret-search-text");
+  await page.goto("/projects?q=secret-search-text");
   await expect(page.locator("h1")).toHaveText("Projects");
 });
 
 test("a click anywhere on a project's row opens it, and the row's own links still work", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   const ledger = page.locator("table.projects tbody tr").filter({ hasText: "ledger" });
   await ledger.click({ position: { x: 20, y: 5 } }); // a corner of the row, not on any of its words
   await expect(page).toHaveURL(/\/p\/example\/ledger$/);
@@ -81,7 +81,7 @@ test("the decisions are one tab, and each leads to the next", async ({ page }) =
 });
 
 test("the filters are behind a button, and one that is on can be removed without opening it", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   const rows = page.locator("table.projects tbody tr");
   const live = page.locator(".filters").getByRole("link", { name: /^live/ });
   await expect(live).toBeHidden();
@@ -98,7 +98,7 @@ test("the filters are behind a button, and one that is on can be removed without
 });
 
 test("a heading sorts, says which way and turns round", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   const heading = (name) => page.locator("table.projects").getByRole("columnheader", { name });
   const names = () => page.locator("table.projects a.pname").allInnerTexts();
   await expect(heading("Project")).toHaveAttribute("aria-sort", "ascending");
@@ -113,7 +113,7 @@ test("a heading sorts, says which way and turns round", async ({ page }) => {
 });
 
 test("a row shows the project's next step, which opens there", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   const next = page.locator("table.projects tbody tr").filter({ hasText: "ledger" }).locator(".next-step");
   await expect(next).toContainText("1.2 CSV import");
   await next.click();
@@ -122,20 +122,19 @@ test("a row shows the project's next step, which opens there", async ({ page }) 
 });
 
 test("a project without a roadmap or acceptance tests is in a table of its own", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   const rows = page.locator("table.others tbody tr");
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("shared");
-  await page.goto("/?sort=-decisions");
+  await page.goto("/projects?sort=-decisions");
   await expect(page.locator("table.others th[aria-sort]")).toHaveText(/Decisions/);
-  await page.goto("/?status=live");
+  await page.goto("/projects?status=live");
   await expect(rows).toHaveCount(0);
 });
 
-test("the strip leads to your steps and to the projects with warnings", async ({ page }) => {
-  await page.goto("/");
+test("the strip leads to the projects with warnings", async ({ page }) => {
+  await page.goto("/projects");
   const strip = page.getByRole("list", { name: "At a glance" });
-  await expect(strip).toContainText("1 step waiting on you");
   await strip.getByRole("link", { name: /warnings? in/ }).click();
   await expect(page).toHaveURL(/\?checks=warnings$/);
   await expect(page.locator("a.pname").filter({ hasText: "parcel" })).toBeVisible();
@@ -146,15 +145,12 @@ test("the strip leads to your steps and to the projects with warnings", async ({
   await expect(page).toHaveURL(/checks=warnings&sort=-steps/);
   await page.getByRole("link", { name: /with warnings/ }).click();
   await expect(page).toHaveURL(/\?sort=-steps$/);
-  await page.goto("/");
-  await strip.getByRole("link", { name: /waiting on you/ }).click();
-  await expect(page).toHaveURL(/\/yours$/);
 });
 
 test("on a wide screen nothing runs into the arrow or wraps", async ({ page }) => {
   for (const width of [1245, 1960]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
+    await page.goto("/projects");
     const bad = await page.evaluate(() => {
       const out = [];
       for (const td of document.querySelectorAll("table.board.cards tr.row-link > :last-child, table.board.cards .pie .count")) {
@@ -171,8 +167,13 @@ test("on a wide screen nothing runs into the arrow or wraps", async ({ page }) =
 });
 
 test("your steps are in one list, those a project waits on first", async ({ page }) => {
-  await page.goto("/");
-  await page.locator(".site-nav").getByRole("link", { name: "Your steps" }).click();
+  await page.goto("/yours"); // where it was up to v0.6
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await page.locator(".site-nav").getByRole("link", { name: "Projects" }).click();
+  await page.locator(".brand").click();
+  await expect(page.locator("h1")).toHaveText("Next steps");
+  await expect(page.locator(".site-nav")).toHaveText(/^\s*Projects\s*Map\s*Worktrees\s*Activity\s*$/);
+  await expect(page.getByRole("heading", { name: "Recent changes" })).toBeVisible();
   const part = (name) => page.locator("section").filter({ has: page.getByRole("heading", { name }) });
   await expect(part("Waiting on you now").locator("li")).toHaveCount(1);
   await expect(part("Waiting on you now")).toContainText("late parcels");

@@ -1,12 +1,12 @@
-// Command lookout is a live, read-only board over the docs in your repos and their worktrees. Wiring only -
+// Command overwatch is a live, read-only board over the docs in your repos and their worktrees. Wiring only -
 // everything else lives under internal/.
 package main
 
 import (
 	"os"
 
-	"github.com/adegoodyer/lookout/internal/cli"
-	"github.com/adegoodyer/lookout/internal/version"
+	"github.com/adegoodyer/overwatch/internal/cli"
+	"github.com/adegoodyer/overwatch/internal/version"
 )
 
 // Set at build time: -ldflags "-X main.release=v0.1.0 -X main.commit=1a2b3c4d".

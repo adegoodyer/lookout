@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/adegoodyer/lookout/internal/docs"
-	"github.com/adegoodyer/lookout/internal/repos"
+	"github.com/adegoodyer/overwatch/internal/docs"
+	"github.com/adegoodyer/overwatch/internal/repos"
 )
 
 // Event is one change worth telling, in the words of the docs: "step 1.4 done", never "a file was written".

@@ -1,4 +1,4 @@
-module github.com/adegoodyer/lookout/tools
+module github.com/adegoodyer/overwatch/tools
 
 go 1.27.5
 

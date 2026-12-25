@@ -1,9 +1,10 @@
-// The pages the tests visit - every page lookout has, on the example repo.
+// The pages the tests visit - every page overwatch has, on the example repo.
 module.exports = {
   pages: [
     "/",
-    "/?status=live&sort=-steps",
-    "/?checks=warnings",
+    "/projects",
+    "/projects?status=live&sort=-steps",
+    "/projects?checks=warnings",
     "/p/example/ledger",
     "/p/example/ledger?v=feature-search",
     "/p/example/ledger/doc/spec",
@@ -11,6 +12,9 @@ module.exports = {
     "/p/example/ledger/decisions?v=feature-search",
     "/p/example/ledger/doc/adr-0002",
     "/map",
+    "/list",
+    "/p/example/ledger/list",
+    "/p/example/ledger/list?v=feature-search",
     "/p/example/ledger/map",
     "/p/example/ledger/map?v=feature-search",
     "/p/example/beacon",
@@ -18,7 +22,6 @@ module.exports = {
     "/p/example/ledger/doc/roadmap?diff=1&v=feature-search",
     "/worktrees",
     "/activity",
-    "/yours",
     "/search?q=a",
     "/settings",
     "/about",

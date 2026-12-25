@@ -10,8 +10,8 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
 // Boards is where the service gets the current board and hears that it changed - *board.Live.
@@ -36,7 +36,7 @@ var DefaultTiming = Timing{Settle: 5 * time.Second, Check: 10 * time.Minute, Tim
 type Options struct {
 	Config  *repoconfig.Config
 	Boards  Boards
-	Self    string // lookout's own address, for the links on cards; "" links to GitHub
+	Self    string // overwatch's own address, for the links on cards; "" links to GitHub
 	Log     *slog.Logger
 	Changed func() // a project's sync status changed, so pages that show it are out of date
 	Timing  Timing
@@ -84,7 +84,7 @@ func New(o Options) *Service {
 		branches[r.Name] = r.DefaultBranch
 	}
 	s := &Service{runs: prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "lookout_sync_runs_total", Help: "Boards sent to sync targets, by result: changed, unchanged or failed.",
+		Name: "overwatch_sync_runs_total", Help: "Boards sent to sync targets, by result: changed, unchanged or failed.",
 	}, []string{"target", "result"})}
 	for _, t := range o.Config.Targets {
 		for _, result := range []string{"changed", "unchanged", "failed"} {
@@ -434,7 +434,7 @@ func (w *worker) unbind(ctx context.Context, k key) {
 
 // released is a board the target stopped keeping: deleted there, or unbound there.
 func (w *worker) released(s *state) {
-	*s = state{asked: s.asked, note: "The board was deleted or unbound in " + w.name + ", so lookout stopped sending it."}
+	*s = state{asked: s.asked, note: "The board was deleted or unbound in " + w.name + ", so Overwatch stopped sending it."}
 	w.o.Log.Info("board no longer kept", "target", w.name)
 }
 

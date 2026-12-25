@@ -1,5 +1,5 @@
-// lookout's browser tests. scripts/e2e.sh builds lookout, makes the example repo, starts lookout on BASE_URL and runs
-// these; they need no lookout of their own.
+// overwatch's browser tests. scripts/e2e.sh builds overwatch, makes the example repo, starts overwatch on BASE_URL and runs
+// these; they need no overwatch of their own.
 const { defineConfig, devices } = require("@playwright/test");
 
 module.exports = defineConfig({

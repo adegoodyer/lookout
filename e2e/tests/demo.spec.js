@@ -24,7 +24,7 @@ const doc = (project) => path.join(dir, "apps", project, "docs/03-roadmap.md");
 let server;
 test.beforeAll(async () => {
   server = spawn(process.env.LIVE_BIN, ["serve"], {
-    env: { ...process.env, LOOKOUT_CONFIG: path.join(dir, "lookout.yaml"), LOOKOUT_LISTEN: new URL(base).host },
+    env: { ...process.env, OVERWATCH_CONFIG: path.join(dir, "overwatch.yaml"), OVERWATCH_LISTEN: new URL(base).host },
     stdio: "ignore",
   });
   await expect(async () => expect((await fetch(`${base}/readyz`)).status).toBe(200)).toPass({ timeout: 10_000 });
@@ -49,7 +49,9 @@ for (const scheme of ["light", "dark"]) {
       Object.assign(strip.style, { font: "400 15px var(--font-mono)", padding: "14px 18px", marginTop: "12px", border: "1px solid var(--c-line)", borderRadius: "12px", background: "var(--c-surface)", whiteSpace: "pre" });
       strip.append(document.createElement("span"), document.createElement("span"));
       strip.firstChild.style.color = "var(--c-dim)";
-      document.querySelector(".map-area").before(strip);
+      Object.assign(strip.style, { position: "absolute", top: "0", left: "50%", transform: "translateX(-50%)", zIndex: "2" });
+      document.querySelector(".map").after(strip);
+      document.getElementById("map-key").open = false;
     });
     const say = (file, row) =>
       page.locator("#demo").evaluate((el, [f, r]) => {
@@ -61,14 +63,13 @@ for (const scheme of ["light", "dark"]) {
     const drawn = () => map.evaluate((el) => JSON.stringify(el._cyreg.cy.nodes().map((n) => n.data("label"))));
     await expect.poll(drawn, { timeout: 5000 }).toMatch(/2\.2 birthdays\\nto do/);
     await page.click("[data-map=fit]");
-    await page.locator("#demo").evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 90)); // under the page's header, all in view
 
     let frame = 0;
     const shoot = async (ms) => {
       await page.waitForTimeout(250); // Cytoscape draws on a later frame
-      const [a, b] = [await page.locator("#demo").boundingBox(), await map.boundingBox()];
+      const b = await map.boundingBox();
       expect(b.y + b.height).toBeLessThanOrEqual(540);
-      await page.screenshot({ path: path.join(out, `${String(frame++).padStart(2, "0")}-${ms}.png`), clip: { x: b.x, y: a.y, width: b.width, height: b.y + b.height - a.y } });
+      await page.screenshot({ path: path.join(out, `${String(frame++).padStart(2, "0")}-${ms}.png`), clip: { x: b.x, y: b.y, width: b.width, height: b.height } });
     };
 
     try {

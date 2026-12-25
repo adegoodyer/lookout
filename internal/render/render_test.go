@@ -45,7 +45,7 @@ func TestScriptRemoved(t *testing.T) {
 	}
 }
 
-// UAT 1.10: GitHub's light and dark pair becomes two images that follow lookout's theme, served by lookout.
+// UAT 1.10: GitHub's light and dark pair becomes two images that follow overwatch's theme, served by overwatch.
 func TestPicture(t *testing.T) {
 	out := render(t, "<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"diagrams/arch-dark.svg\">\n  <img alt=\"The architecture\" src=\"diagrams/arch-light.svg\">\n</picture>\n", res{})
 	h := string(out.HTML)

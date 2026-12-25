@@ -145,7 +145,7 @@ func tailwind() (string, error) {
 }
 
 func buildCSS(tw string) ([]byte, error) {
-	out, err := os.CreateTemp("", "lookout-*.css")
+	out, err := os.CreateTemp("", "overwatch-*.css")
 	if err != nil {
 		return nil, err
 	}

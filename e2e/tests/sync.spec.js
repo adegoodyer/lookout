@@ -1,5 +1,5 @@
 // Board sync in the browser: export, a step ticked in the docs, a target that is down, and Unbind with its question
-// (UAT 5.2, 5.4, 5.10, 5.11, 5.15, X.10). They run a lookout of their own and a small receiver (scripts/e2e.sh).
+// (UAT 5.2, 5.4, 5.10, 5.11, 5.15, X.10). They run an overwatch of their own and a small receiver (scripts/e2e.sh).
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 const { spawn } = require("node:child_process");
@@ -40,10 +40,10 @@ let server;
 test.beforeAll(async () => {
   await new Promise((up) => receiver.listen(port + 1, "127.0.0.1", up));
   writeFileSync(path.join(dir, "token"), "e2e-token\n", { mode: 0o600 });
-  const config = readFileSync(path.join(dir, "lookout.yaml"), "utf8");
+  const config = readFileSync(path.join(dir, "overwatch.yaml"), "utf8");
   writeFileSync(path.join(dir, "sync.yaml"), `${config}sync:\n  targets:\n    - name: hub\n      url: http://127.0.0.1:${port + 1}\n      token_file: ${dir}/token\n`);
   server = spawn(process.env.LIVE_BIN, ["serve"], {
-    env: { ...process.env, LOOKOUT_CONFIG: path.join(dir, "sync.yaml"), LOOKOUT_LISTEN: `127.0.0.1:${port}`, LOOKOUT_URL: base },
+    env: { ...process.env, OVERWATCH_CONFIG: path.join(dir, "sync.yaml"), OVERWATCH_LISTEN: `127.0.0.1:${port}`, OVERWATCH_URL: base },
     stdio: "ignore",
   });
   await expect(async () => expect((await fetch(`${base}/readyz`)).status).toBe(200)).toPass({ timeout: 10_000 });
@@ -74,7 +74,7 @@ test("export, then a ticked step follows and a worktree's doesn't", async ({ pag
 
   const before = doneSteps();
   tick(roadmap(".worktrees/feature-search"));
-  await page.waitForTimeout(6500); // longer than lookout waits after a change
+  await page.waitForTimeout(6500); // longer than overwatch waits after a change
   expect(doneSteps()).toBe(before);
   tick(roadmap());
   await expect.poll(doneSteps, { timeout: 10_000 }).toBe(before + 1);
@@ -85,7 +85,7 @@ test("a target that is down shows on the page, and Sync now catches up", async (
   const panel = page.getByRole("region", { name: "Board sync" });
   down = true;
   await panel.getByRole("button", { name: "Sync now" }).click();
-  await expect(panel).toContainText("Problem: hub answered 503: back in a minute. lookout tries again at");
+  await expect(panel).toContainText("Problem: hub answered 503: back in a minute. Overwatch tries again at");
   const { violations } = await new AxeBuilder({ page }).include("#main").analyze();
   expect(violations.filter((v) => ["serious", "critical"].includes(v.impact))).toEqual([]);
   down = false;

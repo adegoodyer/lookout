@@ -25,7 +25,7 @@ func (s *Server) position() string {
 }
 
 // events is the live stream: a "board" event each time a page could look different, which makes the open page fetch
-// itself again. A page that is behind - it missed a change while hidden, or lookout restarted - gets one at once.
+// itself again. A page that is behind - it missed a change while hidden, or overwatch restarted - gets one at once.
 func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	rc := http.NewResponseController(w)
 	// the server's timeouts are for ordinary requests; this one stays open, on this route alone

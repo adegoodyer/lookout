@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/adegoodyer/lookout/internal/checks"
-	"github.com/adegoodyer/lookout/internal/docs"
-	"github.com/adegoodyer/lookout/internal/repoconfig"
-	"github.com/adegoodyer/lookout/internal/repos"
+	"github.com/adegoodyer/overwatch/internal/checks"
+	"github.com/adegoodyer/overwatch/internal/docs"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/repos"
 )
 
 // check runs the conformance checks on every version of every project. It comes after all of them are read, because a
@@ -132,7 +132,7 @@ type keptAnchors struct {
 	anchors map[string]bool
 }
 
-// of is a file's anchors, or nil when lookout won't read it, which leaves the link's heading unchecked.
+// of is a file's anchors, or nil when overwatch won't read it, which leaves the link's heading unchecked.
 func (c *anchorCache) of(full string, st os.FileInfo, read func() ([]byte, error)) map[string]bool {
 	c.mu.Lock()
 	k, ok := c.kept[full]

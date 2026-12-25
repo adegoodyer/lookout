@@ -8,7 +8,7 @@ test.use({ viewport: { width: 1360, height: 560 }, deviceScaleFactor: 2 });
 for (const scheme of ["light", "dark"]) {
   test(`overview, ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto("/");
+    await page.goto("/projects");
     await page.screenshot({ path: `../docs/images/overview-${scheme}.png` });
   });
   test(`project, ${scheme}`, async ({ page }) => {

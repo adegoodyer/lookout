@@ -1,5 +1,5 @@
 // The live tests: a doc saved in a worktree shows in open pages with no reload (UAT 2.1, 2.6), search finds it (UAT 3.4) and a page left open
-// says when lookout stops and catches up when it is back (UAT 2.9). They run a lookout of their own (scripts/e2e.sh).
+// says when overwatch stops and catches up when it is back (UAT 2.9). They run an overwatch of their own (scripts/e2e.sh).
 const { test, expect } = require("@playwright/test");
 const { spawn } = require("node:child_process");
 const { readFileSync, writeFileSync } = require("node:fs");
@@ -16,7 +16,7 @@ test.describe.configure({ mode: "serial" });
 let server;
 async function start() {
   server = spawn(process.env.LIVE_BIN, ["serve"], {
-    env: { ...process.env, LOOKOUT_CONFIG: path.join(dir, "lookout.yaml"), LOOKOUT_LISTEN: `127.0.0.1:${port}` },
+    env: { ...process.env, OVERWATCH_CONFIG: path.join(dir, "overwatch.yaml"), OVERWATCH_LISTEN: `127.0.0.1:${port}` },
     stdio: "ignore",
   });
   await expect(async () => expect((await fetch(`${base}/readyz`)).status).toBe(200)).toPass({ timeout: 10_000 });
@@ -59,7 +59,7 @@ test("ticking a criterion updates the overview, the project page and the feed", 
   const overview = await open("/");
   const project = await open("/p/example/ledger?v=feature-search");
   const activity = await open("/activity");
-  await expect(activity.locator("#main")).toContainText("Nothing has changed since lookout started");
+  await expect(activity.locator("#main")).toContainText("Nothing has changed since Overwatch started");
   const tests = project.locator(".panel").filter({ has: project.locator("#uat-h") });
   const count = async () => parseInt(await tests.locator(".panel-h .count").innerText(), 10);
   const before = await count();
@@ -101,7 +101,6 @@ test("ticking a step in a worktree updates its map", async ({ page }) => {
   await page.keyboard.press("n");
   await page.keyboard.press("+");
   await page.click("[data-map=order]");
-  await page.locator("#map-list summary").click();
   const title = await page.locator("#map-panel h2").innerText();
   const before = await view();
   const open = "| ⬜ | " + title + " ";
@@ -112,8 +111,6 @@ test("ticking a step in a worktree updates its map", async ({ page }) => {
   await expect.poll(() => label(title), { timeout: 5000, intervals: [50] }).toMatch(/^✓/);
   expect(Date.now() - saved).toBeLessThan(within);
   await expect(page.locator("#map-panel .panel-state")).toContainText("done");
-  await expect(page.locator("#map-list")).toHaveAttribute("open", "");
-  await expect(page.locator("#map-list li").filter({ hasText: title }).first()).toContainText("done");
   expect(await view()).toEqual(before);
   expect(await map.evaluate((el) => el._cyreg.cy.$("edge.order").filter((e) => e.visible()).length)).toBe(0);
 
@@ -145,7 +142,7 @@ test("a changed doc's diff follows the file", async ({ page }) => {
   await expect(page.locator(".hunk ins").filter({ hasText: "Rewritten" })).toBeVisible();
 });
 
-test("an open page says when lookout stops and catches up when it is back", async ({ page }) => {
+test("an open page says when overwatch stops and catches up when it is back", async ({ page }) => {
   await page.goto(`${base}/p/example/ledger?v=feature-search`);
   const banner = page.locator("#live-stopped");
   await expect(banner).toBeHidden();

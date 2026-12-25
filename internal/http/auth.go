@@ -14,9 +14,9 @@ import (
 )
 
 // cookieName holds a signed-in browser's session: a keyed hash of the token, never the token itself (UAT 1.13).
-const cookieName = "lookout_session"
+const cookieName = "overwatch_session"
 
-// auth is the access token check, on when LOOKOUT_TOKEN_FILE is set: every request but health, the sign-in page and
+// auth is the access token check, on when OVERWATCH_TOKEN_FILE is set: every request but health, the sign-in page and
 // its stylesheet needs the session cookie, which only the right token gets.
 type auth struct {
 	token   []byte
@@ -28,7 +28,7 @@ func newAuth(token string) *auth {
 		return nil
 	}
 	mac := hmac.New(sha256.New, []byte(token))
-	mac.Write([]byte("lookout session v1"))
+	mac.Write([]byte("Overwatch session v1"))
 	return &auth{token: []byte(token), session: base64.RawURLEncoding.EncodeToString(mac.Sum(nil))}
 }
 
@@ -41,7 +41,7 @@ func (a *auth) signedIn(r *http.Request) bool {
 func newCSRF() string {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
-		panic("lookout: no randomness for the CSRF token: " + err.Error())
+		panic("overwatch: no randomness for the CSRF token: " + err.Error())
 	}
 	return hex.EncodeToString(b)
 }
@@ -69,7 +69,7 @@ func (s *Server) requireToken(next http.Handler) http.Handler {
 	})
 }
 
-// checkPost refuses a POST that didn't come from a page lookout served: its Origin (or, without one, its Referer)
+// checkPost refuses a POST that didn't come from a page overwatch served: its Origin (or, without one, its Referer)
 // must be an allowed host. A page on another site can make the browser send a POST to 127.0.0.1, but not with this.
 func (s *Server) checkPost(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -85,7 +85,7 @@ func (s *Server) checkPost(next http.Handler) http.Handler {
 		if from == "" || err != nil || u.Host == "" || !s.opts.AllowedHosts.Allows(u.Host) {
 			plain(w)
 			w.WriteHeader(http.StatusForbidden)
-			_, _ = w.Write([]byte("refused: this form didn't come from lookout\n"))
+			_, _ = w.Write([]byte("refused: this form didn't come from overwatch\n"))
 			s.opts.Log.Warn("request refused", "reason", "cross-site post", "route", r.URL.Path)
 			return
 		}
@@ -164,7 +164,7 @@ func (s *Server) signout(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/signin", http.StatusSeeOther)
 }
 
-// overHTTPS is whether the browser reached lookout over TLS - directly, or through a reverse proxy that says so - so
+// overHTTPS is whether the browser reached overwatch over TLS - directly, or through a reverse proxy that says so - so
 // the cookie can be marked Secure.
 func overHTTPS(r *http.Request) bool {
 	return r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")

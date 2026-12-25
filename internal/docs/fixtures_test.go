@@ -9,14 +9,14 @@ import (
 	"testing"
 )
 
-// TestFixtures reads real docs - every app under $LOOKOUT_FIXTURES/apps - and checks that every row with a tick mark
+// TestFixtures reads real docs - every app under $OVERWATCH_FIXTURES/apps - and checks that every row with a tick mark
 // is either parsed or reported as unreadable, with nothing parsed twice or invented. It is skipped unless
-// LOOKOUT_FIXTURES is set, so this repository's CI never needs anyone's docs: it runs where the docs are (task
+// OVERWATCH_FIXTURES is set, so this repository's CI never needs anyone's docs: it runs where the docs are (task
 // test:fixtures beside them). Problems in the docs themselves are logged, not failed.
 func TestFixtures(t *testing.T) {
-	root := os.Getenv("LOOKOUT_FIXTURES")
+	root := os.Getenv("OVERWATCH_FIXTURES")
 	if root == "" {
-		t.Skip("set LOOKOUT_FIXTURES to a repo with apps/*/docs to check the parsers against real docs")
+		t.Skip("set OVERWATCH_FIXTURES to a repo with apps/*/docs to check the parsers against real docs")
 	}
 	marked := regexp.MustCompile(`^\|\s*(` + regexp.QuoteMeta(vocab.Done) + "|" + regexp.QuoteMeta(vocab.Todo) + `)`)
 	apps, _ := filepath.Glob(filepath.Join(root, "apps", "*"))

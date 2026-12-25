@@ -1,15 +1,15 @@
-# lookout
+# Overwatch
 
 [![Status: work in progress](https://img.shields.io/badge/status-work_in_progress-orange)](#status)
-[![CI](https://github.com/adegoodyer/lookout/actions/workflows/ci.yml/badge.svg)](https://github.com/adegoodyer/lookout/actions/workflows/ci.yml)
-[![Vulnerabilities](https://github.com/adegoodyer/lookout/actions/workflows/vulnerabilities.yml/badge.svg)](https://github.com/adegoodyer/lookout/actions/workflows/vulnerabilities.yml)
-[![Go version](https://img.shields.io/github/go-mod/go-version/adegoodyer/lookout)](go.mod)
-[![Go Reference](https://pkg.go.dev/badge/github.com/adegoodyer/lookout.svg)](https://pkg.go.dev/github.com/adegoodyer/lookout)
+[![CI](https://github.com/adegoodyer/overwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/adegoodyer/overwatch/actions/workflows/ci.yml)
+[![Vulnerabilities](https://github.com/adegoodyer/overwatch/actions/workflows/vulnerabilities.yml/badge.svg)](https://github.com/adegoodyer/overwatch/actions/workflows/vulnerabilities.yml)
+[![Go version](https://img.shields.io/github/go-mod/go-version/adegoodyer/overwatch)](go.mod)
+[![Go Reference](https://pkg.go.dev/badge/github.com/adegoodyer/overwatch.svg)](https://pkg.go.dev/github.com/adegoodyer/overwatch)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-**A live board for projects you build with [Claude Code](https://claude.com/product/claude-code).** Claude Code is Anthropic's coding agent. When it works from a written plan, the plan lives in Markdown files in your repo: a specification, acceptance tests, a roadmap and decision records. lookout shows all of them on one page and updates it as Claude edits them.
+**A live board for projects you build with [Claude Code](https://claude.com/product/claude-code).** Claude Code is Anthropic's coding agent. When it works from a written plan, the plan lives in Markdown files in your repo: a specification, acceptance tests, a roadmap and decision records. Overwatch shows all of them on one page and updates it as Claude edits them.
 
-With several Claude sessions running, each in a git worktree of its own, it's hard to know how far each one has got. lookout reads your main checkout and every worktree, so when Claude ticks a step in any of them the board shows it within a second, long before the change is merged. You can see what each session is changing, what comes next and which steps are waiting for you.
+With several Claude sessions running, each in a git worktree of its own, it's hard to know how far each one has got. Overwatch reads your main checkout and every worktree, so when Claude ticks a step in any of them the board shows it within a second, long before the change is merged. You can see what each session is changing, what comes next and which steps are waiting for you.
 
 It runs as a container on your own machine with your repos mounted read-only. It reads files and nothing else: it doesn't connect to Claude, needs no API key and works just as well for docs you or another agent write.
 
@@ -32,7 +32,7 @@ It runs as a container on your own machine with your repos mounted read-only. It
 - [Licence](#licence)
 
 ## Status
-**Work in progress - v0.6 is out: the board, live, with search, checks, what to do next, a map of what needs what and board sync to another app.** It reads your repos and their worktrees, shows every project, updates open pages as the files change, finds anything in them and points out docs that have drifted. Each release added one of the parts below:
+**Work in progress - v0.7 is out: the board, live, with search, checks, what to do next, a map of what needs what and board sync to another app.** It reads your repos and their worktrees, shows every project, updates open pages as the files change, finds anything in them and points out docs that have drifted. Each release added one of the parts below:
 
 | Release | Adds |
 | ------- | ---- |
@@ -42,23 +42,25 @@ It runs as a container on your own machine with your repos mounted read-only. It
 | v0.4 (out) | each project's next step and last change on the overview, sorting by any column, your own steps in one list and a page of decisions |
 | v0.5 (out) | a dependency map of phases and steps, across projects too |
 | v0.6 (out) | [board sync](docs/board-sync.md): bind a project to a kanban board in another app, so its steps become cards that follow the docs |
+| v0.7 (out) | the new name (it was called lookout), your next steps as the home page and a map that fills the window |
 
 ## What It Does
 | Feature | What you get |
 | ------- | ------------ |
-| portfolio overview | a row per project with its status, current phase, acceptance criteria ticked, roadmap progress, open questions and decision records |
+| next steps | the home page: every open step that waits for you, in every project, with the latest changes beside it |
+| projects | a row per project with its status, current phase, acceptance criteria ticked, roadmap progress, open questions and decision records |
 | project pages | the README, specification, acceptance tests, roadmap and each decision record rendered, with progress per phase |
 | worktrees | each open worktree with its branch, the docs it changes and whether it's active and a live diff of any changed doc against where its branch left the default branch |
 | activity feed | changes as they happen, written as what changed ("step 1.4 done in feature-search"), not as file events |
-| search | Ctrl+K over everything lookout has read |
+| search | Ctrl+K over everything Overwatch has read |
 | checks | warnings when a doc doesn't match the layout it's meant to follow, such as a decision record the specification doesn't list |
-| dependency map | phases, steps and criteria as a graph you can pan and zoom, from an optional [`Needs` column](docs/doc-layout.md#the-needs-column) in a roadmap |
+| dependency map | phases, steps and criteria as a graph that fills the window, which you can pan and zoom, or as a list, from an optional [`Needs` column](docs/doc-layout.md#the-needs-column) in a roadmap |
 | board sync | one-way: the docs win and the receiving app makes its board match, through [a documented interface](docs/board-sync.md) that any app can implement |
 | nothing stored | no database and no files written: every page is built from your repos, so a restart shows the same board |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
-  <img alt="lookout's overview of the example repo: a strip saying what is waiting, what the checks found and what changed last, then the projects with their status, current phase, steps done, criteria ticked, decision records, open questions and what the checks found; one is a draft that exists only in a worktree" src="docs/images/overview-light.png">
+  <img alt="Overwatch's Projects page for the example repo: a strip saying what the checks found and what changed last, then the projects with their status, current phase, steps done, criteria ticked, decision records, open questions and what the checks found; one is a draft that exists only in a worktree" src="docs/images/overview-light.png">
 </picture>
 
 <picture>
@@ -67,7 +69,7 @@ It runs as a container on your own machine with your repos mounted read-only. It
 </picture>
 
 ## Using It with Claude Code
-lookout shows what is in the files, so Claude has to keep them up to date as it works. The way to ask for that is your repo's `CLAUDE.md`, the file of instructions Claude Code reads at the start of every session. This is an example to copy and change:
+Overwatch shows what is in the files, so Claude has to keep them up to date as it works. The way to ask for that is your repo's `CLAUDE.md`, the file of instructions Claude Code reads at the start of every session. This is an example to copy and change:
 
 ```markdown
 ## Planning docs
@@ -77,42 +79,42 @@ lookout shows what is in the files, so Claude has to keep them up to date as it 
 - work on each change in a git worktree of its own
 ```
 
-Then keep lookout open while Claude works:
-- **the overview** shows each project's progress and its next step
+Then keep Overwatch open while Claude works:
+- **Next steps**, the home page, collects everything waiting for you, across all your projects, beside the latest changes
+- **Projects** shows each project's progress and its next step
 - **Worktrees** shows which sessions are active and what each has changed, with a live diff
 - **Activity** lists each step and criterion as it's ticked
-- **Your steps** collects everything waiting for you, across all your projects
 
-[How lookout Reads Your Docs](docs/doc-layout.md) has the full layout, with an example of each file.
+[How Overwatch Reads Your Docs](docs/doc-layout.md) has the full layout, with an example of each file.
 
 ## How It Works
-lookout is one Go binary in a small container. It reads your repos through read-only mounts, at the same paths as on your machine so that each worktree's link back to its repo still works. It watches the directories that hold your docs, parses each change into a model kept in memory and sends the update to open pages. Where your docs live and how they are laid out comes from a config file, with a default layout (`docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/`) that you can change per repo. [How lookout Reads Your Docs](docs/doc-layout.md) explains what it takes from each file.
+Overwatch is one Go binary in a small container. It reads your repos through read-only mounts, at the same paths as on your machine so that each worktree's link back to its repo still works. It watches the directories that hold your docs, parses each change into a model kept in memory and sends the update to open pages. Where your docs live and how they are laid out comes from a config file, with a default layout (`docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/`) that you can change per repo. [How Overwatch Reads Your Docs](docs/doc-layout.md) explains what it takes from each file.
 
 ## Running It
 To try it on the example repo in this repository - six made-up projects and a worktree - with Docker and Git:
 
 ```bash
-git clone https://github.com/adegoodyer/lookout
-cd lookout
+git clone https://github.com/adegoodyer/overwatch
+cd overwatch
 
-# a real git repo with a worktree, made from examples/repo and a lookout.yaml for it
-examples/make-repo.sh /tmp/lookout-example
+# a real git repo with a worktree, made from examples/repo and an overwatch.yaml for it
+examples/make-repo.sh /tmp/overwatch-example
 
 # the example repo mounted read-only at its own path, the config beside it; open http://127.0.0.1:8686
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
-  -v /tmp/lookout-example:/tmp/lookout-example:ro -e LOOKOUT_CONFIG=/tmp/lookout-example/lookout.yaml \
-  ghcr.io/adegoodyer/lookout:0.6.0
+  -v /tmp/overwatch-example:/tmp/overwatch-example:ro -e OVERWATCH_CONFIG=/tmp/overwatch-example/overwatch.yaml \
+  ghcr.io/adegoodyer/overwatch:0.7.0
 
 cd -
 ```
 
-To run it on your own repos, copy [examples/compose.yaml](examples/compose.yaml) beside a `lookout.yaml` of your own,
+To run it on your own repos, copy [examples/compose.yaml](examples/compose.yaml) beside a `overwatch.yaml` of your own,
 set the paths and run `docker compose up -d`. The repos are mounted read-only at the same path as on your machine,
-because each worktree's `.git` file names its repo by that path. `lookout check` (`docker compose exec lookout
-/lookout check`) says what it can read and why not.
+because each worktree's `.git` file names its repo by that path. `overwatch check` (`docker compose exec overwatch
+/overwatch check`) says what it can read and why not.
 
 To build it from source instead, with Go 1.27 or later: `go run ./cmd/build` once for the CSS and JavaScript (no Node),
-then `LOOKOUT_CONFIG=/tmp/lookout-example/lookout.yaml go run ./cmd/lookout serve` serves the example on
+then `OVERWATCH_CONFIG=/tmp/overwatch-example/overwatch.yaml go run ./cmd/overwatch serve` serves the example on
 http://127.0.0.1:8080.
 
 ## Settings
@@ -120,14 +122,14 @@ Environment variables, checked at start-up. A bad value stops the start and name
 
 | Variable | Default | Meaning |
 | -------- | ------- | ------- |
-| `LOOKOUT_CONFIG` | - | the path of `lookout.yaml`, which names the repos to read - required by `lookout serve`. Its shape is in [schema/lookout.schema.json](schema/lookout.schema.json) and `lookout check` reports every problem with its line |
-| `LOOKOUT_LISTEN` | `:8080` | the address to listen on, inside the container |
-| `LOOKOUT_ALLOWED_HOSTS` | `127.0.0.1:*,localhost:*,[::1]:*` | the host names lookout answers, as `host:port` with `*` for any port. A host beyond this machine needs `LOOKOUT_TOKEN_FILE` |
-| `LOOKOUT_POLL_INTERVAL` | `0` | how often to look for changes, such as `2s`, where file events don't reach the container (Docker Desktop on macOS and Windows can lose them). `0` uses file events. `lookout check --events` tells you whether they arrive |
-| `LOOKOUT_TOKEN_FILE` | - | a file holding an access token of at least 32 characters (`openssl rand -hex 32`). When it is set, every page asks for the token once per browser |
-| `LOOKOUT_URL` | - | the address you open lookout at, such as `http://127.0.0.1:8686`, for the links on cards sent by [board sync](docs/board-sync.md) |
+| `OVERWATCH_CONFIG` | - | the path of `overwatch.yaml`, which names the repos to read - required by `overwatch serve`. Its shape is in [schema/overwatch.schema.json](schema/overwatch.schema.json) and `overwatch check` reports every problem with its line |
+| `OVERWATCH_LISTEN` | `:8080` | the address to listen on, inside the container |
+| `OVERWATCH_ALLOWED_HOSTS` | `127.0.0.1:*,localhost:*,[::1]:*` | the host names Overwatch answers, as `host:port` with `*` for any port. A host beyond this machine needs `OVERWATCH_TOKEN_FILE` |
+| `OVERWATCH_POLL_INTERVAL` | `0` | how often to look for changes, such as `2s`, where file events don't reach the container (Docker Desktop on macOS and Windows can lose them). `0` uses file events. `overwatch check --events` tells you whether they arrive |
+| `OVERWATCH_TOKEN_FILE` | - | a file holding an access token of at least 32 characters (`openssl rand -hex 32`). When it is set, every page asks for the token once per browser |
+| `OVERWATCH_URL` | - | the address you open Overwatch at, such as `http://127.0.0.1:8686`, for the links on cards sent by [board sync](docs/board-sync.md) |
 
-## Your Steps
+## Next Steps
 A roadmap often mixes work Claude or a colleague does with steps only you can do, such as making a token or trying a release. Mark yours with **you** in bold, in the step or in its tick cell:
 
 ```markdown
@@ -135,14 +137,14 @@ A roadmap often mixes work Claude or a colleague does with steps only you can do
 | ⬜ | 2.4 | **release v0.2.0** - **you**: try it for a day |
 ```
 
-The "Your steps" page lists every one still open, in every project, with those a project is waiting on now first. `vocabulary.yours` in `lookout.yaml` changes the word.
+The home page lists every one still open, in every project, with those a project is waiting on now first. `vocabulary.yours` in `overwatch.yaml` changes the word.
 
 ## Checks
-lookout points out where a project's docs have drifted from their layout or from each other. What it finds is on the project's page with the file and line, and counted on the overview. Nothing is ever hidden because of a finding.
+Overwatch points out where a project's docs have drifted from their layout or from each other. What it finds is on the project's page with the file and line, and counted on the Projects page. Nothing is ever hidden because of a finding.
 
 | Check | Finds | |
 | ----- | ----- | - |
-| `unreadable` | a table row or line lookout couldn't read | warning |
+| `unreadable` | a table row or line Overwatch couldn't read | warning |
 | `docs-for-status` | a doc missing for the project's status: `specification` needs a specification and acceptance tests, `building` a roadmap too and `live` a runbook | warning |
 | `status-behind` | a status the roadmap has overtaken: every step done but not yet `live`, or half of them done but not yet `building` | warning |
 | `adr-in-decisions` | a decision record the specification's decisions table doesn't link (unless it is superseded or withdrawn), or a link to one that doesn't exist | warning |
@@ -155,7 +157,7 @@ lookout points out where a project's docs have drifted from their layout or from
 | `live-uat-ticked` | a phase of a `live` project with fewer than half its criteria ticked | note |
 | `step-date` | a ticked step or criterion with no date | note |
 
-Turn a check off, or change how loud it is, in `lookout.yaml`:
+Turn a check off, or change how loud it is, in `overwatch.yaml`:
 
 ```yaml
 checks:
@@ -165,8 +167,8 @@ checks:
 ```
 
 ## Security
-- **this machine only**: publish the port on `127.0.0.1`. lookout also answers only the host names in `LOOKOUT_ALLOWED_HOSTS`, so a web page you visit can't read it by pointing a name of its own at your machine (DNS rebinding). Allowing a host beyond this machine requires an access token and lookout refuses to start without one. Put TLS in front (a reverse proxy) when you do, so the token never crosses the network in the clear
-- **read-only**: lookout never writes to your repos and the container runs with a read-only filesystem
+- **this machine only**: publish the port on `127.0.0.1`. Overwatch also answers only the host names in `OVERWATCH_ALLOWED_HOSTS`, so a web page you visit can't read it by pointing a name of its own at your machine (DNS rebinding). Allowing a host beyond this machine requires an access token and Overwatch refuses to start without one. Put TLS in front (a reverse proxy) when you do, so the token never crosses the network in the clear
+- **read-only**: Overwatch never writes to your repos and the container runs with a read-only filesystem
 - **only your docs**: it opens only the files your config's doc patterns name, inside each repo and never files such as `.env` or keys, whatever the config says
 - **no outbound connections** unless you configure a board-sync target
 - report a vulnerability privately: see [SECURITY.md](SECURITY.md)
@@ -177,4 +179,4 @@ Ideas, bug reports and pull requests are welcome - see [CONTRIBUTING.md](CONTRIB
 ## Licence
 [MIT](LICENSE)
 
-lookout is an independent project. It isn't made or endorsed by Anthropic. Claude is a trademark of Anthropic.
+Overwatch is an independent project. It isn't made or endorsed by Anthropic. Claude is a trademark of Anthropic.

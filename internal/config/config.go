@@ -1,5 +1,5 @@
-// Package config reads lookout's settings from the environment and refuses to start on a bad one. The YAML file
-// naming the repos to read (LOOKOUT_CONFIG) arrives in v0.1.
+// Package config reads overwatch's settings from the environment and refuses to start on a bad one. The YAML file
+// naming the repos to read (OVERWATCH_CONFIG) arrives in v0.1.
 package config
 
 import (
@@ -11,29 +11,29 @@ import (
 	"strings"
 	"time"
 
-	"github.com/adegoodyer/lookout/internal/hosts"
+	"github.com/adegoodyer/overwatch/internal/hosts"
 )
 
 // Config is the server's settings.
 type Config struct {
-	// Listen is the address to serve on, LOOKOUT_LISTEN - default ":8080", the container's port.
+	// Listen is the address to serve on, OVERWATCH_LISTEN - default ":8080", the container's port.
 	Listen string
-	// AllowedHosts is the Host allow-list, LOOKOUT_ALLOWED_HOSTS - default hosts.DefaultAllowed.
+	// AllowedHosts is the Host allow-list, OVERWATCH_ALLOWED_HOSTS - default hosts.DefaultAllowed.
 	AllowedHosts hosts.List
-	// ConfigFile is lookout.yaml, LOOKOUT_CONFIG - required by serve, not by healthcheck.
+	// ConfigFile is overwatch.yaml, OVERWATCH_CONFIG - required by serve, not by healthcheck.
 	ConfigFile string
-	// Poll is how often to look for changes instead of waiting for file events, LOOKOUT_POLL_INTERVAL - 0, the
+	// Poll is how often to look for changes instead of waiting for file events, OVERWATCH_POLL_INTERVAL - 0, the
 	// default, uses events.
 	Poll time.Duration
-	// TokenFile holds the access token, LOOKOUT_TOKEN_FILE - required once a host beyond this machine is allowed.
+	// TokenFile holds the access token, OVERWATCH_TOKEN_FILE - required once a host beyond this machine is allowed.
 	TokenFile string
 	// Token is the file's contents, trimmed; when set, every request needs it.
 	Token string
-	// URL is the address you open lookout at, LOOKOUT_URL - for the links on synced cards. A container can't know it.
+	// URL is the address you open overwatch at, OVERWATCH_URL - for the links on synced cards. A container can't know it.
 	URL string
 }
 
-// minToken is the shortest token lookout accepts: long enough that guessing it over the network isn't a plan.
+// minToken is the shortest token overwatch accepts: long enough that guessing it over the network isn't a plan.
 const minToken = 32
 
 // The shortest and longest poll: every look reads each doc's size and time, and a board minutes old isn't live.
@@ -45,58 +45,58 @@ const (
 // Load reads the settings through getenv (os.Getenv in the binary, a map in tests).
 func Load(getenv func(string) string) (Config, error) {
 	c := Config{Listen: ":8080"}
-	if v := getenv("LOOKOUT_LISTEN"); v != "" {
+	if v := getenv("OVERWATCH_LISTEN"); v != "" {
 		if err := validListen(v); err != nil {
-			return Config{}, fmt.Errorf("LOOKOUT_LISTEN=%q: %w", v, err)
+			return Config{}, fmt.Errorf("OVERWATCH_LISTEN=%q: %w", v, err)
 		}
 		c.Listen = v
 	}
-	allowed := getenv("LOOKOUT_ALLOWED_HOSTS")
+	allowed := getenv("OVERWATCH_ALLOWED_HOSTS")
 	if allowed == "" {
 		allowed = hosts.DefaultAllowed
 	}
 	l, err := hosts.Parse(allowed)
 	if err != nil {
-		return Config{}, fmt.Errorf("LOOKOUT_ALLOWED_HOSTS: %w", err)
+		return Config{}, fmt.Errorf("OVERWATCH_ALLOWED_HOSTS: %w", err)
 	}
-	c.ConfigFile = getenv("LOOKOUT_CONFIG")
-	if v := getenv("LOOKOUT_POLL_INTERVAL"); v != "" {
+	c.ConfigFile = getenv("OVERWATCH_CONFIG")
+	if v := getenv("OVERWATCH_POLL_INTERVAL"); v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil || (d != 0 && (d < minPoll || d > maxPoll)) {
-			return Config{}, fmt.Errorf("LOOKOUT_POLL_INTERVAL=%q: want a time from %s to %s, such as 2s, or 0 to use file events", v, minPoll, maxPoll)
+			return Config{}, fmt.Errorf("OVERWATCH_POLL_INTERVAL=%q: want a time from %s to %s, such as 2s, or 0 to use file events", v, minPoll, maxPoll)
 		}
 		c.Poll = d
 	}
-	c.TokenFile = getenv("LOOKOUT_TOKEN_FILE")
+	c.TokenFile = getenv("OVERWATCH_TOKEN_FILE")
 	if c.TokenFile != "" {
 		b, err := os.ReadFile(c.TokenFile)
 		if err != nil {
-			return Config{}, fmt.Errorf("LOOKOUT_TOKEN_FILE: can't read it - is it mounted? (%w)", err)
+			return Config{}, fmt.Errorf("OVERWATCH_TOKEN_FILE: can't read it - is it mounted? (%w)", err)
 		}
 		c.Token = strings.TrimSpace(string(b))
 		if len(c.Token) < minToken {
-			return Config{}, fmt.Errorf("LOOKOUT_TOKEN_FILE: the token is %d characters; it needs at least %d (openssl rand -hex 32 makes one)", len(c.Token), minToken)
+			return Config{}, fmt.Errorf("OVERWATCH_TOKEN_FILE: the token is %d characters; it needs at least %d (openssl rand -hex 32 makes one)", len(c.Token), minToken)
 		}
 	}
-	// another machine reaching lookout must give a token (UAT 1.12)
+	// another machine reaching overwatch must give a token (UAT 1.12)
 	if wide := l.NonLoopback(); len(wide) > 0 && c.Token == "" {
-		return Config{}, fmt.Errorf("LOOKOUT_ALLOWED_HOSTS: %s would let other machines reach lookout, which needs an access token - set LOOKOUT_TOKEN_FILE to a file holding one", strings.Join(wide, ", "))
+		return Config{}, fmt.Errorf("OVERWATCH_ALLOWED_HOSTS: %s would let other machines reach overwatch, which needs an access token - set OVERWATCH_TOKEN_FILE to a file holding one", strings.Join(wide, ", "))
 	}
 	c.AllowedHosts = l
-	if v := getenv("LOOKOUT_URL"); v != "" {
+	if v := getenv("OVERWATCH_URL"); v != "" {
 		u, err := url.Parse(v)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || strings.Trim(u.Path, "/") != "" || u.RawQuery != "" || u.Fragment != "" {
-			return Config{}, fmt.Errorf("LOOKOUT_URL=%q: want the address you open lookout at, such as http://127.0.0.1:8686", v)
+			return Config{}, fmt.Errorf("OVERWATCH_URL=%q: want the address you open Overwatch at, such as http://127.0.0.1:8686", v)
 		}
 		if !l.Allows(u.Host) {
-			return Config{}, fmt.Errorf("LOOKOUT_URL=%q: LOOKOUT_ALLOWED_HOSTS doesn't allow that host, so the links would be refused", v)
+			return Config{}, fmt.Errorf("OVERWATCH_URL=%q: OVERWATCH_ALLOWED_HOSTS doesn't allow that host, so the links would be refused", v)
 		}
 		c.URL = u.Scheme + "://" + u.Host
 	}
 	return c, nil
 }
 
-// Port is the port lookout listens on, for `lookout healthcheck`.
+// Port is the port overwatch listens on, for `overwatch healthcheck`.
 func (c Config) Port() string {
 	_, port, _ := net.SplitHostPort(c.Listen)
 	return port

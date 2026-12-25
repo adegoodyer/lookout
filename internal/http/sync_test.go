@@ -13,7 +13,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/adegoodyer/lookout/internal/boardsync"
+	"github.com/adegoodyer/overwatch/internal/boardsync"
 )
 
 type fakeSync struct {
@@ -30,7 +30,7 @@ func (f *fakeSync) Ask(target, repo, project string, a boardsync.Action) bool {
 	return true
 }
 func (f *fakeSync) Metrics() prometheus.Collector {
-	return prometheus.NewCounter(prometheus.CounterOpts{Name: "lookout_sync_runs_total", Help: "x"})
+	return prometheus.NewCounter(prometheus.CounterOpts{Name: "overwatch_sync_runs_total", Help: "x"})
 }
 
 // syncServer is the pages' server, with a sync target.
@@ -127,7 +127,7 @@ func TestSyncPanel(t *testing.T) {
 			[]string{`href="https://hub.example.com/b/1"`, "Sync now", "Unbind", "2027-01-04T09:05:00Z"}, []string{"Export to", "Problem"}},
 		"failing": {boardsync.Status{Known: true, Bound: true, Problem: "hub answered 500: <b>x</b>", Retry: at},
 			[]string{"hub answered 500: &lt;b&gt;x&lt;/b&gt;", "tries again at"}, nil},
-		"unknown": {boardsync.Status{Problem: "lookout can't reach hub"}, []string{"still asking", "Try again"}, []string{"Export to", "Unbind"}},
+		"unknown": {boardsync.Status{Problem: "Overwatch can't reach hub"}, []string{"still asking", "Try again"}, []string{"Export to", "Unbind"}},
 		"busy":    {boardsync.Status{Known: true, Doing: boardsync.Export}, []string{"Exporting to"}, []string{"<button class=\"btn"}},
 	} {
 		tc.st.Target = "hub"
@@ -145,7 +145,7 @@ func TestSyncPanel(t *testing.T) {
 	}
 }
 
-// UAT X.10: Unbind asks in lookout's own dialog, where Cancel comes first and has the focus.
+// UAT X.10: Unbind asks in overwatch's own dialog, where Cancel comes first and has the focus.
 func TestUnbindAsks(t *testing.T) {
 	b := page200(t, syncServer(t, &fakeSync{status: boardsync.Status{Target: "hub", Known: true, Bound: true}}), "/p/example/ledger")
 	d := regexp.MustCompile(`(?s)<dialog id="unbind-hub".*?</dialog>`).FindString(b)

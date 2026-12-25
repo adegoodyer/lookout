@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/adegoodyer/lookout/internal/board"
+	"github.com/adegoodyer/overwatch/internal/board"
 )
 
 // The kinds of result, in the order they show when nothing else decides.

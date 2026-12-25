@@ -16,7 +16,7 @@ import (
 	"github.com/yuin/goldmark/text"
 )
 
-// Unreadable is a part of a doc lookout couldn't read: it is still in the rendered doc, and a check reports it.
+// Unreadable is a part of a doc overwatch couldn't read: it is still in the rendered doc, and a check reports it.
 type Unreadable struct {
 	Line      int
 	Why       string

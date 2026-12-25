@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/hosts"
-	"github.com/adegoodyer/lookout/internal/repoconfig"
-	"github.com/adegoodyer/lookout/internal/version"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/hosts"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/version"
 )
 
 // worktreeServer serves two repos: one with a linked worktree that changes a roadmap and holds a project only it
@@ -65,7 +65,7 @@ func worktreeServer(t *testing.T) *Server {
 // UAT 1.6: a project changed in a worktree says so, with a switcher to that version.
 func TestWorktreeVersion(t *testing.T) {
 	s := worktreeServer(t)
-	body := get(t, s, "localhost:8686", "/").Body.String()
+	body := get(t, s, "localhost:8686", "/projects").Body.String()
 	contains(t, "the overview", body, `href="/p/example/ledger?v=feature-pantry">changed in feature-pantry</a>`)
 	body = get(t, s, "localhost:8686", "/p/example/ledger?v=feature-pantry").Body.String()
 	contains(t, "the worktree version", body,
@@ -130,7 +130,7 @@ func TestWorktreeVersionGone(t *testing.T) {
 // UAT 1.7: a project only in a worktree is a draft, with its branch.
 func TestDraftProject(t *testing.T) {
 	s := worktreeServer(t)
-	contains(t, "the overview", get(t, s, "localhost:8686", "/").Body.String(), `<span class="pill">draft in feature-pantry</span>`)
+	contains(t, "the overview", get(t, s, "localhost:8686", "/projects").Body.String(), `<span class="pill">draft in feature-pantry</span>`)
 	w := get(t, s, "localhost:8686", "/p/example/pantry")
 	if w.Code != 200 {
 		t.Fatalf("draft page: %d", w.Code)
@@ -141,9 +141,9 @@ func TestDraftProject(t *testing.T) {
 // UAT 1.8: a second repo shows beside the first and the overview filters by repo.
 func TestSecondRepo(t *testing.T) {
 	s := worktreeServer(t)
-	body := get(t, s, "localhost:8686", "/").Body.String()
-	contains(t, "the overview", body, `href="/p/tally/tally"`, `<span class="filter-label">Repo</span>`, `href="/?repo=tally"`)
-	body = get(t, s, "localhost:8686", "/?repo=tally").Body.String()
+	body := get(t, s, "localhost:8686", "/projects").Body.String()
+	contains(t, "the overview", body, `href="/p/tally/tally"`, `<span class="filter-label">Repo</span>`, `href="/projects?repo=tally"`)
+	body = get(t, s, "localhost:8686", "/projects?repo=tally").Body.String()
 	if strings.Contains(body, `class="pname" href="/p/example/ledger"`) || !strings.Contains(body, `href="/p/tally/tally"`) {
 		t.Error("the repo filter didn't filter")
 	}
@@ -152,8 +152,8 @@ func TestSecondRepo(t *testing.T) {
 // A project with no status, roadmap or acceptance tests is in a table of its own, and the strip says what matters now.
 func TestOtherProjectsAndStrip(t *testing.T) {
 	s := worktreeServer(t)
-	body := get(t, s, "localhost:8686", "/").Body.String()
-	contains(t, "the overview", body, `aria-label="At a glance"`, "No step is waiting on you", `class="latest"`)
+	body := get(t, s, "localhost:8686", "/projects").Body.String()
+	contains(t, "the overview", body, `aria-label="At a glance"`, `class="latest"`)
 	main, others, ok := strings.Cut(body, `id="others-h"`)
 	if !ok || strings.Contains(main, `class="pname" href="/p/tally/tally"`) || !strings.Contains(others, `class="pname" href="/p/tally/tally"`) {
 		t.Error("tally has only a README, so it belongs under Other projects")

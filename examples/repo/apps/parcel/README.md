@@ -1,6 +1,6 @@
 # parcel
 
-A made-up delivery tracker - one of lookout's example projects. Its docs have drifted, nearly every way lookout
+A made-up delivery tracker - one of Overwatch's example projects. Its docs have drifted, nearly every way Overwatch
 checks for, so it shows what a finding looks like.
 
 ## Facts

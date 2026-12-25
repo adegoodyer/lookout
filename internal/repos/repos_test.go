@@ -13,12 +13,12 @@ import (
 	git "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 
-	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
 // fixture makes a repo the way the App Factory lays one out - a project with its docs on master - and a linked
 // worktree under .worktrees that changes the roadmap and adds a project only it has. The tests need the git binary
-// to make the worktree; lookout itself reads it with go-git.
+// to make the worktree; overwatch itself reads it with go-git.
 func fixture(t *testing.T) (root string) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {

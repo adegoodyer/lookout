@@ -11,8 +11,8 @@ import (
 
 	git "github.com/go-git/go-git/v5"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
 const head = "| ✓ | # | Step | UAT | Needs |\n| - | - | ---- | --- | ----- |\n"

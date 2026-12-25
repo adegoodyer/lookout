@@ -16,11 +16,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/adegoodyer/lookout/internal/checks"
-	"github.com/adegoodyer/lookout/internal/docs"
-	"github.com/adegoodyer/lookout/internal/render"
-	"github.com/adegoodyer/lookout/internal/repoconfig"
-	"github.com/adegoodyer/lookout/internal/repos"
+	"github.com/adegoodyer/overwatch/internal/checks"
+	"github.com/adegoodyer/overwatch/internal/docs"
+	"github.com/adegoodyer/overwatch/internal/render"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/repos"
 )
 
 // MainCheckout is the main checkout's name in URLs; a worktree's is its directory name.
@@ -220,7 +220,7 @@ type Summary struct {
 	Infos                 int
 }
 
-// Image says whether a doc on this board shows rel in that checkout - the only images lookout serves.
+// Image says whether a doc on this board shows rel in that checkout - the only images overwatch serves.
 func (b *Board) Image(repo, checkout, rel string) (string, []string, bool) {
 	im, ok := b.images[repo+"\x00"+checkout+"\x00"+rel]
 	return im.root, im.exclude, ok
@@ -352,7 +352,7 @@ func docKey(d repos.Doc) string {
 	return d.Kind
 }
 
-// resolver points a rendered doc's links and images at lookout, or at GitHub through the file pattern.
+// resolver points a rendered doc's links and images at overwatch, or at GitHub through the file pattern.
 type resolver struct {
 	repo, checkout, pattern string
 	owners                  map[string]string

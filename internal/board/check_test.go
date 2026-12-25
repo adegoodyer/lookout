@@ -8,8 +8,8 @@ import (
 
 	git "github.com/go-git/go-git/v5"
 
-	"github.com/adegoodyer/lookout/internal/checks"
-	"github.com/adegoodyer/lookout/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/checks"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
 func exampleRepo(t *testing.T) (string, *repoconfig.Config) {

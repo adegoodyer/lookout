@@ -11,8 +11,8 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	"github.com/adegoodyer/lookout/internal/repoconfig"
-	"github.com/adegoodyer/lookout/internal/repos"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
+	"github.com/adegoodyer/overwatch/internal/repos"
 )
 
 const (
@@ -211,7 +211,7 @@ func (l *Live) Run(ctx context.Context) {
 			why = "other programs have used up this machine's file watches (fs.inotify.max_user_watches)"
 		}
 		l.mu.Lock()
-		l.poll, l.notice = pollGap, why+", so lookout looks for changes every "+pollGap.String()
+		l.poll, l.notice = pollGap, why+", so Overwatch looks for changes every "+pollGap.String()
 		l.seq++
 		l.mu.Unlock()
 		l.log.Warn("polling instead of file events", "error", err.Error())

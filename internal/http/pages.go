@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/adegoodyer/lookout/internal/board"
-	"github.com/adegoodyer/lookout/internal/boardsync"
-	"github.com/adegoodyer/lookout/internal/diff"
+	"github.com/adegoodyer/overwatch/internal/board"
+	"github.com/adegoodyer/overwatch/internal/boardsync"
+	"github.com/adegoodyer/overwatch/internal/diff"
 )
 
 // Boards is where the pages get the current board and what changed - *board.Live.
@@ -64,7 +64,6 @@ type overview struct {
 	Feed         feed
 
 	// across every project, whatever the filters
-	Waiting        int // projects whose next step is the reader's
 	Found, FoundIn int // warnings, and how many projects have them
 	Latest         latest
 }
@@ -88,13 +87,13 @@ func (o overview) Link(pairs ...string) template.URL {
 		set(pairs[i], pairs[i+1])
 	}
 	if len(v) == 0 {
-		return "/"
+		return "/projects"
 	}
-	return template.URL("/?" + v.Encode()) //nolint:gosec // built from url.Values, so it is a plain query
+	return template.URL("/projects?" + v.Encode()) //nolint:gosec // built from url.Values, so it is a plain query
 }
 
 func (s *Server) index(w http.ResponseWriter, r *http.Request) {
-	p := s.livePage("Board")
+	p := s.livePage("Projects")
 	b := s.opts.Boards.Current()
 	q := r.URL.Query()
 	o := overview{Repos: b.Repos, Statuses: s.opts.Statuses, Repo: q.Get("repo"), Status: q.Get("status"),
@@ -113,9 +112,6 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		o.ByStatus[v.Summary.Status]++
-		if n := v.Summary.Next; n != nil && n.Yours {
-			o.Waiting++
-		}
 		if n := v.Summary.Warnings; n > 0 {
 			o.Found += n
 			o.FoundIn++
@@ -283,7 +279,7 @@ func (s *Server) about(w http.ResponseWriter, _ *http.Request) {
 	s.render(w, "about", p)
 }
 
-// notFound is lookout's own 404 page, for every path no route claims.
+// notFound is overwatch's own 404 page, for every path no route claims.
 func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/static/") || strings.HasPrefix(r.URL.Path, "/img/") {
 		http.NotFound(w, r)

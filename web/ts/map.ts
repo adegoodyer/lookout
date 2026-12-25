@@ -1,6 +1,6 @@
-// The dependency map: a graph lookout serves as JSON, laid out by dagre and drawn by Cytoscape.js. This is a script of
+// The dependency map: a graph overwatch serves as JSON, laid out by dagre and drawn by Cytoscape.js. This is a script of
 // its own because of those two libraries: only a map page loads it (<div class="map" data-graph="...">), and it has a
-// budget of its own in cmd/build. What it draws, and the list under it, come from internal/graph.
+// budget of its own in cmd/build. What it draws, and the list page, come from internal/graph.
 
 import cytoscape from "./vendor/cytoscape.js";
 import { type Box, type Crit, type Edge, type MapGraph, type Plan, type Step, type Unit, crit, gap, isPortfolio, plan, step } from "./maplayout.js";
@@ -165,6 +165,16 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
   keepStylesOut();
   const panel = document.getElementById("map-panel");
   const hint = panel?.textContent ?? "";
+  const side = document.getElementById("map-side") as HTMLDetailsElement | null;
+  const what = side?.querySelector("summary span");
+  const left = what?.textContent ?? "";
+  const key = document.getElementById("map-key") as HTMLDetailsElement | null;
+  const small = window.matchMedia("(max-width: 900px), (max-height: 560px)"); // as in tailwind.css
+  // The steps' panel opens for a selection and goes again with it, unless the reader opened it themselves.
+  let byHand = false;
+  side?.querySelector("summary")?.addEventListener("click", () => (byHand = !side.open));
+  // on a small screen the two are sheets in the same place
+  for (const [a, b] of [[side, key], [key, side]]) a?.addEventListener("toggle", () => small.matches && a.open && b && (b.open = false));
   let g: MapGraph;
   let boxes: Map<string, Box>;
   let nodes: Map<string, Step>;
@@ -189,6 +199,25 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     boxSelectionEnabled: false,
   });
 
+  // room is the part of the canvas nothing floats over: what is fitted or centred goes there. The key and the panel take
+  // their side away on a wide screen and the bottom on a small one.
+  const room = () => {
+    const top = document.getElementById("map-head")?.offsetHeight ?? 0;
+    const taken = small.matches ? 0 : Math.max(...[side, key].map((d) => (d?.open ? d.offsetWidth + 12 : 0)));
+    const sheet = [side, key].find((d) => d?.open)?.lastElementChild as HTMLElement | undefined;
+    const below = small.matches ? 64 + (sheet?.offsetHeight ?? 0) : 0;
+    return { x: 0, y: top + 12, w: cy.width() - taken, h: Math.max(cy.height() - top - 12 - below, 40) };
+  };
+  const centre = (what: cytoscape.CollectionReturnValue) => {
+    const [r, b, z] = [room(), what.boundingBox(), cy.zoom()];
+    cy.pan({ x: r.x + r.w / 2 - ((b.x1 + b.x2) / 2) * z, y: r.y + r.h / 2 - ((b.y1 + b.y2) / 2) * z });
+  };
+  const fitTo = (what: cytoscape.CollectionReturnValue, pad: number) => {
+    const [r, b] = [room(), what.boundingBox()];
+    cy.zoom(Math.min((r.w - 2 * pad) / b.w, (r.h - 2 * pad) / b.h));
+    centre(what);
+  };
+
   // show selects a step, a box or a criterion, unfolding what it is in.
   const show = (id: string) => {
     const box = nodes.get(id)?.box;
@@ -199,11 +228,10 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     cy.elements().unselect();
     const n = cy.getElementById(id);
     n.select();
-    const view = cy.extent();
-    const p = n.position();
-    if (p.x < view.x1 || p.x > view.x2 || p.y < view.y1 || p.y > view.y2 || cy.zoom() < 0.5) {
+    const [r, p] = [room(), n.renderedPosition()];
+    if (p.x < r.x || p.x > r.x + r.w || p.y < r.y || p.y > r.y + r.h || cy.zoom() < 0.5) {
       cy.zoom(Math.max(cy.zoom(), 0.9));
-      cy.center(n);
+      centre(n);
     }
   };
 
@@ -303,13 +331,16 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
   const selected = () => {
     if (replacing) return;
     const picked = cy.$(":selected");
+    const id = picked.empty() ? "" : picked.first().id();
+    const fresh = id !== (el.dataset.selected ?? "");
+    if (side && fresh) side.open = id !== "" || byHand;
+    if (what) what.textContent = id ? "Selected" : left;
     cy.elements().removeClass("faded near");
     if (picked.empty()) {
       panel?.replaceChildren(...summary());
       el.dataset.selected = "";
       return;
     }
-    const id = picked.first().id();
     el.dataset.selected = id;
     if (!picked.first().hasClass("box")) {
       const edges = picked.connectedEdges().not(".order, .off");
@@ -318,6 +349,8 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
       cy.elements().not(near).not(".box").addClass("faded");
     }
     panel?.replaceChildren(...describe(id));
+    const [r, p] = [room(), picked.first().renderedPosition()];
+    if (fresh && small.matches && (p.y > r.y + r.h || p.y < r.y)) centre(picked.first()); // out from under the sheet
   };
   cy.on("select unselect", selected);
 
@@ -328,7 +361,7 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
   selected();
 
   // The first view is the whole map when it can be read at that size, or else what is left and what that waits for.
-  const fit = () => cy.fit(undefined, 24);
+  const fit = () => fitTo(cy.elements(), 24);
   const least = 0.6;
   fit();
   if (cy.zoom() < least) {
@@ -336,19 +369,20 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     const all = left.union(left.incomers("edge.needs").sources());
     if (isPortfolio(g)) {
       const box = cy.elements().boundingBox();
-      cy.zoom(Math.min(1, Math.max(least, (cy.width() - 48) / box.w)));
-      cy.pan({ x: 24 - box.x1 * cy.zoom(), y: 24 - box.y1 * cy.zoom() });
+      const r = room();
+      cy.zoom(Math.min(1, Math.max(least, (r.w - 48) / box.w)));
+      cy.pan({ x: 24 - box.x1 * cy.zoom(), y: r.y + 24 - box.y1 * cy.zoom() });
     } else {
-      cy.fit(all, 40);
+      fitTo(all, 40);
       if (cy.zoom() < least) {
         cy.zoom(0.8);
-        cy.center(cy.getElementById(now.home.get(upNext(g)?.id ?? "") ?? ""));
+        centre(cy.getElementById(now.home.get(upNext(g)?.id ?? "") ?? ""));
       }
     }
   }
   if (cy.zoom() > 1.2) {
     cy.zoom(1.2);
-    cy.center();
+    centre(cy.elements());
   }
 
   const zoom = (by: number) => cy.zoom({ level: cy.zoom() * by, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
@@ -454,7 +488,7 @@ async function start(): Promise<void> {
     await Promise.all(["400", "600"].map((w) => document.fonts.load(`${w} 13px ${font}`))).catch(() => undefined);
     update = draw(el, JSON.parse(shown));
   } catch (e) {
-    el.textContent = "The map couldn't be drawn. The list below has the same steps and what they need.";
+    el.textContent = "The map couldn't be drawn. The list has the same steps and what they need.";
     throw e;
   }
 
@@ -467,7 +501,7 @@ async function start(): Promise<void> {
     busy = true;
     while (again && el.isConnected) {
       again = false;
-      const now = await get().catch(() => shown); // the page's own banner says when lookout has gone
+      const now = await get().catch(() => shown); // the page's own banner says when overwatch has gone
       if (now !== shown) {
         shown = now;
         update(JSON.parse(now));
@@ -475,6 +509,6 @@ async function start(): Promise<void> {
     }
     busy = false;
   };
-  document.addEventListener("lookout:board", () => void refresh());
+  document.addEventListener("overwatch:board", () => void refresh());
 }
 void start();

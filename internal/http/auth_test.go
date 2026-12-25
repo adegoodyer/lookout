@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/adegoodyer/lookout/internal/hosts"
-	"github.com/adegoodyer/lookout/internal/version"
+	"github.com/adegoodyer/overwatch/internal/hosts"
+	"github.com/adegoodyer/overwatch/internal/version"
 )
 
 const testToken = "0123456789abcdef0123456789abcdef-test" // a made-up token for the sign-in tests - gitleaks:allow
@@ -18,7 +18,7 @@ const testToken = "0123456789abcdef0123456789abcdef-test" // a made-up token for
 func tokenServer(t *testing.T) (*Server, *bytes.Buffer) {
 	t.Helper()
 	var logs bytes.Buffer
-	allowed, _ := hosts.Parse(hosts.DefaultAllowed + ",lookout.lan:8686")
+	allowed, _ := hosts.Parse(hosts.DefaultAllowed + ",overwatch.lan:8686")
 	s, err := New(Options{Version: version.Info{Release: "test", Commit: "test"}, Log: slog.New(slog.NewJSONHandler(&logs, nil)),
 		AllowedHosts: allowed, Web: testWeb(t), Boards: emptyBoard(), Token: testToken})
 	if err != nil {
@@ -30,7 +30,7 @@ func tokenServer(t *testing.T) (*Server, *bytes.Buffer) {
 func post(t *testing.T, s *Server, path, origin string, form url.Values, cookie *http.Cookie) *httptest.ResponseRecorder {
 	t.Helper()
 	r := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
-	r.Host = "lookout.lan:8686"
+	r.Host = "overwatch.lan:8686"
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	if origin != "" {
 		r.Header.Set("Origin", origin)
@@ -46,7 +46,7 @@ func post(t *testing.T, s *Server, path, origin string, form url.Values, cookie 
 func getWith(t *testing.T, s *Server, path string, cookie *http.Cookie) *httptest.ResponseRecorder {
 	t.Helper()
 	r := httptest.NewRequest(http.MethodGet, path, nil)
-	r.Host = "lookout.lan:8686"
+	r.Host = "overwatch.lan:8686"
 	if cookie != nil {
 		r.AddCookie(cookie)
 	}
@@ -79,14 +79,14 @@ func TestTokenSignIn(t *testing.T) {
 
 	// a wrong token: refused, no cookie
 	form.Set("token", "not-the-token-but-long-enough-000000")
-	w = post(t, s, "/signin", "http://lookout.lan:8686", form, nil)
+	w = post(t, s, "/signin", "http://overwatch.lan:8686", form, nil)
 	if w.Code != http.StatusForbidden || len(w.Result().Cookies()) != 0 || !strings.Contains(w.Body.String(), "That token isn") {
 		t.Fatalf("wrong token: %d %v", w.Code, w.Result().Cookies())
 	}
 
 	// the right token: a cookie that is HttpOnly, SameSite=Strict and not the token, and back to where it was
 	form.Set("token", testToken)
-	w = post(t, s, "/signin", "http://lookout.lan:8686", form, nil)
+	w = post(t, s, "/signin", "http://overwatch.lan:8686", form, nil)
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/about?x=1" {
 		t.Fatalf("right token: %d %q", w.Code, w.Header().Get("Location"))
 	}
@@ -106,7 +106,7 @@ func TestTokenSignIn(t *testing.T) {
 	}
 
 	// signing out clears the cookie
-	w = post(t, s, "/signout", "http://lookout.lan:8686", url.Values{"csrf": {s.csrf}}, c)
+	w = post(t, s, "/signout", "http://overwatch.lan:8686", url.Values{"csrf": {s.csrf}}, c)
 	if w.Code != http.StatusSeeOther || len(w.Result().Cookies()) != 1 || w.Result().Cookies()[0].MaxAge >= 0 {
 		t.Errorf("sign out: %d %v", w.Code, w.Result().Cookies())
 	}
@@ -122,7 +122,7 @@ func TestCrossSitePostRefused(t *testing.T) {
 		}
 	}
 	bad := url.Values{"csrf": {"stale"}, "token": {testToken}}
-	if w := post(t, s, "/signin", "http://lookout.lan:8686", bad, nil); w.Code != http.StatusForbidden || len(w.Result().Cookies()) != 0 {
+	if w := post(t, s, "/signin", "http://overwatch.lan:8686", bad, nil); w.Code != http.StatusForbidden || len(w.Result().Cookies()) != 0 {
 		t.Errorf("a stale form: %d", w.Code)
 	}
 }
