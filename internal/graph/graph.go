@@ -397,23 +397,12 @@ func MapURL(p *board.Project, v *board.View) string {
 	return page + "/map" + query
 }
 
-// Title is the start of a step's text, up to where it goes into detail: "watcher" of "watcher: fsnotify on every doc".
-func Title(text string) string {
-	end := len(text)
-	for _, sep := range []string{": ", " - ", "; ", " (", ". "} {
-		if i := strings.Index(text, sep); i >= 3 && i < end {
-			end = i
-		}
-	}
-	return text[:end]
-}
-
 func empty() Graph {
 	return Graph{Boxes: []Box{}, Nodes: []Node{}, Criteria: []Crit{}, Edges: []Edge{}} // JSON lists, never null
 }
 
 func (s *step) node(box string) Node {
-	return Node{ID: s.key, Box: box, Label: s.Label(), Title: Title(s.Short), Text: s.Text, State: s.state(), Cycle: s.cycle != 0, Yours: s.Yours && s.Open(), Finish: !s.Open(),
+	return Node{ID: s.key, Box: box, Label: s.Label(), Title: s.Name, Text: s.Text, State: s.state(), Cycle: s.cycle != 0, Yours: s.Yours && s.Open(), Finish: !s.Open(),
 		URL: board.PageURL(s.p, s.v, "") + "#" + s.Anchor, Doc: board.PageURL(s.p, s.v, "roadmap"), Source: s.v.Link("roadmap", s.Line), Missing: s.missing, Notes: s.Notes}
 }
 

@@ -212,3 +212,19 @@ func TestShortStep(t *testing.T) {
 		}
 	}
 }
+
+func TestStepName(t *testing.T) {
+	for text, want := range map[string]string{
+		"watcher: fsnotify on every doc":                "watcher",
+		"release v0.6.0 and you - walkthrough: say tag": "release v0.6.0",
+		"the token (mode 600) and you":                  "the token",
+		"a page for them and you":                       "a page for them",
+		"a page for the bayou - with maps":              "a page for the bayou",
+		"CSV import for the first bank":                 "CSV import for the first bank",
+		"you and me":                                    "you and me",
+	} {
+		if got := stepName(text, "you"); got != want {
+			t.Errorf("%q: %q, want %q", text, got, want)
+		}
+	}
+}

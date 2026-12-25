@@ -290,6 +290,7 @@ type Step struct {
 	Needs    []string // step refs from the Needs column: 1.3, or <repo>/<project>#<id> across projects
 	Notes    []string // Needs entries that aren't refs, kept as written
 	Short    string   // Text without the word that marks it as the reader's, when it starts with that
+	Name     string   // the start of Short, up to where it goes into detail: the step's title on the map and on a synced card
 	Yours    bool     // marked as the reader's own to do: **you**, or **you - try it**
 }
 
@@ -406,12 +407,29 @@ func ParseRoadmap(src []byte, v repoconfig.Vocabulary) Roadmap {
 					s.Short = rest
 				}
 			}
+			s.Name = stepName(s.Short, v.Yours)
 			s.Anchor = anchor(s.ID, s.Line)
 			r.Phases[i].Steps = append(r.Phases[i].Steps, s)
 		}
 	}
 	r.Unreadable = append(r.Unreadable, strayRows(p, v)...)
 	return r
+}
+
+// stepName is the start of a step's text, up to where it goes into detail: "watcher" of "watcher: fsnotify on every
+// doc". A part that is the reader's own can come second - "release v1 and you - try it" - and isn't part of the name.
+func stepName(text, yours string) string {
+	end := len(text)
+	for _, sep := range []string{": ", " - ", "; ", " (", ". "} {
+		if i := strings.Index(text, sep); i >= 3 && i < end {
+			end = i
+		}
+	}
+	name := text[:end]
+	if tail := " and " + yours; yours != "" && len(name) > len(tail) && strings.EqualFold(name[len(name)-len(tail):], tail) {
+		name = name[:len(name)-len(tail)]
+	}
+	return name
 }
 
 // criteria expands a UAT cell: "0.7, 1.5 - 1.9, X.1 (the app's half)" -> 0.7 1.5 1.6 1.7 1.8 1.9 X.1.

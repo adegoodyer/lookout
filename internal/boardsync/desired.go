@@ -258,7 +258,7 @@ func (m *maker) step(s docs.Step) Card {
 	if s.Label() != "" {
 		name += " " + s.Label()
 	}
-	c := Card{ID: m.cards.next("step", s.ID), Title: orUntitled(short(graph.Title(s.Short), maxText)), Done: !s.Open(),
+	c := Card{ID: m.cards.next("step", s.ID), Title: orUntitled(short(s.Name, maxText)), Done: !s.Open(),
 		Links: m.link(name, "#"+s.Anchor, "roadmap", s.Line)}
 	if c.Done {
 		c.DoneOn = day(s.Date)

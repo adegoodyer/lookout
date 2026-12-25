@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- a step such as "release v1 and **you** - try it" is called "release v1" on the map and on its synced card, not "release v1 and you"
+
 ## [0.6.0] - 2026-12-25
 
 ### Added
