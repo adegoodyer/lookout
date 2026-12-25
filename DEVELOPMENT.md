@@ -21,6 +21,7 @@ internal/
   selfcheck/         lookout check's view of the setup: repos, mounts, file events, sync targets
   http/              the server: routes, the Host guard, the security headers and CSP, the image route, metrics, logging
   render/            a doc to safe HTML: goldmark, links and pictures rewritten, then bluemonday's allow-list
+  boardsync/         the board-sync contract's tests: a small receiver put through examples/board-sync
   version/           the release and commit stamped in at build time
 web/
   templates/         the pages (html/template): layout.html, _partials shared by pages, then one file per page
@@ -28,10 +29,10 @@ web/
   ts/                the page script and the map's (TypeScript, bundled by esbuild), with the libraries they use in vendor/
   static/            fonts and dist/ - the built CSS and JavaScript (git-ignored), all embedded
 scripts/             the docs check
-schema/              the config's JSON Schema - embedded for lookout check, published for editors
+schema/              the JSON Schemas: the config's (embedded for lookout check, published for editors) and board-sync's
 tools/               go.mod of its own that pins govulncheck
 e2e/                 the Playwright tests (scripts/e2e.sh runs them against the example repo)
-examples/            a made-up repo with six projects and a worktree's changes; make-repo.sh makes it a git repo
+examples/            a made-up repo with six projects and a worktree's changes; make-repo.sh makes it a git repo. board-sync/ has requests to test a receiver with
 .goreleaser.yaml     the release: tarballs, Linux packages, checksums
 .github/workflows/   CI and Image (every push and pull request), Vulnerabilities (daily too), Release and Image (on a v* tag)
 Dockerfile           the container image

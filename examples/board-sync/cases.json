@@ -1,0 +1,185 @@
+{
+  "about": "Requests to send in order to a receiver with no synced boards, and what it must answer. docs/board-sync.md explains the fields.",
+  "id": "lookout:home/ledger",
+  "steps": [
+    {
+      "name": "no token",
+      "method": "GET",
+      "status": 401,
+      "token": false
+    },
+    {
+      "name": "nothing is synced yet",
+      "method": "GET",
+      "status": 200,
+      "boards": []
+    },
+    {
+      "name": "a sync doesn't create a board",
+      "method": "PUT",
+      "status": 412,
+      "if_match": true,
+      "body": "1-export.json"
+    },
+    {
+      "name": "the export creates it",
+      "method": "PUT",
+      "status": 201,
+      "body": "1-export.json",
+      "changed": true,
+      "cards": {
+        "created": 6,
+        "updated": 0,
+        "completed": 0,
+        "reopened": 0,
+        "archived": 0
+      }
+    },
+    {
+      "name": "it is listed",
+      "method": "GET",
+      "status": 200,
+      "boards": [
+        "lookout:home/ledger"
+      ]
+    },
+    {
+      "name": "the same board again changes nothing",
+      "method": "PUT",
+      "status": 200,
+      "if_match": true,
+      "body": "1-export.json",
+      "changed": false,
+      "cards": {
+        "created": 0,
+        "updated": 0,
+        "completed": 0,
+        "reopened": 0,
+        "archived": 0
+      }
+    },
+    {
+      "name": "a step finished and reworded, a criterion ticked, a question closed",
+      "method": "PUT",
+      "status": 200,
+      "if_match": true,
+      "body": "2-progress.json",
+      "changed": true,
+      "cards": {
+        "created": 0,
+        "updated": 2,
+        "completed": 1,
+        "reopened": 0,
+        "archived": 1
+      },
+      "archived": [
+        "question:1"
+      ]
+    },
+    {
+      "name": "a step and a list that left",
+      "method": "PUT",
+      "status": 200,
+      "if_match": true,
+      "body": "3-removed.json",
+      "changed": true,
+      "cards": {
+        "created": 0,
+        "updated": 0,
+        "completed": 0,
+        "reopened": 0,
+        "archived": 2
+      },
+      "archived": [
+        "adr:0003",
+        "question:1",
+        "step:1.3"
+      ]
+    },
+    {
+      "name": "the step is back and another reopened",
+      "method": "PUT",
+      "status": 200,
+      "if_match": true,
+      "body": "4-back.json",
+      "changed": true,
+      "cards": {
+        "created": 1,
+        "updated": 0,
+        "completed": 0,
+        "reopened": 1,
+        "archived": 0
+      },
+      "archived": [
+        "adr:0003",
+        "question:1"
+      ]
+    },
+    {
+      "name": "refused: a version it doesn't know",
+      "method": "PUT",
+      "status": 422,
+      "if_match": true,
+      "body": "refused-version.json"
+    },
+    {
+      "name": "refused: two cards with one id",
+      "method": "PUT",
+      "status": 422,
+      "if_match": true,
+      "body": "refused-repeated-id.json"
+    },
+    {
+      "name": "refused: a title over 500 characters",
+      "method": "PUT",
+      "status": 422,
+      "if_match": true,
+      "body": "refused-long-title.json"
+    },
+    {
+      "name": "refused: a link that isn't http or https",
+      "method": "PUT",
+      "status": 422,
+      "if_match": true,
+      "body": "refused-link.json"
+    },
+    {
+      "name": "nothing changed after the refusals",
+      "method": "PUT",
+      "status": 200,
+      "if_match": true,
+      "body": "4-back.json",
+      "changed": false,
+      "cards": {
+        "created": 0,
+        "updated": 0,
+        "completed": 0,
+        "reopened": 0,
+        "archived": 0
+      }
+    },
+    {
+      "name": "stop syncing",
+      "method": "DELETE",
+      "status": 204
+    },
+    {
+      "name": "stop again",
+      "method": "DELETE",
+      "status": 204
+    },
+    {
+      "name": "it is no longer listed",
+      "method": "GET",
+      "status": 200,
+      "boards": []
+    },
+    {
+      "name": "a later sync doesn't bring it back",
+      "method": "PUT",
+      "status": 412,
+      "if_match": true,
+      "body": "4-back.json"
+    }
+  ]
+}

@@ -53,7 +53,7 @@ It runs as a container on your own machine with your repos mounted read-only. It
 | search | Ctrl+K over everything lookout has read |
 | checks | warnings when a doc doesn't match the layout it's meant to follow, such as a decision record the specification doesn't list |
 | dependency map | phases, steps and criteria as a graph you can pan and zoom, from an optional [`Needs` column](docs/doc-layout.md#the-needs-column) in a roadmap |
-| board sync | one-way: the docs win and the receiving app makes its board match, through a documented JSON contract that anyone can implement |
+| board sync | one-way: the docs win and the receiving app makes its board match, through [a documented interface](docs/board-sync.md) that any app can implement |
 | nothing stored | no database and no files written: every page is built from your repos, so a restart shows the same board |
 
 <picture>

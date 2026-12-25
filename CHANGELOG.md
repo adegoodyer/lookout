@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- board-sync/v1, the interface for keeping a board in another app in step with a project: `docs/board-sync.md`, its JSON Schema and example requests to test a receiver with. lookout itself doesn't send boards yet
+
 ## [0.5.2] - 2026-12-24
 
 ### Added

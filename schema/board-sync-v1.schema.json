@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adegoodyer/lookout/schema/board-sync-v1.schema.json",
+  "title": "board-sync/v1",
+  "description": "The body of PUT /boards/{id}: the whole board a program wants another app to show. docs/board-sync.md explains the rules a schema can't hold.",
+  "type": "object",
+  "required": [
+    "version",
+    "source",
+    "board",
+    "lists"
+  ],
+  "properties": {
+    "version": {
+      "const": "board-sync/v1"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "description": "The program that sends the board.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Its name, shown beside what it keeps."
+        },
+        "url": {
+          "$ref": "#/$defs/url",
+          "description": "The page this board comes from."
+        }
+      }
+    },
+    "board": {
+      "type": "object",
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The board's name."
+        }
+      }
+    },
+    "lists": {
+      "type": "array",
+      "maxItems": 100,
+      "description": "Every list the board should have, in order.",
+      "items": {
+        "$ref": "#/$defs/list"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$",
+      "description": "The sender's own id. It stays the same when the text changes and is unique among its kind on the board."
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https?://[^\\s]+$",
+      "maxLength": 2048
+    },
+    "list": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "cards"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The list's name."
+        },
+        "cards": {
+          "type": "array",
+          "maxItems": 1000,
+          "description": "Every card the list should have, in order. At most 1,000 on the whole board.",
+          "items": {
+            "$ref": "#/$defs/card"
+          }
+        }
+      }
+    },
+    "card": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "done"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "One line of plain text."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000,
+          "description": "Markdown. Raw HTML in it is text."
+        },
+        "done": {
+          "type": "boolean",
+          "description": "Whether the work is finished."
+        },
+        "done_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "The day it was finished, when known. Only with done."
+        },
+        "links": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "url"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "The link's text."
+              },
+              "url": {
+                "$ref": "#/$defs/url"
+              }
+            }
+          }
+        },
+        "checklist": {
+          "type": "array",
+          "maxItems": 1000,
+          "description": "The items of the card's one checklist, in order. At most 5,000 on the whole board.",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "done": {
+            "const": false
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "done_on"
+          ]
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "done"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "One line of plain text."
+        },
+        "done": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

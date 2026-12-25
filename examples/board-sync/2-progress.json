@@ -1,0 +1,88 @@
+{
+  "version": "board-sync/v1",
+  "source": {
+    "name": "lookout",
+    "url": "http://127.0.0.1:8686/p/home/ledger"
+  },
+  "board": {
+    "title": "ledger"
+  },
+  "lists": [
+    {
+      "id": "decisions",
+      "title": "Decisions",
+      "cards": [
+        {
+          "id": "adr:0003",
+          "title": "0003 - Keep amounts in pence",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "questions",
+      "title": "Questions",
+      "cards": []
+    },
+    {
+      "id": "phase:1",
+      "title": "Phase 1 - Import",
+      "cards": [
+        {
+          "id": "step:1.1",
+          "title": "the accounts page",
+          "done": true,
+          "done_on": "2027-01-04",
+          "description": "Lists each account with its balance. Criteria: 1.1",
+          "links": [
+            {
+              "name": "Roadmap step 1.1",
+              "url": "http://127.0.0.1:8686/p/home/ledger#step-1.1"
+            }
+          ]
+        },
+        {
+          "id": "step:1.2",
+          "title": "CSV import for the five banks",
+          "done": true,
+          "description": "Reads a bank's file and shows what it found before saving.\n\nCriteria: 1.2",
+          "links": [
+            {
+              "name": "Roadmap step 1.2",
+              "url": "http://127.0.0.1:8686/p/home/ledger#step-1.2"
+            }
+          ],
+          "done_on": "2027-01-11"
+        },
+        {
+          "id": "step:1.3",
+          "title": "duplicate check",
+          "done": false,
+          "links": [
+            {
+              "name": "Roadmap step 1.3",
+              "url": "http://127.0.0.1:8686/p/home/ledger#step-1.3"
+            }
+          ]
+        },
+        {
+          "id": "acceptance:1",
+          "title": "Phase 1 - acceptance",
+          "done": false,
+          "checklist": [
+            {
+              "id": "uat:1.1",
+              "text": "Every account shows its balance",
+              "done": true
+            },
+            {
+              "id": "uat:1.2",
+              "text": "A file is shown before it is saved",
+              "done": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
