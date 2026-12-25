@@ -22,6 +22,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/adegoodyer/lookout/internal/board"
+	"github.com/adegoodyer/lookout/internal/boardsync"
 	"github.com/adegoodyer/lookout/internal/hosts"
 	"github.com/adegoodyer/lookout/internal/repos"
 	"github.com/adegoodyer/lookout/internal/version"
@@ -41,6 +42,7 @@ type Options struct {
 	Yours        string       // the word that marks a step as the reader's own
 	RepoInfo     []RepoInfo   // the config's repos, for About
 	Targets      []TargetInfo // the config's sync targets, for About
+	Sync         Syncs        // the board-sync service - nil when no target is configured
 	Web          fs.FS        // templates and static files - web.FS when nil
 }
 
@@ -100,6 +102,11 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /p/{repo}/{project}/doc/{key}", s.doc)
 	mux.HandleFunc("GET /p/{repo}/{project}/map", s.projectMap)
 	mux.HandleFunc("GET /p/{repo}/{project}/graph.json", s.projectGraph)
+	if o.Sync != nil {
+		mux.HandleFunc("POST /p/{repo}/{project}/bind", s.syncAction(boardsync.Export))
+		mux.HandleFunc("POST /p/{repo}/{project}/sync", s.syncAction(boardsync.Sync))
+		mux.HandleFunc("POST /p/{repo}/{project}/unbind", s.syncAction(boardsync.Unbind))
+	}
 	mux.HandleFunc("GET /map", s.portfolioMap)
 	mux.HandleFunc("GET /graph.json", s.portfolioGraph)
 	mux.HandleFunc("GET /worktrees", s.worktrees)
@@ -170,6 +177,9 @@ func (s *Server) metrics() *prometheus.Registry {
 			func() float64 { n, _ := s.opts.Boards.Counts(); return float64(n) }),
 		prometheus.NewCounterFunc(prometheus.CounterOpts{Name: "lookout_poll_scans_total", Help: "Reads made by polling rather than by a file event."},
 			func() float64 { _, n := s.opts.Boards.Counts(); return float64(n) }))
+	if s.opts.Sync != nil {
+		reg.MustRegister(s.opts.Sync.Metrics())
+	}
 	reg.MustRegister(s.requests, s.duration, s.clients, build, collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
 	return reg
 }

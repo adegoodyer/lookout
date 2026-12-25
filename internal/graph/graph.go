@@ -343,7 +343,7 @@ func Portfolio(b *board.Board) Graph {
 			done, total := progress(ph)
 			box.Done += done
 			box.Total += total
-			n := Node{ID: boxID(p, i), Box: box.ID, Label: phaseID(ph.ID), Title: ph.Title, Text: ph.Title, State: Todo, Finish: done == total,
+			n := Node{ID: boxID(p, i), Box: box.ID, Label: PhaseID(ph.ID), Title: ph.Title, Text: ph.Title, State: Todo, Finish: done == total,
 				Count: strconv.Itoa(done) + " / " + strconv.Itoa(total), URL: MapURL(p, v), Doc: board.PageURL(p, v, "roadmap"), Source: v.Link("roadmap", ph.Line)}
 			if n.Finish {
 				n.State = Done
@@ -397,8 +397,8 @@ func MapURL(p *board.Project, v *board.View) string {
 	return page + "/map" + query
 }
 
-// title is the start of a step's text, up to where it goes into detail: "watcher" of "watcher: fsnotify on every doc".
-func title(text string) string {
+// Title is the start of a step's text, up to where it goes into detail: "watcher" of "watcher: fsnotify on every doc".
+func Title(text string) string {
 	end := len(text)
 	for _, sep := range []string{": ", " - ", "; ", " (", ". "} {
 		if i := strings.Index(text, sep); i >= 3 && i < end {
@@ -413,7 +413,7 @@ func empty() Graph {
 }
 
 func (s *step) node(box string) Node {
-	return Node{ID: s.key, Box: box, Label: s.Label(), Title: title(s.Short), Text: s.Text, State: s.state(), Cycle: s.cycle != 0, Yours: s.Yours && s.Open(), Finish: !s.Open(),
+	return Node{ID: s.key, Box: box, Label: s.Label(), Title: Title(s.Short), Text: s.Text, State: s.state(), Cycle: s.cycle != 0, Yours: s.Yours && s.Open(), Finish: !s.Open(),
 		URL: board.PageURL(s.p, s.v, "") + "#" + s.Anchor, Doc: board.PageURL(s.p, s.v, "roadmap"), Source: s.v.Link("roadmap", s.Line), Missing: s.missing, Notes: s.Notes}
 }
 
@@ -440,10 +440,10 @@ func progress(ph docs.Phase) (done, total int) {
 	return done, len(ph.Steps)
 }
 
-func phaseLabel(ph docs.Phase) string { return strings.TrimSpace(phaseID(ph.ID) + " " + ph.Title) }
+func phaseLabel(ph docs.Phase) string { return strings.TrimSpace(PhaseID(ph.ID) + " " + ph.Title) }
 
-// phaseID is a phase's id as its doc has it, or "" for one made from its heading, which the title says already.
-func phaseID(id string) string {
+// PhaseID is a phase's id as its doc has it, or "" for one made from its heading, which the title says already.
+func PhaseID(id string) string {
 	if len(id) > 4 {
 		return ""
 	}

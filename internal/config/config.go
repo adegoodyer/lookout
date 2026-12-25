@@ -5,6 +5,7 @@ package config
 import (
 	"fmt"
 	"net"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -28,6 +29,8 @@ type Config struct {
 	TokenFile string
 	// Token is the file's contents, trimmed; when set, every request needs it.
 	Token string
+	// URL is the address you open lookout at, LOOKOUT_URL - for the links on synced cards. A container can't know it.
+	URL string
 }
 
 // minToken is the shortest token lookout accepts: long enough that guessing it over the network isn't a plan.
@@ -80,6 +83,16 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, fmt.Errorf("LOOKOUT_ALLOWED_HOSTS: %s would let other machines reach lookout, which needs an access token - set LOOKOUT_TOKEN_FILE to a file holding one", strings.Join(wide, ", "))
 	}
 	c.AllowedHosts = l
+	if v := getenv("LOOKOUT_URL"); v != "" {
+		u, err := url.Parse(v)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || strings.Trim(u.Path, "/") != "" || u.RawQuery != "" || u.Fragment != "" {
+			return Config{}, fmt.Errorf("LOOKOUT_URL=%q: want the address you open lookout at, such as http://127.0.0.1:8686", v)
+		}
+		if !l.Allows(u.Host) {
+			return Config{}, fmt.Errorf("LOOKOUT_URL=%q: LOOKOUT_ALLOWED_HOSTS doesn't allow that host, so the links would be refused", v)
+		}
+		c.URL = u.Scheme + "://" + u.Host
+	}
 	return c, nil
 }
 

@@ -41,7 +41,7 @@ It runs as a container on your own machine with your repos mounted read-only. It
 | v0.3 (out) | Ctrl+K search over every doc, step and criterion and checks that point out docs drifting from their layout |
 | v0.4 (out) | each project's next step and last change on the overview, sorting by any column, your own steps in one list and a page of decisions |
 | v0.5 (out) | a dependency map of phases and steps, across projects too |
-| v0.6 | board sync: bind a project to a kanban board in another app, so its steps become cards that follow the docs |
+| v0.6 | [board sync](docs/board-sync.md): bind a project to a kanban board in another app, so its steps become cards that follow the docs. Built, not released yet |
 
 ## What It Does
 | Feature | What you get |
@@ -125,6 +125,7 @@ Environment variables, checked at start-up. A bad value stops the start and name
 | `LOOKOUT_ALLOWED_HOSTS` | `127.0.0.1:*,localhost:*,[::1]:*` | the host names lookout answers, as `host:port` with `*` for any port. A host beyond this machine needs `LOOKOUT_TOKEN_FILE` |
 | `LOOKOUT_POLL_INTERVAL` | `0` | how often to look for changes, such as `2s`, where file events don't reach the container (Docker Desktop on macOS and Windows can lose them). `0` uses file events. `lookout check --events` tells you whether they arrive |
 | `LOOKOUT_TOKEN_FILE` | - | a file holding an access token of at least 32 characters (`openssl rand -hex 32`). When it is set, every page asks for the token once per browser |
+| `LOOKOUT_URL` | - | the address you open lookout at, such as `http://127.0.0.1:8686`, for the links on cards sent by [board sync](docs/board-sync.md) |
 
 ## Your Steps
 A roadmap often mixes work Claude or a colleague does with steps only you can do, such as making a token or trying a release. Mark yours with **you** in bold, in the step or in its tick cell:

@@ -325,6 +325,20 @@
   /* the dependency map: Cytoscape draws in it, and needs it positioned and with a height */
   .map { position: relative; height: max(20rem, 62dvh); touch-action: none; overflow: hidden; border: 1px solid var(--c-line); border-radius: 0.75rem; background: var(--c-surface); }
 
+  /* board sync: a project's panel, and the question before unbinding */
+  .sync { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.875rem 1rem; font-size: 0.88rem; overflow-wrap: anywhere; }
+  .sync + .sync { border-top: 1px solid var(--c-line); }
+  .sync .notes { margin: 0; padding: 0.625rem 0.875rem; }
+  .sync-when { font-size: 0.82rem; color: var(--c-dim); }
+  .sync-do { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .btn-line { min-height: 2.75rem; padding: 0 1.1rem; border: 1px solid var(--c-line-firm); border-radius: 0.5rem; background: transparent; color: var(--c-hl); font: 500 0.88rem var(--f-ui); cursor: pointer; }
+  .btn-line:hover { border-color: var(--c-acc); }
+  .ask { width: min(27rem, calc(100vw - 1.5rem)); margin: auto; padding: 1.25rem; border: 1px solid var(--c-line-firm); border-radius: 0.875rem; background: var(--c-raised); color: var(--c-body); font-size: 0.9rem; box-shadow: 0 1.25rem 3rem rgb(0 0 0 / 0.25); }
+  .ask::backdrop { background: rgb(0 0 0 / 0.4); }
+  .ask h2 { font-size: 1.05rem; font-weight: 600; }
+  .ask p { margin: 0.5rem 0 1.25rem; }
+  .ask .sync-do { justify-content: flex-end; }
+
   /* search: the page and the palette */
   .search-btn { width: auto; padding: 0 0.625rem; gap: 0.5rem; border: 1px solid var(--c-line); }
   .search-hint { font: 400 0.8rem var(--f-ui); }

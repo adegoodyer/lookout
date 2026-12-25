@@ -16,6 +16,9 @@ examples/make-repo.sh "$work/example" >/dev/null
 # the live tests edit a repo and stop and start a lookout of their own, so the other tests' pages stay still
 examples/make-repo.sh "$work/live" >/dev/null
 export LIVE_DIR="$work/live" LIVE_BIN="$work/lookout" LIVE_PORT=$((port + 1))
+# and so do the board-sync tests, which also run a receiver on the port after
+examples/make-repo.sh "$work/sync" >/dev/null
+export SYNC_DIR="$work/sync" SYNC_PORT=$((port + 2))
 LOOKOUT_CONFIG="$work/example/lookout.yaml" LOOKOUT_LISTEN="127.0.0.1:$port" "$work/lookout" serve >"$work/lookout.log" 2>&1 &
 pid=$!
 for _ in $(seq 1 50); do curl -sf -o /dev/null "http://127.0.0.1:$port/readyz" && break; sleep 0.2; done

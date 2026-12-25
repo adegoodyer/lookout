@@ -101,6 +101,24 @@ func (l *Live) Subscribe() (changed <-chan struct{}, done func()) {
 	}
 }
 
+// Touch tells open pages to fetch themselves again though no file changed: a sync's status did.
+func (l *Live) Touch() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.seq++
+	l.tell()
+}
+
+// tell wakes everyone waiting for a change; the caller holds the lock.
+func (l *Live) tell() {
+	for ch := range l.waiting {
+		select {
+		case ch <- struct{}{}:
+		default: // it hasn't looked since the last one, and will see this too
+		}
+	}
+}
+
 // Image serves the image lookups of the current board.
 func (l *Live) Image(repo, checkout, rel string) (string, []string, bool) {
 	return l.Current().Image(repo, checkout, rel)
@@ -120,12 +138,7 @@ func (l *Live) rebuild() {
 	}
 	l.seq++
 	l.feed = addEvents(l.feed, fresh, &l.lastID)
-	for ch := range l.waiting {
-		select {
-		case ch <- struct{}{}:
-		default: // it hasn't looked since the last one, and will see this too
-		}
-	}
+	l.tell()
 	l.log.Info("board changed", "events", len(fresh), "ms", b.Took.Milliseconds())
 }
 

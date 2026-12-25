@@ -21,7 +21,7 @@ internal/
   selfcheck/         lookout check's view of the setup: repos, mounts, file events, sync targets
   http/              the server: routes, the Host guard, the security headers and CSP, the image route, metrics, logging
   render/            a doc to safe HTML: goldmark, links and pictures rewritten, then bluemonday's allow-list
-  boardsync/         the board-sync contract's tests: a small receiver put through examples/board-sync
+  boardsync/         board sync: the board a project's docs make, the client and the service that keeps it in step. Its tests have a small receiver, put through examples/board-sync
   version/           the release and commit stamped in at build time
 web/
   templates/         the pages (html/template): layout.html, _partials shared by pages, then one file per page

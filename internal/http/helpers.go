@@ -25,6 +25,7 @@ var helpers = template.FuncMap{
 	"add": func(a, b int) int { return a + b },
 	// phaseid is a phase's id as the doc wrote it (0, 1a, D, X) - "" for one lookout made from a heading, which the
 	// title already says
+	"args": func(v ...string) []string { return v },
 	"phaseid": func(id string) string {
 		if len(id) > 4 {
 			return ""

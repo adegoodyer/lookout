@@ -118,6 +118,32 @@ function refreshMap(html: string): boolean {
 let opened = new Map<string, boolean>();
 let focused: { href: string; nth: number } | null = null;
 let shown = "";
+let missed = false;
+let button = ""; // how to find the button the keyboard was on
+
+function findButton(b: HTMLButtonElement | null | undefined): string {
+  if (b?.dataset.dialog) return `#main [data-dialog="${CSS.escape(b.dataset.dialog)}"]`;
+  const action = b?.form?.getAttribute("action");
+  return action ? `#main form[action="${CSS.escape(action)}"] button` : "";
+}
+
+// A page's own dialogs. Escape closes one too, and the browser gives the keyboard back to the button that opened it.
+document.addEventListener("click", (e) => {
+  const at = e.target as Element | null;
+  const opener = at?.closest<HTMLElement>("[data-dialog]");
+  if (opener) (document.getElementById(opener.dataset.dialog ?? "") as HTMLDialogElement | null)?.showModal();
+  if (at?.closest("[data-close]")) at.closest("dialog")?.close();
+});
+document.addEventListener(
+  "close",
+  () => {
+    if (missed) {
+      missed = false;
+      htmx.trigger("#main", "sse:board");
+    }
+  },
+  true, // close doesn't bubble
+);
 
 const links = (href: string) => [...document.querySelectorAll<HTMLAnchorElement>("#main a")].filter((a) => a.getAttribute("href") === href);
 
@@ -129,6 +155,11 @@ document.addEventListener("htmx:beforeSwap", (e) => {
   }
   const html: string = d.xhr.responseText;
   const main = html.slice(html.indexOf("<main"), html.lastIndexOf("</main>"));
+  if (document.querySelector("#main dialog[open]")) {
+    d.shouldSwap = false; // a question is being asked: the page catches up once it is answered
+    missed = true;
+    return;
+  }
   if (document.querySelector(".map[data-graph]") && refreshMap(html)) {
     d.shouldSwap = false;
     return;
@@ -139,6 +170,7 @@ document.addEventListener("htmx:beforeSwap", (e) => {
   }
   shown = main;
   opened = new Map([...document.querySelectorAll<HTMLDetailsElement>("#main details[data-keep]")].map((x) => [x.dataset.keep ?? "", x.open]));
+  button = findButton(document.activeElement?.closest<HTMLButtonElement>("#main button"));
   const a = document.activeElement?.closest<HTMLAnchorElement>("#main a");
   const href = a?.getAttribute("href");
   focused = a && href ? { href, nth: links(href).indexOf(a) } : null;
@@ -150,6 +182,8 @@ document.addEventListener("htmx:afterSwap", () => {
   });
   if (focused) {
     links(focused.href)[focused.nth]?.focus({ preventScroll: true });
+  } else if (button) {
+    document.querySelector<HTMLElement>(button)?.focus({ preventScroll: true });
   }
   localTimes();
 });

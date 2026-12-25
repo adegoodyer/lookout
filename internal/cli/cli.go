@@ -18,6 +18,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/adegoodyer/lookout/internal/board"
+	"github.com/adegoodyer/lookout/internal/boardsync"
 	"github.com/adegoodyer/lookout/internal/config"
 	"github.com/adegoodyer/lookout/internal/http"
 	"github.com/adegoodyer/lookout/internal/repoconfig"
@@ -241,10 +242,15 @@ func serveCmd(v version.Info) *cobra.Command {
 func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v version.Info, log *slog.Logger) error {
 	start := time.Now()
 	live := board.NewLive(rc, cfg.Poll, log)
+	sync := boardsync.New(boardsync.Options{Config: rc, Boards: live, Self: cfg.URL, Log: log, Changed: live.Touch})
 	b := live.Current()
 	log.Info("board built", "projects", len(b.Projects), "warnings", len(b.Warnings), "ms", time.Since(start).Milliseconds())
-	s, err := http.New(http.Options{Version: v, Log: log, AllowedHosts: cfg.AllowedHosts, Footer: rc.Footer, Token: cfg.Token,
-		Boards: live, Images: live, Statuses: rc.Vocabulary.Statuses, Yours: rc.Vocabulary.Yours, RepoInfo: repoInfo(rc), Targets: targetInfo(rc)})
+	opts := http.Options{Version: v, Log: log, AllowedHosts: cfg.AllowedHosts, Footer: rc.Footer, Token: cfg.Token,
+		Boards: live, Images: live, Statuses: rc.Vocabulary.Statuses, Yours: rc.Vocabulary.Yours, RepoInfo: repoInfo(rc), Targets: targetInfo(rc)}
+	if sync != nil { // a nil *Service in the interface wouldn't be nil
+		opts.Sync = sync
+	}
+	s, err := http.New(opts)
 	if err != nil {
 		log.Error("start", "error", err.Error())
 		return err
@@ -258,6 +264,9 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 	log.Info("serving", "addr", cfg.Listen, "version", v.Release, "commit", v.Commit, "repos", len(rc.Repos))
 
 	go live.Run(ctx)
+	if sync != nil {
+		go sync.Run(ctx)
+	}
 	errs := make(chan error, 1)
 	go func() { errs <- srv.Serve(ln) }()
 	select {

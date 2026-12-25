@@ -40,6 +40,8 @@
   <div class="min-w-0 space-y-6">
     {{template "recent" .Feed}}
 
+    {{if .Sync}}{{template "sync" .}}{{end}}
+
     {{if .V.Findings}}<section class="panel" aria-labelledby="checks-h">
       <div class="panel-h"><h2 id="checks-h">To check</h2><span class="count">{{if $s.Warnings}}<span class="text-warn">{{plural $s.Warnings "warning" "warnings"}}</span>{{end}}{{if and $s.Warnings $s.Infos}} · {{end}}{{if $s.Infos}}{{plural $s.Infos "note" "notes"}}{{end}}</span></div>
       <ul class="phases">{{range .V.FindingGroups}}<li><details data-keep="check-{{.Rule}}"{{if and (eq .Severity "warning") (le (len .Findings) 5)}} open{{end}}>

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/adegoodyer/lookout/internal/board"
+	"github.com/adegoodyer/lookout/internal/boardsync"
 	"github.com/adegoodyer/lookout/internal/diff"
 )
 
@@ -167,6 +168,9 @@ type projectPage struct {
 	Ended bool   // and the worktree itself was removed
 	live  page
 
+	Sync []boardsync.Status // how it stands with each sync target; none for a worktree's version, which is never sent
+	CSRF string
+
 	Map        bool       // the map is open
 	Decisions  bool       // the list of decision records is open
 	Prev, Next *board.Doc // the records either side of the open one
@@ -194,6 +198,9 @@ func (s *Server) project(w http.ResponseWriter, r *http.Request) {
 	p.Title = pp.P.Name
 	pp.Feed = s.feed(s.opts.Boards.Current(), onOverview, func(e board.Event) bool { return e.Repo == pp.P.Repo && e.Project == pp.P.Name })
 	pp.Feed.Repos, pp.Feed.One = false, true
+	if s.opts.Sync != nil && pp.P.Main != nil && !pp.V.Worktree {
+		pp.Sync, pp.CSRF = s.opts.Sync.Status(pp.P.Repo, pp.P.Name), s.csrf
+	}
 	p.Data = pp
 	s.render(w, "project", p)
 }

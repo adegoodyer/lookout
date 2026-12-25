@@ -4,8 +4,9 @@ lookout shows the plans in your git repos: each project's roadmap, acceptance te
 
 This document describes board-sync/v1, the HTTP interface that makes it work. It's for anyone who wants an app to receive boards from lookout or from any other program that follows the same rules. By the end you'll be able to write a receiver and test it with the example files in this repo.
 
-lookout can't send boards yet. That comes with v0.6. The interface is published first so that both sides can be built from it.
+To use lookout with an app that already receives boards, start with [Sending a Project's Board](#sending-a-projects-board).
 
+- [Sending a Project's Board](#sending-a-projects-board)
 - [How It Works](#how-it-works)
 - [A Board](#a-board)
   - [Ids](#ids)
@@ -19,6 +20,38 @@ lookout can't send boards yet. That comes with v0.6. The interface is published 
 - [What the Sender Does](#what-the-sender-does)
 - [Testing a Receiver](#testing-a-receiver)
 - [Changes to the Interface](#changes-to-the-interface)
+
+## Sending a Project's Board
+lookout calls the app that receives boards a sync target. It sends nothing until you add one:
+
+1. Make a token in the app and save it in a file outside your repos that only you can read (`chmod 600`). In a container, mount the file read-only
+2. Add the target to `lookout.yaml`. `url` is the base address the app gives for board sync:
+
+   ```yaml
+   sync:
+     targets:
+       - name: boards
+         url: https://boards.example.com/api/board-sync
+         token_file: /run/secrets/boards-token
+   ```
+
+3. Set `LOOKOUT_URL` to the address you open lookout at, such as `http://127.0.0.1:8686`, so that cards can link back to it. Without it they link to the docs on GitHub, if `links.file` is set
+4. Run `lookout check`, which says whether the target answers and the token file can be read, then restart lookout
+
+Each project's page then has a Board sync panel. **Export** makes the board, and from then on it follows the docs in the main checkout. Changes in a worktree aren't sent until they are merged. Nothing is sent while the main checkout is on another branch or while one of the docs can't be read, because the missing cards would be archived. **Sync now** sends the board at once. **Unbind** stops the updates and leaves the board in the app.
+
+This is what each part of the docs becomes:
+
+| In the docs | On the board |
+| ----------- | ------------ |
+| each phase of the roadmap | a list |
+| each step | a card in its phase's list, done when the step is ticked |
+| a phase's acceptance criteria | the checklist of a "Phase 1 - acceptance" card at the end of the phase's list |
+| other criteria, such as cross-cutting ones | the checklist of a card in an Acceptance list |
+| open questions | cards in a Questions list, archived when closed |
+| proposed decision records | cards in a Decisions list, archived when accepted |
+
+The token is read from its file for every request, so you can replace it without a restart. If a sync fails, the panel says why and when lookout tries again.
 
 ## How It Works
 There are two sides. The **sender** is the program that knows what the board should look like, which here is lookout. The **receiver** is the app that shows the board.

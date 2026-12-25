@@ -85,3 +85,17 @@ func TestPollInterval(t *testing.T) {
 		}
 	}
 }
+
+func TestURL(t *testing.T) {
+	for v, want := range map[string]string{"": "", "http://127.0.0.1:8686": "http://127.0.0.1:8686", "http://localhost:8686/": "http://localhost:8686"} {
+		c, err := Load(func(k string) string { return map[string]string{"LOOKOUT_URL": v}[k] })
+		if err != nil || c.URL != want {
+			t.Errorf("%q: %q, %v", v, c.URL, err)
+		}
+	}
+	for _, v := range []string{"127.0.0.1:8686", "ftp://127.0.0.1", "http://127.0.0.1/x", "http://a:b@127.0.0.1", "http://lookout.example.com"} {
+		if _, err := Load(func(k string) string { return map[string]string{"LOOKOUT_URL": v}[k] }); err == nil {
+			t.Errorf("%q is accepted", v)
+		}
+	}
+}

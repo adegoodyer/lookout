@@ -1,0 +1,29 @@
+{{define "sync"}}{{$pp := .}}{{$at := printf "/p/%s/%s" (esc .P.Repo) (esc .P.Name)}}
+<section class="panel" aria-labelledby="sync-h">
+  <div class="panel-h"><h2 id="sync-h">Board sync</h2></div>
+  {{range .Sync}}<div class="sync">
+    <p>{{if eq .Doing "export"}}Exporting to <b>{{.Target}}</b>…
+      {{else if eq .Doing "unbind"}}Unbinding from <b>{{.Target}}</b>…
+      {{else if eq .Doing "sync"}}Syncing with <b>{{.Target}}</b>…
+      {{else if .Bound}}Kept in step with {{if .URL}}<a href="{{.URL}}" rel="noopener noreferrer">the board in {{.Target}}</a>{{else}}a board in <b>{{.Target}}</b>{{end}}.{{if not .Synced.IsZero}} <span class="sync-when">Last synced {{template "sync-time" .Synced}}</span>{{end}}
+      {{else if not .Known}}lookout is still asking <b>{{.Target}}</b> which boards it has.
+      {{else}}Not exported to <b>{{.Target}}</b>. Exporting makes a board there that follows this project's docs.{{end}}</p>
+    {{if .Problem}}<p class="notes" role="status"><b>Problem:</b> {{.Problem}}.{{if not .Retry.IsZero}} lookout tries again at {{template "sync-time" .Retry}}.{{end}}</p>{{end}}
+    {{if .Note}}<p class="sync-when" role="status">{{.Note}}</p>{{end}}
+    {{if not .Doing}}<div class="sync-do">
+      {{if or .Bound (not .Known)}}<form method="post" action="{{$at}}/sync">{{template "sync-form" args $pp.CSRF .Target}}<button class="btn-line" type="submit">{{if .Bound}}Sync now{{else}}Try again{{end}}</button></form>
+      {{else}}<form method="post" action="{{$at}}/bind">{{template "sync-form" args $pp.CSRF .Target}}<button class="btn" type="submit">Export to {{.Target}}</button></form>{{end}}
+      {{if .Bound}}<button class="btn-line" type="button" data-dialog="unbind-{{.Target}}">Unbind…</button>{{end}}
+    </div>
+    {{if .Bound}}<dialog id="unbind-{{.Target}}" class="ask" aria-labelledby="unbind-{{.Target}}-h">
+      <h2 id="unbind-{{.Target}}-h">Unbind {{$pp.P.Name}} from {{.Target}}?</h2>
+      <p>The board stays in {{.Target}} as an ordinary one that you can edit. lookout stops updating it.</p>
+      <div class="sync-do">
+        <button class="btn-line" type="button" data-close autofocus>Cancel</button>
+        <form method="post" action="{{$at}}/unbind">{{template "sync-form" args $pp.CSRF .Target}}<button class="btn" type="submit">Unbind</button></form>
+      </div>
+    </dialog>{{end}}{{end}}
+  </div>{{end}}
+</section>{{end}}
+{{define "sync-form"}}<input type="hidden" name="csrf" value="{{index . 0}}"><input type="hidden" name="target" value="{{index . 1}}">{{end}}
+{{define "sync-time"}}<time datetime="{{.UTC.Format "2006-01-02T15:04:05Z"}}">{{.Format "15:04"}}</time>{{end}}

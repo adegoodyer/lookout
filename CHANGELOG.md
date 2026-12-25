@@ -3,7 +3,10 @@
 ## [Unreleased]
 
 ### Added
-- board-sync/v1, the interface for keeping a board in another app in step with a project: `docs/board-sync.md`, its JSON Schema and example requests to test a receiver with. lookout itself doesn't send boards yet
+- board-sync/v1, the interface for keeping a board in another app in step with a project: `docs/board-sync.md`, its JSON Schema and example requests to test a receiver with
+- board sync: with a sync target in `lookout.yaml`, a project's page can export it as a board to an app that receives boards. The board then follows the docs in the main checkout. The page shows the last sync or what went wrong, with Sync now and Unbind
+- `LOOKOUT_URL`, the address you open lookout at, for the links on synced cards
+- `lookout_sync_runs_total` in `/metrics`
 
 ## [0.5.2] - 2026-12-24
 
