@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
 ### Added
 - board-sync/v1, the interface for keeping a board in another app in step with a project: `docs/board-sync.md`, its JSON Schema and example requests to test a receiver with
 - board sync: with a sync target in `lookout.yaml`, a project's page can export it as a board to an app that receives boards. The board then follows the docs in the main checkout. The page shows the last sync or what went wrong, with Sync now and Unbind

@@ -32,7 +32,7 @@ It runs as a container on your own machine with your repos mounted read-only. It
 - [Licence](#licence)
 
 ## Status
-**Work in progress - v0.5 is out: the board, live, with search, checks, what to do next and a map of what needs what.** It reads your repos and their worktrees, shows every project, updates open pages as the files change, finds anything in them and points out docs that have drifted. Each release after it adds one of the parts below, in this order:
+**Work in progress - v0.6 is out: the board, live, with search, checks, what to do next, a map of what needs what and board sync to another app.** It reads your repos and their worktrees, shows every project, updates open pages as the files change, finds anything in them and points out docs that have drifted. Each release added one of the parts below:
 
 | Release | Adds |
 | ------- | ---- |
@@ -41,7 +41,7 @@ It runs as a container on your own machine with your repos mounted read-only. It
 | v0.3 (out) | Ctrl+K search over every doc, step and criterion and checks that point out docs drifting from their layout |
 | v0.4 (out) | each project's next step and last change on the overview, sorting by any column, your own steps in one list and a page of decisions |
 | v0.5 (out) | a dependency map of phases and steps, across projects too |
-| v0.6 | [board sync](docs/board-sync.md): bind a project to a kanban board in another app, so its steps become cards that follow the docs. Built, not released yet |
+| v0.6 (out) | [board sync](docs/board-sync.md): bind a project to a kanban board in another app, so its steps become cards that follow the docs |
 
 ## What It Does
 | Feature | What you get |
@@ -101,7 +101,7 @@ examples/make-repo.sh /tmp/lookout-example
 # the example repo mounted read-only at its own path, the config beside it; open http://127.0.0.1:8686
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
   -v /tmp/lookout-example:/tmp/lookout-example:ro -e LOOKOUT_CONFIG=/tmp/lookout-example/lookout.yaml \
-  ghcr.io/adegoodyer/lookout:0.5.2
+  ghcr.io/adegoodyer/lookout:0.6.0
 
 cd -
 ```
