@@ -1,7 +1,7 @@
 # Specification
 
 ## Purpose
-Track what comes in and goes out of a household, month by month.
+Track what each cloud account costs, month by month.
 
 ## Architecture
 <picture>
@@ -13,11 +13,11 @@ Track what comes in and goes out of a household, month by month.
 | Topic | Decision | Why |
 | ----- | -------- | --- |
 | Level | **server** - Postgres | [0001](adr/0001-server-with-postgres.md) |
-| Imports | bank CSV files, one format per bank | [0002](adr/0002-csv-imports.md) |
+| Imports | billing CSV files, one format per provider | [0002](adr/0002-csv-imports.md) |
 | Look | the house style | the default |
 
 ## Open Questions
 | # | Question | Answer |
 | - | -------- | ------ |
-| 1 | ~~Which banks first?~~ | closed: the two we use |
-| 2 | Keep receipts as images? | |
+| 1 | ~~Which providers first?~~ | closed: the two we use |
+| 2 | Keep invoices as PDFs? | |

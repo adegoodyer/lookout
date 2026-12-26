@@ -22,10 +22,10 @@ type Event struct {
 	Text     string
 	URL      string // where to see it; empty when it is gone
 
-	doc string // for doc-changed: which doc, so a run of saves stays one event
+	Doc string // for doc-changed: which doc, so a run of saves stays one event
 }
 
-// MaxEvents is how many the feed keeps. It lives in memory, so it starts empty after a restart.
+// MaxEvents is how many the feed holds when it lives only in memory.
 const MaxEvents = 500
 
 // sameEdit is how long after a doc's last change another belongs to the same piece of editing.
@@ -33,12 +33,12 @@ const sameEdit = 5 * time.Minute
 
 // addEvents puts new events in front of the feed, newest first. A doc that keeps changing moves its event up rather
 // than adding one per save (UAT 2.3).
-func addEvents(feed, fresh []Event, id *uint64) []Event {
+func addEvents(feed, fresh []Event, id *uint64, most int) []Event {
 	out := append([]Event(nil), feed...)
 	for _, e := range fresh {
 		if e.Kind == "doc-changed" {
 			for i, old := range out {
-				if old.Kind == e.Kind && old.doc == e.doc && old.Checkout == e.Checkout && old.Repo == e.Repo && e.Time.Sub(old.Time) < sameEdit {
+				if old.Kind == e.Kind && old.Doc == e.Doc && old.Checkout == e.Checkout && old.Repo == e.Repo && e.Time.Sub(old.Time) < sameEdit {
 					out = append(out[:i:i], out[i+1:]...)
 					break
 				}
@@ -48,10 +48,7 @@ func addEvents(feed, fresh []Event, id *uint64) []Event {
 		e.ID = *id
 		out = append([]Event{e}, out...)
 	}
-	if len(out) > MaxEvents {
-		out = out[:MaxEvents]
-	}
-	return out
+	return out[:min(len(out), most)]
 }
 
 // changes compares two boards and says what happened between them.
@@ -171,7 +168,7 @@ func (bl *Builder) viewChanges(p *Project, old, v *View, now time.Time) []Event 
 			}
 		}
 		for i := range said {
-			said[i].doc = d.Rel
+			said[i].Doc = d.Rel
 		}
 		out = append(out, said...)
 	}
@@ -189,12 +186,12 @@ func docChanges(kind string, a, b *built, say func(kind, format string, args ...
 		was := map[string]docs.Step{}
 		for _, ph := range a.roadmap.Phases {
 			for _, s := range ph.Steps {
-				was[s.ID] = s
+				was[sameAs(s.Label(), s.Text)] = s
 			}
 		}
 		for _, ph := range b.roadmap.Phases {
 			for _, s := range ph.Steps {
-				o, ok := was[s.ID]
+				o, ok := was[sameAs(s.Label(), s.Text)]
 				switch done, before := s.Done || s.Skipped, ok && (o.Done || o.Skipped); {
 				case s.Skipped && !before:
 					say("step-done", "%s set aside: %s", stepName(s), short(s.Text))
@@ -209,17 +206,17 @@ func docChanges(kind string, a, b *built, say func(kind, format string, args ...
 		was := map[string]docs.Criterion{}
 		for _, ph := range a.uat.Phases {
 			for _, c := range ph.Criteria {
-				was[c.ID] = c
+				was[sameAs(c.Label(), c.Text)] = c
 			}
 		}
 		for _, ph := range b.uat.Phases {
 			for _, c := range ph.Criteria {
-				o, ok := was[c.ID]
+				o, ok := was[sameAs(c.Label(), c.Text)]
 				switch done, before := c.Ticked || c.NA, ok && (o.Ticked || o.NA); {
 				case done && !before:
-					say("criterion-ticked", "criterion %s ticked: %s", c.ID, short(c.Text))
+					say("criterion-ticked", "%s ticked: %s", criterionName(c), short(c.Text))
 				case !done && before:
-					say("criterion-ticked", "criterion %s unticked: %s", c.ID, short(c.Text))
+					say("criterion-ticked", "%s unticked: %s", criterionName(c), short(c.Text))
 				}
 			}
 		}
@@ -254,4 +251,20 @@ func short(s string) string {
 		cut = cut[:i]
 	}
 	return string(bytes.TrimRight([]byte(cut), " ,.;:-")) + "..."
+}
+
+// sameAs is what tells a step or criterion from the others in both versions of a doc: its number or, without one, its
+// text, as a place in the list changes when a line is added above it.
+func sameAs(label, text string) string {
+	if label != "" {
+		return label
+	}
+	return "\x00" + text
+}
+
+func criterionName(c docs.Criterion) string {
+	if n := c.Label(); n != "" {
+		return "criterion " + n
+	}
+	return "criterion"
 }

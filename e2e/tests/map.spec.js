@@ -35,7 +35,7 @@ test("a project's map is drawn within the CSP", async ({ page }) => {
   const labels = await drawn(page, (cy) => cy.nodes().map((n) => n.data("label")));
   expect(labels.join("\n")).toMatch(/1\.3 .*\nblocked - yours/);
   expect(labels.join("\n")).toMatch(/1\.2 .*\nto do/);
-  expect(labels.some((l) => l.startsWith("✓ parcel"))).toBe(true); // the project another need is in
+  expect(labels.some((l) => l.startsWith("✓ rollouts"))).toBe(true); // the project another need is in
   expect(await drawn(page, (cy) => [cy.$("edge.needs").first().style("line-style"), cy.$("edge.order").first().style("line-style")])).toEqual(["solid", "dashed"]);
   expect(await seen(page, "edge.order")).toBeGreaterThan(0);
   await page.click("[data-map=order]");
@@ -109,7 +109,7 @@ test("an arrow between finished steps shows only when one is selected", async ({
   expect(await seen(page, "edge.needs")).toBeGreaterThan(all);
 });
 
-for (const path of [ledger, "/p/example/porch/phases/map", "/p/example/parcel/phases/map", "/phases/map"]) {
+for (const path of [ledger, "/p/example/wallboard/phases/map", "/p/example/rollouts/phases/map", "/phases/map"]) {
   test(`no arrow runs behind a step it doesn't join: ${path}`, async ({ page }) => {
     await open(page, path);
     const check = (cy) => {
@@ -151,8 +151,8 @@ test("selecting a step shows its text, criteria and dependencies", async ({ page
   });
   await page.locator(".map").click({ position: at });
   await expect(panel.locator("h2")).toHaveText("1.3");
-  await expect(panel).toContainText("export a month of statements");
-  await expect(panel).toContainText("parcel 1.1");
+  await expect(panel).toContainText("export a month of billing");
+  await expect(panel).toContainText("rollouts 1.1");
   await expect(panel.getByRole("link", { name: "Roadmap" })).toHaveAttribute("href", "/p/example/ledger/doc/roadmap");
   await panel.getByRole("button", { name: /^1\.2/ }).click();
   await expect(panel.locator("h2")).toHaveText("1.2");
@@ -219,7 +219,7 @@ test("the map follows the theme", async ({ page }) => {
 
 // UAT 4.8, and the portfolio.
 test("a roadmap with no Needs column, and every project, still draw", async ({ page }) => {
-  await open(page, "/p/example/pantry/phases/map");
+  await open(page, "/p/example/certs/phases/map");
   await expect(page.locator("#map-panel")).toContainText("Everything is finished");
   await page.click("[data-map=finished]");
   expect(await seen(page, "edge.order")).toBe(1);
@@ -261,8 +261,12 @@ for (const [width, height] of [[1360, 768], [1920, 1080], [820, 1180], [360, 780
     await open(page, ledger);
     const box = (s) => page.locator(s).boundingBox();
     const [map, header] = [await box(".map"), await box("header")];
-    expect([map.x, map.width]).toEqual([0, width]);
-    expect(Math.abs(map.y - header.y - header.height)).toBeLessThan(1);
+    if (width > 900) {
+      expect([map.y, map.x, map.width]).toEqual([0, header.width, width - header.width]);
+    } else {
+      expect([map.x, map.width]).toEqual([0, width]);
+      expect(Math.abs(map.y - header.y - header.height)).toBeLessThan(1);
+    }
     expect(Math.abs(map.y + map.height - height)).toBeLessThan(1);
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
     const small = width <= 900 || height <= 560;
@@ -315,12 +319,32 @@ test("Phases opens on the list, for every project and for one", async ({ page })
   await page.goto("/");
   await page.locator(".site-nav").getByRole("link", { name: "Phases" }).click();
   await expect(page).toHaveURL(/:\d+\/phases$/);
-  await expect(page.locator(".seg [aria-current]")).toHaveText("List");
+  await expect(page.locator(".flow:visible")).toHaveCount(0);
   await expect(page.locator(".site-nav [aria-current]")).toHaveText("Phases");
   await page.goto("/p/example/ledger");
   await page.locator(".tabs").getByRole("link", { name: "Phases" }).click();
   await expect(page).toHaveURL(/\/ledger\/phases$/);
   await expect(page.locator(".seg [aria-current]")).toHaveText("List");
+});
+
+test("each project on Phases switches between a list and a small map, and stays as it was left", async ({ page }) => {
+  await page.goto("/phases");
+  const part = (name) => page.locator("[data-phases]").filter({ has: page.getByRole("heading", { name }) });
+  await part("wallboard").getByRole("button", { name: "Map" }).click();
+  await expect(part("wallboard").locator(".flow")).toBeVisible();
+  await expect(part("wallboard").locator(".map-list")).toBeHidden();
+  await expect(part("ledger").locator(".map-list")).toBeVisible();
+  for (const width of [1400, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `at ${width}px`).toBe(true);
+  }
+  await page.reload();
+  await expect(part("wallboard").locator(".flow li")).toHaveCount(4);
+  await expect(part("wallboard").locator(".flow")).toBeVisible();
+  await part("wallboard").getByRole("button", { name: "List" }).click();
+  await expect(part("wallboard").locator(".map-list")).toBeVisible();
+  await page.getByRole("link", { name: "All projects on one map" }).click();
+  await expect(page).toHaveURL(/\/phases\/map$/);
 });
 
 test("on a phone a tapped step stays in sight above its sheet", async ({ page }) => {

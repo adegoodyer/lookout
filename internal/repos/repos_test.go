@@ -52,11 +52,11 @@ func fixture(t *testing.T) (root string) {
 	gitc(root, "init", "-q")
 	gitc(root, "add", ".")
 	gitc(root, "commit", "-q", "-m", "base")
-	gitc(root, "worktree", "add", "-q", "-b", "feature/pantry", ".worktrees/feature-pantry")
-	wt := filepath.Join(root, ".worktrees", "feature-pantry")
+	gitc(root, "worktree", "add", "-q", "-b", "feature/certs", ".worktrees/feature-certs")
+	wt := filepath.Join(root, ".worktrees", "feature-certs")
 	writeFile(t, filepath.Join(wt, "apps/ledger/docs/03-roadmap.md"), "# Roadmap\n\n| ✓ | # | Step |\n")
-	writeFile(t, filepath.Join(wt, "apps/pantry/README.md"), "# pantry\n")
-	writeFile(t, filepath.Join(wt, "apps/pantry/docs/01-specification.md"), "# Specification\n")
+	writeFile(t, filepath.Join(wt, "apps/certs/README.md"), "# certs\n")
+	writeFile(t, filepath.Join(wt, "apps/certs/docs/01-specification.md"), "# Specification\n")
 	// master moves on after the worktree was made: the worktree didn't change this doc, so it mustn't count as its
 	writeFile(t, filepath.Join(root, "apps/ledger/docs/01-specification.md"), "# Specification\n\nChanged on master.\n")
 	gitc(root, "commit", "-q", "-am", "master moves on")
@@ -112,7 +112,7 @@ func TestDiscover(t *testing.T) {
 		ids = append(ids, p.ID)
 	}
 	// _shared and .worktrees are not projects; the extra project is
-	if !slices.Equal(ids, []string{"example/ledger", "example/pantry", "example/platform"}) {
+	if !slices.Equal(ids, []string{"example/certs", "example/ledger", "example/platform"}) {
 		t.Errorf("projects: %v", ids)
 	}
 
@@ -136,12 +136,12 @@ func TestDiscover(t *testing.T) {
 func TestWorktreeChanges(t *testing.T) {
 	s := Discover(config(fixture(t)))
 	wt := s.Checkouts[1]
-	if wt.Kind != Worktree || wt.Name != "feature-pantry" || wt.Branch != "feature/pantry" || len(wt.Head) != 8 || wt.HeadTime.IsZero() {
+	if wt.Kind != Worktree || wt.Name != "feature-certs" || wt.Branch != "feature/certs" || len(wt.Head) != 8 || wt.HeadTime.IsZero() {
 		t.Fatalf("worktree: %+v", wt)
 	}
 	ledger := project(t, s, "example/ledger")
 	ch := ledger.Changed()
-	if len(ch) != 1 || ch[0].Checkout.Name != "feature-pantry" || !slices.Equal(ch[0].Changed, []string{"apps/ledger/docs/03-roadmap.md"}) {
+	if len(ch) != 1 || ch[0].Checkout.Name != "feature-certs" || !slices.Equal(ch[0].Changed, []string{"apps/ledger/docs/03-roadmap.md"}) {
 		t.Errorf("ledger changes: %+v", ch)
 	}
 	if len(project(t, s, "example/platform").Changed()) != 0 {
@@ -152,12 +152,12 @@ func TestWorktreeChanges(t *testing.T) {
 // UAT 1.7: a project that exists only in a worktree is a draft, with its branch.
 func TestDraft(t *testing.T) {
 	s := Discover(config(fixture(t)))
-	p := project(t, s, "example/pantry")
-	if !p.Draft() || len(p.Versions) != 1 || p.Versions[0].Checkout.Branch != "feature/pantry" {
-		t.Fatalf("pantry: %+v", p)
+	p := project(t, s, "example/certs")
+	if !p.Draft() || len(p.Versions) != 1 || p.Versions[0].Checkout.Branch != "feature/certs" {
+		t.Fatalf("certs: %+v", p)
 	}
 	// every doc of a draft is new, so every one has changed
-	if !slices.Equal(p.Versions[0].Changed, []string{"apps/pantry/README.md", "apps/pantry/docs/01-specification.md"}) {
+	if !slices.Equal(p.Versions[0].Changed, []string{"apps/certs/README.md", "apps/certs/docs/01-specification.md"}) {
 		t.Errorf("draft changes: %v", p.Versions[0].Changed)
 	}
 }
@@ -165,7 +165,7 @@ func TestDraft(t *testing.T) {
 func TestRemovedWorktreeAndBadRepo(t *testing.T) {
 	root := fixture(t)
 	// a worktree deleted with rm -rf rather than git worktree remove (UAT N.8 - the part discovery owns)
-	if err := os.RemoveAll(filepath.Join(root, ".worktrees", "feature-pantry")); err != nil {
+	if err := os.RemoveAll(filepath.Join(root, ".worktrees", "feature-certs")); err != nil {
 		t.Fatal(err)
 	}
 	cfg := config(root)
@@ -328,7 +328,7 @@ func TestMergeBaseMatchesGit(t *testing.T) {
 func TestFinderSeesChanges(t *testing.T) {
 	root := fixture(t)
 	f, cfg := NewFinder(), config(root)
-	doc := filepath.Join(root, ".worktrees/feature-pantry/apps/ledger/docs/01-specification.md")
+	doc := filepath.Join(root, ".worktrees/feature-certs/apps/ledger/docs/01-specification.md")
 	base, _ := os.ReadFile(doc)
 	changes := func() []string { return project(t, f.Discover(cfg), "example/ledger").Changed()[0].Changed }
 	spec := "apps/ledger/docs/01-specification.md"

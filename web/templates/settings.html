@@ -1,11 +1,11 @@
 {{define "content"}}
 <h1 class="page-title">Settings</h1>
-<p class="mt-1 text-dim">Kept in this browser only - each device has its own.</p>
 <noscript><p class="mt-4 rounded-lg border border-line bg-sunken px-3.5 py-2.5">These settings need JavaScript.</p></noscript>
 
-<section class="panel mt-6 max-w-2xl divide-y divide-line">
+<section class="panel mt-6 max-w-2xl divide-y divide-line" aria-labelledby="display">
+  <div class="px-4 py-3.5"><h2 class="font-ui font-semibold text-hl" id="display">Display</h2><p class="text-[0.85rem] text-dim">Kept in this browser only - each device has its own.</p></div>
   <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-    <h2 class="text-[0.94rem] font-medium" id="theme">Theme</h2>
+    <h3 class="text-[0.94rem] font-medium" id="theme">Theme</h3>
     <div class="seg" role="group" aria-labelledby="theme">
       <button type="button" data-setting="theme" data-value="">System</button>
       <button type="button" data-setting="theme" data-value="light">Light</button>
@@ -13,7 +13,7 @@
     </div>
   </div>
   <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-    <h2 class="text-[0.94rem] font-medium" id="size">Text size</h2>
+    <h3 class="text-[0.94rem] font-medium" id="size">Text size</h3>
     <div class="seg" role="group" aria-labelledby="size">
       <button type="button" data-setting="size" data-value="s">Small</button>
       <button type="button" data-setting="size" data-value="">Default</button>
@@ -22,7 +22,7 @@
     </div>
   </div>
   <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-    <h2 class="text-[0.94rem] font-medium" id="font">Font</h2>
+    <h3 class="text-[0.94rem] font-medium" id="font">Font</h3>
     <div class="seg" role="group" aria-labelledby="font">
       <button type="button" data-setting="font" data-value="">Sans</button>
       <button type="button" data-setting="font" data-value="serif">Serif</button>
@@ -30,7 +30,27 @@
     </div>
   </div>
   <div class="px-4 py-3.5">
-    <button type="button" class="cursor-pointer font-ui text-[0.85rem] font-medium text-acc" data-action="reset">Reset to defaults</button>
+    <button type="button" class="cursor-pointer font-ui text-[0.85rem] font-medium text-hl underline" data-action="reset">Reset to defaults</button>
   </div>
 </section>
+{{if .Data.Sessions}}<section class="panel mt-6 max-w-2xl divide-y divide-line" aria-labelledby="notify">
+  <div class="px-4 py-3.5"><h2 class="font-ui font-semibold text-hl" id="notify">Notifications</h2><p class="text-[0.85rem] text-dim">Kept in this browser only. They come while Sessions is open in a tab that isn't in front.</p></div>
+  <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+    <div><h3 class="text-[0.94rem] font-medium" id="alerts">When a session needs you</h3><p class="text-[0.85rem] text-dim" id="alerts-note" role="status"></p></div>
+    <div class="seg" role="group" aria-labelledby="alerts">
+      <button type="button" data-alerts="off">Off</button>
+      <button type="button" data-alerts="on">On</button>
+    </div>
+  </div>
+</section>{{end}}
+{{$csrf := .CSRF}}{{with .Data}}
+<section class="panel mt-6 max-w-2xl divide-y divide-line" aria-labelledby="activity">
+  <div class="px-4 py-3.5"><h2 class="font-ui font-semibold text-hl" id="activity">Activity</h2><p class="text-[0.85rem] text-dim">Kept by Overwatch - the same on every device.</p></div>
+  {{if .Saved}}{{$days := .Days}}<form method="post" action="/settings/activity" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+    <input type="hidden" name="csrf" value="{{$csrf}}">
+    <div><label class="text-[0.94rem] font-medium text-hl" for="days">Keep changes for</label><p class="text-[0.85rem] text-dim">Older ones are deleted as soon as you save, and for good. There are never more than 10,000.</p></div>
+    <div class="flex items-center gap-2"><select class="pick" id="days" name="days">{{range .Choices}}<option value="{{.}}"{{if eq . $days}} selected{{end}}>{{if .}}{{template "days" .}}{{else}}as long as they fit{{end}}</option>{{end}}</select><button class="btn-line" type="submit">Save</button></div>
+  </form>{{else}}<p class="px-4 py-3.5 text-[0.88rem]">Changes are kept in memory only, so they are lost when Overwatch stops. Set <code>OVERWATCH_STATE_DIR</code> to a folder it can write to and they are saved there.</p>{{end}}
+</section>
+{{end}}
 {{end}}

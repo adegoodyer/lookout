@@ -39,3 +39,25 @@ func TestStatusBehind(t *testing.T) {
 		}
 	}
 }
+
+// with other statuses the checks go by what each means, and a stage no status stands for is never reached
+func TestStagesOfYourOwn(t *testing.T) {
+	v := repoconfig.DefaultVocabulary
+	v.Statuses, v.Stages = []string{"planned", "active", "shipped", "archived"}, repoconfig.Stages{Building: "active", Live: "shipped", Retired: "archived"}
+	for status, want := range map[string]int{"planned": 1, "active": 1, "shipped": 0, "archived": 0} {
+		p := Project{Target: func(string) (bool, map[string]bool) { return true, nil }, Readme: docs.Readme{Status: status},
+			Roadmap: docs.Roadmap{Boxes: true, Phases: []docs.Phase{{ID: "1", Steps: []docs.Step{{ID: "1.1", Done: true}}}}}}
+		behind := 0
+		for _, f := range Run(p, v, repoconfig.Checks{}) {
+			if f.Rule == "status-behind" {
+				behind++
+			}
+			if f.Rule == "step-date" {
+				t.Error("a list of checkboxes was asked for dates")
+			}
+		}
+		if behind != want {
+			t.Errorf("%s: %d findings, want %d", status, behind, want)
+		}
+	}
+}

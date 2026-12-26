@@ -80,6 +80,7 @@ func (p *Project) Version(checkout string) *View {
 // View is a project as one checkout has it.
 type View struct {
 	Checkout string // MainCheckout or the worktree's name
+	Dir      string // the project's directory, relative to the checkout
 	Branch   string
 	Worktree bool
 	Changed  []string // in a worktree, the docs it changed (repo-relative)
@@ -98,8 +99,8 @@ type View struct {
 	filePattern string
 }
 
-// Link opens a doc of this version on GitHub at a line, for steps, criteria and notes; "" when the config names no
-// file pattern or the version is a worktree's, whose changes GitHub may not have yet.
+// Link opens a doc of this version where the repo is hosted, at a line, for steps, criteria and notes; "" when the config names no
+// file pattern or the version is a worktree's, whose changes may not be there yet.
 func (v *View) Link(kind string, line int) string {
 	for _, d := range v.Docs {
 		if d.Kind == kind {
@@ -130,7 +131,7 @@ type Doc struct {
 	ADR        *docs.ADR // for a decision record
 	Problem    string    // why it couldn't be shown at all: too large, refused
 	Changed    bool
-	FileURL    string // open on GitHub, when the config names a pattern
+	FileURL    string // where the repo is hosted, when the config names a pattern
 	Base       []byte // a changed doc as it was where the branch left the default branch; nil when it is new
 
 	text string // a changed doc as it is now, for its diff; the others' text isn't kept
@@ -207,8 +208,9 @@ func (v *View) Doc(key string) *Doc {
 // Summary is a project's row on the overview.
 type Summary struct {
 	Status                string
-	PhaseID, PhaseTitle   string     // the first phase with steps left; empty when none are left
-	Next                  *docs.Step // its first step left
+	Stage                 string     // what the status means: specification, building, live, retired or ""
+	PhaseID, PhaseTitle   string     // the phase being worked on; empty when no steps are left
+	Next                  *docs.Step // the step being worked on
 	StepsDone, StepsTotal int
 	UATDone, UATTotal     int
 	ADRAccepted           int
@@ -318,6 +320,7 @@ func (bl *Builder) Build() *Board {
 				continue
 			}
 			view := bl.view(b, r, v, ready[v])
+			view.Dir = v.Dir
 			if v.Checkout.Kind == repos.Main {
 				bp.Main = view
 			} else {
@@ -473,7 +476,7 @@ func (bl *Builder) view(b *Board, r repoconfig.Repo, v *repos.Version, ready []p
 		}
 		view.Docs = append(view.Docs, &doc)
 	}
-	view.Summary = summarise(view)
+	view.Summary = summarise(view, bl.cfg.Vocabulary)
 	return view
 }
 
@@ -486,7 +489,7 @@ func (bl *Builder) parse(d repos.Doc, src []byte) *built {
 		x.readme = docs.ParseReadme(src, bl.cfg.Vocabulary)
 		x.doc.Unreadable = x.readme.Unreadable
 	case "spec":
-		x.spec = docs.ParseSpec(src)
+		x.spec = docs.ParseSpec(src, bl.cfg.Vocabulary, docs.Place{Rel: d.Rel, Records: d.Records})
 		x.doc.Unreadable = x.spec.Unreadable
 	case "uat":
 		x.uat = docs.ParseUAT(src, bl.cfg.Vocabulary)
@@ -549,21 +552,13 @@ func title(d repos.Doc, src []byte) string {
 	return path.Base(d.Rel)
 }
 
-func summarise(v *View) Summary {
-	s := Summary{Status: v.Readme.Status}
+func summarise(v *View, words repoconfig.Vocabulary) Summary {
+	s := Summary{Status: v.Readme.Status, Stage: words.Stage(v.Readme.Status)}
 	s.StepsDone, s.StepsTotal = v.Roadmap.Progress()
 	s.UATDone, s.UATTotal = v.UAT.Ticked()
-	for _, ph := range v.Roadmap.Phases {
-		for _, st := range ph.Steps {
-			if st.Open() {
-				s.Next = &st
-				break
-			}
-		}
-		if s.Next != nil {
-			s.PhaseID, s.PhaseTitle = ph.ID, ph.Title
-			break
-		}
+	if i, j := v.Roadmap.Current(); i >= 0 {
+		ph := v.Roadmap.Phases[i]
+		s.Next, s.PhaseID, s.PhaseTitle = &ph.Steps[j], ph.ID, ph.Title
 	}
 	for _, a := range v.ADRs {
 		switch a.Status {

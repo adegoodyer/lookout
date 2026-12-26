@@ -58,6 +58,7 @@ func (g *githubIDs) Put(value []byte) { g.used[string(value)] = true }
 
 // Headings lists every heading in order.
 func Headings(src []byte) []Heading {
+	src = Body(src)
 	p := &parsed{src: src, starts: lineStarts(src)}
 	var out []Heading
 	_ = ast.Walk(mdIDs.Parser().Parse(text.NewReader(src), WithIDs()), func(n ast.Node, entering bool) (ast.WalkStatus, error) {
@@ -139,6 +140,7 @@ type Link struct {
 
 // Links lists a doc's links and images in order - not ones shown as code.
 func Links(src []byte) []Link {
+	src = Body(src)
 	p := &parsed{src: src, starts: lineStarts(src)}
 	var out []Link
 	block := 0 // the line of the block a link with no text is in

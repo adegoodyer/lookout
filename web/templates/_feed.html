@@ -1,10 +1,13 @@
-{{define "feed"}}{{$repos := .Repos}}{{$one := .One}}<ol class="feed">{{range .Events}}<li>
+{{define "feed"}}{{$repos := .Repos}}{{$one := .One}}<ol class="feed">{{range .Events}}<li data-move="event-{{.ID}}">
   <span class="feed-when">{{when .Time}}</span>
   <span class="feed-what">{{if $one}}{{else if .Project}}<b>{{if $repos}}{{.Repo}} / {{end}}{{.Project}}</b> {{else if $repos}}<b>{{.Repo}}</b> {{end}}{{if .URL}}<a href="{{.URL}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}</span>
   <span class="feed-where">{{if .Checkout}}{{.Checkout}}{{else}}main checkout{{end}}</span>
 </li>{{end}}</ol>{{end}}
 {{define "recent"}}<section class="panel" aria-labelledby="feed-h">
-  <div class="panel-h"><h2 id="feed-h">Recent changes</h2>{{if .More}}<a class="text-[0.8rem]" href="/activity">all activity</a>{{end}}</div>
-  {{if .Events}}{{template "feed" .}}{{else}}<p class="px-4 py-3 text-[0.85rem] text-dim">Nothing yet. The feed starts empty each time Overwatch starts.</p>{{end}}
+  <div class="panel-h"><h2 id="feed-h">Recent changes</h2>{{if or .More .Kind}}<a class="plain-link text-[0.8rem]" href="/activity{{if .Kind}}?change={{.Kind}}{{end}}">all activity</a>{{end}}</div>
+  {{if or .Events .Kind}}<div class="feed-kinds">{{template "kinds" .Kinds}}</div>{{end}}
+  {{if .Events}}{{template "feed" .}}{{else}}<p class="feed-none">{{if .Kind}}No changes of this kind yet.{{else}}Nothing has changed yet.{{end}}</p>{{end}}
 </section>{{end}}
+{{define "kinds"}}<nav class="filter-row" aria-label="Kind of change">{{range .}}<a href="{{.URL}}"{{if .On}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
+{{define "days"}}{{if eq . 365}}a year{{else}}{{.}} days{{end}}{{end}}
 {{define "slow"}}{{if .}}<p class="notes mt-4" role="note">Changes may take a moment to show: {{.}}.</p>{{end}}{{end}}

@@ -1,6 +1,15 @@
 {{define "content"}}{{with .Data}}
 <h1 class="page-title">Activity</h1>
-<p class="mt-2 max-w-prose text-[0.88rem] text-dim">What changed in the docs, newest first. Overwatch keeps the last 500 changes in memory, so this starts empty each time it starts.</p>
+<p class="mt-2 max-w-prose text-[0.88rem] text-dim">What changed in the docs, newest first. {{if .Saved}}Changes are kept {{if .Days}}for {{template "days" .Days}}{{else}}until there are 10,000{{end}}, which you can change in <a href="/settings#activity">Settings</a>.{{else}}Overwatch keeps the last 500 in memory, so this starts empty each time it starts.{{end}}</p>
 {{template "slow" .Notice}}
-<div class="panel mt-4">{{if .Events}}{{template "feed" .}}{{else}}<p class="px-4 py-3.5 text-dim">Nothing has changed since Overwatch started.</p>{{end}}</div>
+{{if or .Events .Kind .Project}}<div class="feed-filters">{{template "kinds" .Kinds}}
+  {{with .Project}}<a class="chip" href="{{(index $.Data.Projects 0).URL}}">{{.}} <span aria-hidden="true">×</span><span class="sr-only">- remove this filter</span></a>{{end}}
+  {{if gt (len .Projects) 2}}<details class="menu" data-keep="activity-project"><summary>Project</summary><nav class="filters filter-row" aria-label="Project">{{range .Projects}}<a href="{{.URL}}"{{if .On}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav></details>{{end}}
+</div>{{end}}
+<div class="panel mt-4">{{if .Events}}{{template "feed" .}}{{else}}<p class="px-4 py-3.5 text-dim">{{if or .Kind .Project}}No changes match these filters.{{else}}Nothing has changed yet.{{end}}</p>{{end}}</div>
+{{if gt .Pages 1}}<nav class="pager" aria-label="Pages of activity">
+  {{if gt .Page 1}}<a rel="prev" href="{{.Newer}}"><small>Newer</small>Page {{add .Page -1}}</a>{{end}}
+  {{if lt .Page .Pages}}<a class="next" rel="next" href="{{.Older}}"><small>Older</small>Page {{add .Page 1}}</a>{{end}}
+</nav>
+<p class="mt-3 text-center text-[0.8rem] text-dim">Page {{.Page}} of {{.Pages}} · changes {{.From}} to {{.To}} of {{.Total}}</p>{{end}}
 {{end}}{{end}}

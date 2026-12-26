@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>{{.Title}} - Overwatch</title>
-<script>(function(){try{var s=JSON.parse(localStorage.getItem("overwatch.settings")||"{}"),d=document.documentElement,m={theme:"data-theme",size:"data-text-size",font:"data-font"};for(var k in m)if(typeof s[k]==="string")d.setAttribute(m[k],s[k])}catch(e){}})();</script>
+<title>{{with .Count}}({{.}}) {{end}}{{.Title}} - Overwatch</title>
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("overwatch.settings")||"{}"),d=document.documentElement,m={theme:"data-theme",size:"data-text-size",font:"data-font",menu:"data-menu"};for(var k in m)if(typeof s[k]==="string")d.setAttribute(m[k],s[k])}catch(e){}})();</script>
 <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="manifest" href="/static/icons/manifest.json">
@@ -13,40 +13,64 @@
 <script src="{{asset "app.js"}}" defer></script>
 </head>
 <body{{if .Canvas}} class="canvas"{{end}}>
-<header class="sticky top-0 z-10 border-b border-line bg-page">
-  <div class="mx-auto flex h-15 max-w-[1720px] items-center gap-3 px-4 sm:px-7">
-    <a class="brand flex items-center gap-2 text-[1.2rem] text-hl no-underline" href="/" title="Next steps"{{if eq .Title "Next steps"}} aria-current="page"{{end}}>
-      <svg class="size-5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/></svg>
-      Overwatch
+<header class="rail">
+  <div class="rail-in">
+    <div class="rail-top"><a class="brand" href="/" title="Home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/></svg>
+      <span>Overwatch</span>
     </a>
-    <nav class="site-nav" aria-label="Pages">
-      <a href="/projects"{{if eq .Title "Projects"}} aria-current="page"{{end}}>Projects</a><a href="/phases"{{if or (eq .Title "Phases") (eq .Title "Phases map")}} aria-current="page"{{end}}>Phases</a><a href="/worktrees"{{if eq .Title "Worktrees"}} aria-current="page"{{end}}>Worktrees</a><a href="/activity"{{if eq .Title "Activity"}} aria-current="page"{{end}}>Activity</a>
+    <button class="icon-btn menu-btn" type="button" data-action="menu-toggle" aria-label="Collapse the menu" title="Collapse the menu" aria-expanded="true" aria-controls="site-nav">
+      <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="4.500" width="17" height="15" rx="2"/><path d="M9.500 4.500v15"/></svg>
+    </button></div>
+    <nav class="site-nav" id="site-nav" aria-label="Pages">
+     {{if .Runs}}
+      <div class="grp" role="group" aria-labelledby="nav-now"><span class="grp-h" id="nav-now">Now</span>
+        <a href="/"{{if eq .Title "Sessions"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M7 12h13M4 17h7"/></svg><span>Sessions</span></a></div>
+      {{end}}
+      <div class="grp" role="group" aria-labelledby="nav-plan"><span class="grp-h" id="nav-plan">Plan</span>
+        <a href="/projects"{{if eq .Title "Projects"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>Projects</span></a>
+        <a href="/roadmaps"{{if eq .Title "Roadmaps"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg><span>Roadmaps</span></a>
+        <a href="/phases"{{if or (eq .Title "Phases") (eq .Title "Phases map")}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v5H4zM14 14h6v5h-6zM10 7.500h7V14"/></svg><span>Phases</span></a>
+        <a href="/steps"{{if eq .Title "Your steps"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500l1.500 1.500L8 5M4 17.500l1.500 1.500L8 16M12 7h8M12 18h8"/></svg><span>Steps</span></a></div>
+      <div class="grp" role="group" aria-labelledby="nav-look"><span class="grp-h" id="nav-look">Look back</span>
+        <a href="/worktrees"{{if eq .Title "Worktrees"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M18 9a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM6 16c0-5 12-2 12-7"/></svg><span>Worktrees</span></a>
+        <a href="/activity"{{if eq .Title "Activity"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span>Activity</span></a></div>
     </nav>
     <div class="site-tools">
       {{if ne .Title "Sign in"}}<a class="icon-btn search-btn" href="/search" data-action="search" aria-label="Search" aria-keyshortcuts="Control+K" title="Search (Ctrl+K)">
         <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
         <span class="search-hint">Search</span>
       </a>{{end}}
-      <button class="icon-btn" type="button" data-action="theme-toggle" aria-label="Switch between light and dark">
+      <button class="icon-btn" type="button" data-action="theme-toggle" aria-label="Switch: light or dark">
         <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
-      </button>
+        <span class="tool-word" aria-hidden="true">Light or dark</span></button>
       <a class="icon-btn" href="/settings" aria-label="Settings">
         <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
-      </a>
+        <span class="tool-word" aria-hidden="true">Settings</span></a>
       {{if .Auth}}<form method="post" action="/signout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="icon-btn" type="submit" aria-label="Sign out">
         <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
-      </button></form>{{end}}
+        <span class="tool-word" aria-hidden="true">Sign out</span></button></form>{{end}}
     </div>
   </div>
 </header>
-<div class="flex flex-1 flex-col"{{if .Live}} hx-ext="sse" sse-connect="/events?seen={{.Live}}"{{end}}>
+<div class="page-col"{{if .Live}} hx-ext="sse" sse-connect="/events?seen={{.Live}}"{{end}}>
 {{if .Live}}<p id="live-stopped" class="stopped" role="status" hidden>Live updates stopped - this page may be out of date. Trying to reconnect.</p>{{end}}
-<main id="main" class="{{if .Canvas}}map-page{{else}}mx-auto w-full max-w-[1720px] flex-1 px-4 py-7 sm:px-7{{end}}"{{if .Live}} hx-get="" hx-trigger="sse:board" hx-select="#main &gt; *"{{end}}>
+{{if .Live}}<div class="live-at"><button class="icon-btn live-btn" id="live" type="button" popovertarget="live-info" data-live="wait" aria-label="Live updates: connecting"><span class="live-dot" aria-hidden="true"></span><span class="live-word" aria-hidden="true">Connecting</span></button>
+      <div class="live-info" id="live-info" popover role="dialog" aria-labelledby="live-h">
+        <h2 id="live-h">Live updates</h2>
+        <p class="mt-1" data-live-is="about">Connecting to Overwatch.</p>
+        <dl><dt data-live-is="since-label">Connected since</dt><dd data-live-is="since">-</dd>
+          <dt>Last update</dt><dd data-live-is="last">none since the page opened</dd>
+          <dt>Updates received</dt><dd data-live-is="count">0</dd>
+          <dt>Changes are found</dt><dd>{{if .Polls}}by looking every few seconds{{else}}as files are saved{{end}}</dd>
+          <dt>Overwatch</dt><dd>{{.Version.Release}}</dd></dl>
+      </div></div>{{end}}
+<main id="main" class="{{if .Canvas}}map-page{{else}}page-in{{end}}"{{if .Live}} hx-get="" hx-trigger="sse:board" hx-select="#main &gt; *"{{end}}>
 {{template "content" .}}
 </main>
 </div>
-{{if not .Canvas}}<footer class="border-t border-line">
-  <div class="mx-auto flex max-w-[1720px] flex-col justify-between gap-1 px-4 py-3.5 font-mono text-[0.75rem] text-dim sm:flex-row sm:px-7">
+{{if not .Canvas}}<footer class="page-foot">
+  <div class="flex flex-col justify-between gap-1 px-4 py-3.5 font-ui text-[0.78rem] text-dim sm:flex-row sm:px-7">
     <span>Overwatch · {{.Version.Release}} · build {{.Version.Commit}}</span>
     {{if .Footer}}<span>{{.Footer}}</span>{{end}}
   </div>

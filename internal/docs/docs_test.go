@@ -37,7 +37,7 @@ func TestReadme(t *testing.T) {
 }
 
 func TestSpec(t *testing.T) {
-	s := ParseSpec(read(t, "01-specification.md"))
+	s := ParseSpec(read(t, "01-specification.md"), vocab, Place{Rel: "docs/01-specification.md", Records: "docs/adr/*.md"})
 	if len(s.Decisions) != 3 || s.Decisions[0].Topic != "Level" || !slices.Equal(s.Decisions[1].ADRs, []int{3, 2}) || s.Decisions[2].ADRs != nil {
 		t.Errorf("decisions: %+v", s.Decisions)
 	}
@@ -53,7 +53,7 @@ func TestSpec(t *testing.T) {
 		t.Errorf("questions: %+v", s.Questions)
 	}
 	// a numbered list works too
-	s = ParseSpec([]byte("# S\n\n## Open Questions\n1. **Reach**: LAN only?\n2. ~~Writing pages~~\n"))
+	s = ParseSpec([]byte("# S\n\n## Open Questions\n1. **Reach**: LAN only?\n2. ~~Writing pages~~\n"), vocab, Place{Rel: "docs/01-specification.md", Records: "docs/adr/*.md"})
 	if len(s.Questions) != 2 || s.Questions[0].Closed || !s.Questions[1].Closed || s.Questions[0].Line != 4 {
 		t.Errorf("list questions: %+v", s.Questions)
 	}
@@ -191,7 +191,7 @@ func TestYours(t *testing.T) {
 	for cell, want := range map[string]bool{
 		"**you - the deploy key**: a key":           true,
 		"**release v0.2.0** - **you**: try it":      true,
-		"**You - one real statement**":              true,
+		"**You - one real export**":                 true,
 		"⬜ in git ✅ 2026-10-21 - **you**: the rest": true,
 		"**your settings**":                         false,
 		"**you're signed in** page":                 false,
@@ -213,6 +213,51 @@ func TestShortStep(t *testing.T) {
 	}
 }
 
+// The current step follows the latest tick, not the first gap.
+func TestCurrent(t *testing.T) {
+	const head = "| ✓ | # | Step |\n| - | - | ---- |\n"
+	for name, c := range map[string]struct{ md, want string }{
+		"after the last tick":            {"## Phase 1 - A\n\n" + head + "| ✅ 2027-01-01 | 1.1 | a |\n| ⬜ | 1.2 | b |\n\n## Phase 2 - B\n\n" + head + "| ⬜ | 2.1 | c |\n| ✅ 2027-01-02 | 2.2 | d |\n| ⬜ | 2.3 | e |\n", "2.3"},
+		"earlier in the same phase":      {"## Phase 1 - A\n\n" + head + "| ⬜ | 1.1 | a |\n\n## Phase 2 - B\n\n" + head + "| ⬜ | 2.1 | c |\n| ✅ 2027-01-02 | 2.2 | d |\n", "2.1"},
+		"the phase after a finished one": {"## Phase 1 - A\n\n" + head + "| ⬜ | 1.1 | a |\n\n## Phase 2 - B\n\n" + head + "| ✅ 2027-01-02 | 2.1 | c |\n\n## Phase 3 - C\n\n" + head + "| ⬜ | 3.1 | d |\n", "3.1"},
+		"back to what was left behind":   {"## Phase 1 - A\n\n" + head + "| ⬜ | 1.1 | a |\n\n## Phase 2 - B\n\n" + head + "| ✅ 2027-01-02 | 2.1 | c |\n", "1.1"},
+		"no dates: the first one left":   {"## Phase 1 - A\n\n" + head + "| ⬜ | 1.1 | a |\n| ✅ | 1.2 | b |\n| ⬜ | 1.3 | c |\n", "1.1"},
+		"a fix ticked in a side list":    {"## Phase 1 - A\n\n" + head + "| ✅ 2027-01-01 | 1.1 | a |\n| ⬜ | 1.2 | b |\n\n## Later on\n\n" + head + "| ✅ 2027-01-09 | x | c |\n| ⬜ | y | d |\n", "1.2"},
+		"nothing left":                   {"## Phase 1 - A\n\n" + head + "| ✅ 2027-01-02 | 1.1 | a |\n", ""},
+	} {
+		r := ParseRoadmap([]byte(c.md), repoconfig.DefaultVocabulary)
+		got := ""
+		if i, j := r.Current(); i >= 0 {
+			got = r.Phases[i].Steps[j].ID
+		}
+		if got != c.want {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
+	}
+}
+
+func TestYourPart(t *testing.T) {
+	for cell, want := range map[string]string{
+		"**release `v0.2.0`** - **you**: try `it`":                        "try it",
+		"**release v0.2.0** and **you - walkthrough**: say tag":           "walkthrough: say tag",
+		"**you - the key**: made and stored":                              "made and stored",
+		"**You - the key**":                                               "",
+		"**walk through it** - **you**":                                   "",
+		"**the key**: made. **You**: store it":                            "store it",
+		"**release** - **you**: install it - later: **you** - the review": "the review",
+		"**release** you can try":                                         "",
+	} {
+		r := ParseRoadmap([]byte("## Phase 1 - A\n\n| ✓ | # | Step |\n| - | - | ---- |\n| ⬜ | 1.1 | "+cell+" |\n"), repoconfig.DefaultVocabulary)
+		if got := r.Phases[0].Steps[0].Part; got != want {
+			t.Errorf("%q: %q, want %q", cell, got, want)
+		}
+	}
+	r := ParseRoadmap([]byte("## Phase 1 - A\n\n| ✓ | # | Step |\n| - | - | ---- |\n| ⬜ in git - **you**: the rest | 1.1 | **alerts** |\n"), repoconfig.DefaultVocabulary)
+	if got := r.Phases[0].Steps[0].Part; got != "the rest" {
+		t.Errorf("from the tick cell: %q", got)
+	}
+}
+
 func TestStepName(t *testing.T) {
 	for text, want := range map[string]string{
 		"watcher: fsnotify on every doc":                "watcher",
@@ -220,7 +265,7 @@ func TestStepName(t *testing.T) {
 		"the token (mode 600) and you":                  "the token",
 		"a page for them and you":                       "a page for them",
 		"a page for the bayou - with maps":              "a page for the bayou",
-		"CSV import for the first bank":                 "CSV import for the first bank",
+		"CSV import for the first provider":             "CSV import for the first provider",
 		"you and me":                                    "you and me",
 	} {
 		if got := stepName(text, "you"); got != want {

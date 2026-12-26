@@ -19,7 +19,8 @@ export LIVE_DIR="$work/live" LIVE_BIN="$work/overwatch" LIVE_PORT=$((port + 1))
 # and so do the board-sync tests, which also run a receiver on the port after
 examples/make-repo.sh "$work/sync" >/dev/null
 export SYNC_DIR="$work/sync" SYNC_PORT=$((port + 2))
-OVERWATCH_CONFIG="$work/example/overwatch.yaml" OVERWATCH_LISTEN="127.0.0.1:$port" "$work/overwatch" serve >"$work/overwatch.log" 2>&1 &
+examples/make-sessions.sh "$work/example" "$work/sessions"
+OVERWATCH_SESSIONS_DIR="$work/sessions" OVERWATCH_CONFIG="$work/example/overwatch.yaml" OVERWATCH_LISTEN="127.0.0.1:$port" "$work/overwatch" serve >"$work/overwatch.log" 2>&1 &
 pid=$!
 for _ in $(seq 1 50); do curl -sf -o /dev/null "http://127.0.0.1:$port/readyz" && break; sleep 0.2; done
 curl -sf -o /dev/null "http://127.0.0.1:$port/readyz" || { echo "e2e: overwatch didn't start:"; cat "$work/overwatch.log"; exit 1; }
@@ -27,7 +28,7 @@ curl -sf -o /dev/null "http://127.0.0.1:$port/readyz" || { echo "e2e: overwatch 
 (cd e2e && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && BASE_URL="http://127.0.0.1:$port" npx playwright test "$@")
 
 # the log holds routes and statuses, never what the docs say, what was searched for or where the repos are
-for never in "household" "bank CSV" "Postgres" "secret-search-text" "zzzznothing" "$work/example"; do
+for never in "cloud cost" "billing CSV" "Postgres" "secret-search-text" "zzzznothing" "Which columns" "Stuck rollouts" "$work/example"; do
   if grep -qF "$never" "$work/overwatch.log"; then
     echo "e2e: the log holds something it never should (\"$never\")"
     exit 1

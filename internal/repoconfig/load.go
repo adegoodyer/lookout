@@ -58,6 +58,14 @@ type rawFile struct {
 		Todo      string   `yaml:"todo"`
 		Automated string   `yaml:"automated"`
 		Yours     string   `yaml:"yours"`
+		Stages    struct {
+			Specification string `yaml:"specification"`
+			Building      string `yaml:"building"`
+			Live          string `yaml:"live"`
+			Retired       string `yaml:"retired"`
+		} `yaml:"stages"`
+		Columns  Columns  `yaml:"columns"`
+		Headings Headings `yaml:"headings"`
 	} `yaml:"vocabulary"`
 	Checks struct {
 		Disable  []string          `yaml:"disable"`
@@ -87,7 +95,8 @@ type rawRepo struct {
 	} `yaml:"extra_projects"`
 	Exclude []string `yaml:"exclude"`
 	Links   struct {
-		File string `yaml:"file"`
+		File  string `yaml:"file"`
+		Label string `yaml:"label"`
 	} `yaml:"links"`
 }
 
@@ -125,6 +134,8 @@ func (l *loader) load() *Config {
 		l.add(lineOf(root, "vocabulary"), "vocabulary: done and todo are the same mark, so ticked and unticked couldn't be told apart")
 	}
 
+	l.words(root, &c.Vocabulary, raw)
+
 	names := map[string]int{}
 	for i, r := range raw.Repos {
 		at := func(keys ...string) int { return lineOf(root, append([]string{"repos", strconv.Itoa(i)}, keys...)...) }
@@ -133,7 +144,7 @@ func (l *loader) load() *Config {
 		}
 		names[r.Name] = at("name")
 		repo := Repo{Name: r.Name, Path: path.Clean(r.Path), DefaultBranch: r.DefaultBranch, Worktrees: r.Worktrees,
-			Projects: r.Projects, Docs: r.Docs.docs().over(DefaultDocs), Exclude: r.Exclude, FileLink: r.Links.File}
+			Projects: r.Projects, Docs: r.Docs.docs().over(DefaultDocs), Exclude: r.Exclude, FileLink: r.Links.File, LinkLabel: r.Links.Label}
 		if repo.DefaultBranch == "" {
 			repo.DefaultBranch = defaultBranch
 		}
@@ -178,6 +189,32 @@ func (l *loader) load() *Config {
 		c.Targets = append(c.Targets, Target{Name: t.Name, URL: t.URL, TokenFile: t.TokenFile})
 	}
 	return c
+}
+
+// words fills in what the statuses mean and the extra names for columns and headings.
+func (l *loader) words(root *yaml.Node, v *Vocabulary, raw *rawFile) {
+	st := raw.Vocabulary.Stages
+	for _, s := range []struct {
+		to          *string
+		stage, says string
+	}{{&v.Stages.Specification, "specification", st.Specification}, {&v.Stages.Building, "building", st.Building},
+		{&v.Stages.Live, "live", st.Live}, {&v.Stages.Retired, "retired", st.Retired}} {
+		if s.says != "" {
+			*s.to = s.says
+			if !slices.Contains(v.Statuses, s.says) {
+				l.add(lineOf(root, "vocabulary", "stages", s.stage), "vocabulary.stages.%s: %q isn't one of the statuses (%s)", s.stage, s.says, strings.Join(v.Statuses, ", "))
+			}
+		} else if !slices.Contains(v.Statuses, *s.to) {
+			*s.to = "" // statuses of their own, none of them called this
+		}
+	}
+	v.Columns, v.Headings = raw.Vocabulary.Columns, raw.Vocabulary.Headings
+	for _, names := range [][]string{v.Columns.ID, v.Columns.Done, v.Columns.Step, v.Columns.Criterion, v.Columns.UAT, v.Columns.Needs,
+		v.Columns.Topic, v.Columns.Decision, v.Columns.Why, v.Columns.Question, v.Headings.Questions} {
+		for i, n := range names {
+			names[i] = strings.Join(strings.Fields(strings.ToLower(n)), " ")
+		}
+	}
 }
 
 // escapes reports whether a relative path or glob climbs out of the directory it is relative to.

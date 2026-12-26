@@ -4,13 +4,17 @@
 // after that.
 
 import "./vendor/htmx-sse.js";
-import { localTimes } from "./live";
+import { ALERTS, blocked, localTimes } from "./live";
+import { drawHome } from "./lanes";
 import "./palette";
+import "./phases";
+import "./filter";
 
 type Settings = {
   theme?: "light" | "dark"; // absent = follow the system
   size?: "s" | "l" | "xl"; // absent = default
   font?: "serif" | "hyperlegible"; // absent = sans
+  menu?: "icons"; // absent = the names show too
 };
 
 const KEY = "overwatch.settings";
@@ -20,6 +24,7 @@ const ATTRS: Record<keyof Settings, string> = {
   theme: "data-theme",
   size: "data-text-size",
   font: "data-font",
+  menu: "data-menu",
 };
 
 function load(): Settings {
@@ -53,6 +58,18 @@ function apply(s: Settings): void {
       root.removeAttribute(ATTRS[key]);
     }
   }
+  // without their names, the menu's icons say what they are when pointed at
+  const icons = s.menu === "icons";
+  document.querySelectorAll<HTMLElement>(".rail :is(.site-nav a, .site-tools .icon-btn)").forEach((e) => {
+    if (icons) e.title = e.querySelector("span")?.textContent?.trim() ?? "";
+    else e.removeAttribute("title");
+  });
+  const fold = document.querySelector<HTMLElement>("[data-action=menu-toggle]");
+  if (fold) {
+    fold.title = icons ? "Expand the menu" : "Collapse the menu";
+    fold.setAttribute("aria-label", fold.title);
+    fold.setAttribute("aria-expanded", String(!icons));
+  }
   // the controls show what is chosen; "" is the default
   document.querySelectorAll<HTMLButtonElement>("button[data-setting]").forEach((b) => {
     const key = b.dataset.setting as keyof Settings;
@@ -77,6 +94,9 @@ function onClick(e: MouseEvent): void {
   }
   if (control.dataset.action === "theme-toggle") {
     s.theme = dark(s) ? "light" : "dark";
+  } else if (control.dataset.action === "menu-toggle") {
+    if (s.menu) delete s.menu;
+    else s.menu = "icons";
   } else if (control.dataset.setting) {
     const key = control.dataset.setting as keyof Settings;
     const value = control.dataset.value ?? "";
@@ -92,6 +112,36 @@ function onClick(e: MouseEvent): void {
 
 apply(load());
 localTimes();
+drawHome();
+blocked();
+
+// Notifications have a switch of their own: turning them on needs the browser's permission first.
+const alerts = [...document.querySelectorAll<HTMLButtonElement>("button[data-alerts]")];
+function showAlerts(note = ""): void {
+  let on = false;
+  try {
+    on = localStorage.getItem(ALERTS) === "on" && "Notification" in window && Notification.permission === "granted";
+  } catch {
+    // no storage: off
+  }
+  alerts.forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.alerts === "on") === on)));
+  const at = document.getElementById("alerts-note");
+  if (at) at.textContent = note;
+}
+alerts.forEach((b) =>
+  b.addEventListener("click", async () => {
+    const on = b.dataset.alerts === "on";
+    if (on && !("Notification" in window)) return showAlerts("This browser has none for this address.");
+    if (on && (await Notification.requestPermission()) !== "granted") return showAlerts("The browser blocks them. Allow notifications for this site in its settings, then turn them on here.");
+    try {
+      localStorage.setItem(ALERTS, on ? "on" : "off");
+    } catch {
+      return showAlerts("This browser doesn't let the page keep the choice.");
+    }
+    showAlerts();
+  }),
+);
+showAlerts();
 document.addEventListener("click", onClick);
 
 // The filter menu closes on a click outside it and on Escape, which gives the keyboard back to its button.

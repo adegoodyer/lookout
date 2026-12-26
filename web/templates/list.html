@@ -1,9 +1,20 @@
 {{define "content"}}{{with .Data}}
 {{if .P}}{{template "project-head" .}}
-<div class="mt-4 flex flex-wrap items-center gap-3">{{template "steps-view" .}}<p class="text-[0.85rem] text-dim">Every step, its state and what it needs.</p></div>{{else}}<div class="flex flex-wrap items-center gap-x-4 gap-y-2"><h1 class="page-title">Phases</h1>{{template "steps-view" .}}</div>
-<p class="mt-1 text-dim">Every project's phases, their state and what they need.</p>{{end}}
-{{range .List}}{{if .Rows}}<section class="panel mt-4">
-  <div class="panel-h"><h2>{{.Label}}</h2><span class="count">{{.Done}} / {{.Total}}</span></div>
-  <ul class="map-list">{{range .Rows}}<li><a href="{{.URL}}">{{if .Label}}<span class="item-id">{{.Label}}</span> {{end}}{{.Title}}</a> <span class="map-state{{if eq .State "blocked"}} text-warn{{end}}">{{.State}}{{if .Cycle}}, in a cycle{{end}}{{if .Yours}}, yours{{end}}</span>{{if .Needs}} <span class="text-dim">needs {{range $i, $n := .Needs}}{{if $i}}, {{end}}{{$n}}{{end}}</span>{{end}}</li>{{end}}</ul>
+<div class="mt-4 flex flex-wrap items-center gap-3">{{template "steps-view" .}}<p class="text-[0.85rem] text-dim">Every step, its state and what it needs.</p></div>{{else}}<div class="flex flex-wrap items-center gap-x-4 gap-y-2"><h1 class="page-title">Phases</h1>{{if .List}}<a class="plain-link text-[0.85rem]" href="{{.MapURL}}">All projects on one map</a>{{end}}</div>
+<p class="mt-1 text-dim">Every project's phases, their state and what they need. The current phase is the one after the latest tick.</p>{{end}}
+{{$steps := .P}}{{range .List}}{{if .Rows}}{{$fold := and $steps (eq .Done .Total)}}<section class="panel mt-4"{{if not $steps}} data-phases="{{.ID}}"{{end}}>
+  {{if $fold}}<details class="fold" data-keep="{{.ID}}"><summary class="panel-h">{{template "state" (args "done" "done")}}<h2>{{.Label}}</h2><span class="count">{{.Done}} / {{.Total}}</span></summary>
+  {{else}}<div class="panel-h"><h2>{{.Label}}{{if .Current}} <span class="pill acc">current</span>{{end}}</h2><span class="ph-tools"><span class="count">{{.Done}} / {{.Total}}</span>{{if not $steps}}<span class="seg small" role="group" aria-label="Show {{.Label}} as" hidden><button type="button" data-show="list" aria-pressed="true">List</button><button type="button" data-show="map" aria-pressed="false">Map</button></span>{{end}}</span></div>{{end}}
+  <ul class="map-list">{{range .Rows}}<li class="{{if .Finish}}finished{{else if .Now}}now{{end}}">
+    {{if eq .State "set aside"}}{{template "state" (args "skipped" "set aside")}}{{else if .Finish}}{{template "state" (args "done" "done")}}{{else if .Now}}{{template "state" (args "now" "current")}}{{else}}{{template "state" (args "todo" "to do")}}{{end}}
+    <span class="item-id">{{.Label}}</span>
+    <div class="map-what"><a href="{{.URL}}">{{.Title}}</a>
+      {{if and .Needs (not .Finish)}}<span class="map-needs">needs {{range $i, $n := .Needs}}{{if $i}}, {{end}}{{$n}}{{end}}</span>{{end}}</div>
+    <div class="map-tags">{{if .Now}}<span class="pill acc">current</span>{{end}}{{if .Yours}}<span class="pill">yours</span>{{end}}{{if eq .State "blocked"}}<span class="pill warn">blocked</span>{{end}}{{if .Cycle}}<span class="pill warn">in a cycle</span>{{end}}{{if eq .State "set aside"}}<span class="count">set aside</span>{{end}}{{with .Count}}<span class="count">{{.}}<span class="sr-only"> steps done</span></span>{{end}}</div>
+  </li>{{end}}</ul>{{if $fold}}</details>{{end}}
+  {{if not $steps}}<ol class="flow" hidden>{{range .Rows}}<li class="{{if .After}}after-{{.After}} {{end}}{{if .Finish}}finished{{else if .Now}}now{{else if eq .State "blocked"}}stuck{{end}}"><a href="{{.URL}}">
+    <span class="flow-top">{{if .Finish}}{{template "state" (args "done" "done")}}{{else if .Now}}{{template "state" (args "now" "current")}}{{else}}{{template "state" (args "todo" "to do")}}{{end}}<span class="item-id">{{.Label}}</span><span class="count">{{.Count}}</span></span>
+    <span class="flow-name">{{.Title}}</span>
+    {{if and (not .Finish) (or .Far .Yours (eq .State "blocked"))}}<span class="flow-note">{{if eq .State "blocked"}}<b class="text-warn">blocked</b> {{end}}{{if .Yours}}<b>yours</b> {{end}}{{if .Far}}needs {{range $i, $n := .Far}}{{if $i}}, {{end}}{{$n}}{{end}}{{end}}</span>{{end}}</a></li>{{end}}</ol>{{end}}
 </section>{{end}}{{else}}<p class="panel mt-4 px-4 py-3 text-dim">There are no roadmap steps to list.</p>{{end}}
 {{end}}{{end}}

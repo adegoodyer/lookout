@@ -51,7 +51,7 @@ var md = goldmark.New(
 // Render renders src, the doc at docRel (repo-relative, / separators).
 func Render(src []byte, docRel string, res Resolver) (Result, error) {
 	var out bytes.Buffer
-	if err := md.Convert(src, &out, docs.WithIDs()); err != nil {
+	if err := md.Convert(docs.Body(src), &out, docs.WithIDs()); err != nil {
 		return Result{}, err
 	}
 	nodes, err := html.ParseFragment(&out, &html.Node{Type: html.ElementNode, Data: "div", DataAtom: atom.Div})

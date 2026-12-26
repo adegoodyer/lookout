@@ -8,7 +8,7 @@
       {{with .Prev}}<a href="{{$base}}{{.Key}}{{$.Data.Query}}" title="{{.ADR.Title}}"><span aria-hidden="true">←&nbsp;</span>{{.Title}}</a>{{end}}
       {{with .Next}}<a href="{{$base}}{{.Key}}{{$.Data.Query}}" title="{{.ADR.Title}}">{{.Title}}<span aria-hidden="true">&nbsp;→</span></a>{{end}}
     </nav>{{end}}
-    {{with .Doc.FileURL}}<a class="open-gh whole" href="{{.}}" rel="noopener noreferrer">{{template "gh-mark"}} Open on GitHub</a>{{end}}
+    {{with .Doc.FileURL}}<a class="open-gh whole" href="{{.}}" rel="noopener noreferrer">{{template "site-mark" .}} Open on {{site .}}</a>{{end}}
   </div>
   {{if .Doc.Changed}}{{$u := printf "/p/%s/%s/doc/%s" (esc .P.Repo) (esc .P.Name) .Doc.Key}}<nav class="versions mb-5" aria-label="Show">
     <a href="{{$u}}?v={{qesc .V.Checkout}}"{{if not .Diff}} aria-current="true"{{end}}>Document</a>

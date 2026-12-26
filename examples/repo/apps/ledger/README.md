@@ -1,6 +1,6 @@
 # ledger
 
-A made-up household accounts app - one of Overwatch's example projects.
+A made-up cloud cost tracker - one of Overwatch's example projects.
 
 ## Facts
 | Fact | Value |

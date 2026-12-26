@@ -1,17 +1,19 @@
 {{define "content"}}{{with .Data}}
-<h1 class="page-title">Worktrees</h1>
-<p class="mt-2 max-w-prose text-[0.88rem] text-dim">Each linked worktree, the latest worked on first. One is active for 5 minutes after a doc, its index or its branch last changed.</p>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-2"><h1 class="page-title">Worktrees</h1>
+<nav class="seg" aria-label="Order"><a href="/worktrees"{{if not .Latest}} aria-current="page"{{end}}>By repo</a><a href="/worktrees?sort=latest"{{if .Latest}} aria-current="page"{{end}}>Latest first</a></nav></div>
+<p class="mt-2 max-w-prose text-[0.88rem] text-dim">Each linked worktree{{if .Latest}}, the latest worked on first{{else}}, under its repo{{end}}. One is active for 5 minutes after a doc, its index or its branch last changed.</p>
 {{template "slow" .Notice}}
-{{$repos := .Repos}}{{if .Worktrees}}<div class="panel mt-4">
-<table class="board cards">
+{{$latest := .Latest}}{{range .Groups}}<section class="panel mt-4">
+{{if .Repo}}<div class="panel-h of"><h2>{{.Repo}}</h2><span class="count">{{len .Worktrees}}</span></div>
+{{end}}<table class="board cards{{if .Repo}} under{{end}}">
   <thead><tr><th scope="col">Worktree</th><th scope="col">Changed projects</th><th scope="col">Last change</th><th scope="col">Last commit</th></tr></thead>
   <tbody>{{range .Worktrees}}<tr>
     <th scope="row"><span class="pname">{{.C.Name}}</span>{{if .Active}} <span class="pill s-live">active</span>{{end}}
-      <small class="block text-dim">{{if $repos}}{{.C.Repo}} · {{end}}{{if .C.Branch}}<code>{{.C.Branch}}</code>{{else}}no branch{{end}}</small></th>
+      <small class="block text-dim">{{if $latest}}{{.C.Repo}} · {{end}}{{if .C.Branch}}<code>{{.C.Branch}}</code>{{else}}no branch{{end}}</small></th>
     <td data-label="Changed projects">{{range .Projects}}<a class="changed" href="/p/{{esc .P.Repo}}/{{esc .P.Name}}?v={{qesc .V.Checkout}}">{{.P.Name}} - {{if .P.Draft}}draft{{else}}{{plural (len .V.Changed) "doc" "docs"}}{{end}}</a>{{else}}<span class="text-dim">none</span>{{end}}</td>
     <td data-label="Last change">{{when .C.Active}}</td>
     <td data-label="Last commit"><code>{{.C.Head}}</code> {{.C.Subject}}<small class="block text-dim">{{when .C.HeadTime}}</small></td>
   </tr>{{end}}</tbody>
-</table></div>
+</table></section>
 {{else}}<p class="panel mt-4 px-4 py-3.5">No linked worktrees.</p>{{end}}
 {{end}}{{end}}

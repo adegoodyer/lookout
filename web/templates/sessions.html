@@ -1,0 +1,65 @@
+{{define "reply-form"}}<form method="post" action="/prompts/{{esc .ID}}" data-draft="{{.ID}}"><input type="hidden" name="csrf" value="{{.Token}}"><input type="hidden" name="answer" value="reply">{{end}}
+{{define "questions"}}{{$p := .}}<div class="prompt" id="prompt-{{.ID}}">
+  {{if .Simple}}{{with index .Questions 0}}<p class="ask-q">{{.Question}}</p>
+  {{template "reply-form" $p}}<div class="picks">{{range $i, $o := .Options}}<button class="pick-btn" type="submit" name="q0" value="{{$i}}"><b>{{$o.Label}}</b>{{with $o.Description}}<span>{{.}}</span>{{end}}</button>{{end}}</div></form>
+  {{range .Options}}{{if .Preview}}<p class="prompt-what mt-2">{{.Label}}:</p><pre tabindex="0">{{.Preview}}</pre>{{end}}{{end}}
+  {{template "reply-form" $p}}<input class="own" type="text" name="t0" maxlength="4000" autocomplete="off" required aria-label="Your own answer" placeholder="Or write your own answer"><button class="btn-line" type="submit">Send</button></form>{{end}}
+  {{else}}{{template "reply-form" $p}}<div class="ask-all">{{range $n, $q := .Questions}}<fieldset><legend class="ask-q">{{$q.Question}}{{if $q.Multi}} <span class="text-dim">Pick any that apply</span>{{end}}</legend>
+    {{range $i, $o := $q.Options}}<label class="pick-row"><input type="{{if $q.Multi}}checkbox{{else}}radio{{end}}" name="q{{$n}}" value="{{$i}}"> <span><b>{{$o.Label}}</b>{{with $o.Description}} <span class="block">{{.}}</span>{{end}}</span></label>{{with $o.Preview}}<pre tabindex="0">{{.}}</pre>{{end}}{{end}}
+    <input class="own" type="text" name="t{{$n}}" maxlength="4000" autocomplete="off" aria-label="Your own answer to: {{$q.Question}}" placeholder="Or write your own answer"></fieldset>{{end}}
+    <button class="btn" type="submit">Send answers</button></div></form>{{end}}
+  <form method="post" action="/prompts/{{esc .ID}}" class="quick" aria-label="Ready-made replies"><input type="hidden" name="csrf" value="{{.Token}}"><input type="hidden" name="answer" value="reply">{{range $i, $q := .Quick}}<button class="btn-line" type="submit" name="quick" value="{{$i}}">{{$q}}</button>{{end}}</form>
+</div>{{end}}
+{{define "session-state"}}{{if eq .State "waiting"}}<span class="pill info">waiting for {{with .For}}{{.}}{{else}}you{{end}}</span>{{else if eq .State "busy"}}<span class="pill s-live">working</span>{{else if .Running}}<span class="pill s-live">{{plural .Running "task" "tasks"}} still running</span>{{else if .Empty}}<span class="pill" title="A new chat, or one you cleared">empty chat</span>{{else if .Asks}}<span class="pill acc">asked you something</span>{{else if .Seeded}}<span class="pill" title="It has done nothing since Overwatch began to follow sessions, so agents it left running wouldn't show here">idle, may have agents</span>{{else}}<span class="pill">finished its turn</span>{{end}}{{end}}
+{{define "session-name"}}{{with .Name}}{{.}}{{else}}Untitled session{{end}}{{end}}
+{{define "dismiss"}}<form method="post" action="/sessions/{{esc .ID}}/dismiss" data-quiet><input type="hidden" name="csrf" value="{{.CSRF}}">{{end}}
+{{define "session"}}<li class="run is-{{(index .Bars (add (len .Bars) -1)).State}}" data-move="run-{{.ID}}">
+  <div class="run-what">
+    <span class="run-name"><a href="{{.OpenURL}}" data-open aria-expanded="{{.Shown}}"{{if .Shown}} aria-current="true"{{end}}>{{template "session-name" .}}</a></span>
+    <span class="run-on">{{if .P}}{{.P.Name}}{{with .Step}} <span>{{with .Label}}{{.}} {{end}}{{.Name}}</span>{{end}}{{else if .Repo}}{{.Repo}}{{else}}no project yet{{end}}</span>
+  </div>
+  <div class="track"><svg viewBox="0 0 1000 20" preserveAspectRatio="none" aria-hidden="true">{{range .Bars}}<rect class="bar {{.State}}" data-from="{{.From.Unix}}"{{if not .To.IsZero}} data-to="{{.To.Unix}}"{{end}} y="{{if eq .State "idle"}}9{{else}}0{{end}}" height="{{if eq .State "idle"}}2{{else}}20{{end}}" x="{{.X}}" width="{{.Width}}"/>{{end}}</svg>{{with .Told}}<span class="sr-only" data-told>{{.}}</span>{{end}}</div>
+  <div class="run-state">{{template "session-state" .}}<span class="run-time">{{since .Since}}</span></div>
+  <div class="run-end">{{if .CSRF}}{{template "dismiss" .}}<button class="run-drop" type="submit" title="Dismiss: take it off this page until it next does something"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg><span class="sr-only">Dismiss {{.Name}}</span></button></form>{{end}}</div>
+</li>{{end}}
+{{define "card"}}<article class="card is-{{(index .Bars (add (len .Bars) -1)).State}}" data-move="card-{{.ID}}" data-card="{{.ID}}"{{if .Shown}} data-chosen{{end}} data-prompts="{{range .Prompts}}{{.ID}} {{end}}" aria-label="{{template "session-name" .}}">
+  <header class="card-h"><div><h2>{{template "session-name" .}}</h2>
+    <p class="run-on">{{if .P}}<a href="{{.URL}}">{{.P.Name}}</a>{{else if .Repo}}<span>{{.Repo}}</span>{{else}}<span>no project yet</span>{{end}}{{with .Worktree}} <span>{{.}}</span>{{end}} <span>{{template "session-state" .}}</span></p></div>
+    {{if .Shown}}<a class="run-drop" href="{{.OpenURL}}" data-open title="Close">{{else}}<button class="run-drop" type="button" data-aside title="Put aside: click its line to bring it back">{{end}}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg><span class="sr-only">{{if .Shown}}Close{{else}}Put aside{{end}} {{template "session-name" .}}</span>{{if .Shown}}</a>{{else}}</button>{{end}}</header>
+  {{with .Last}}<p class="run-last">{{.}}</p>{{end}}
+  {{with .Elsewhere}}<p class="run-last">{{.}}</p>{{end}}
+  {{range .Prompts}}{{if .Questions}}{{template "questions" .}}{{else}}<div class="prompt" id="prompt-{{.ID}}">
+    <p class="prompt-what">{{if .Agent}}An agent of this session wants{{else}}Wants{{end}} to use <b>{{.Tool}}</b></p>
+    {{if .TooLong}}<p>It is too long to show in full here, so it can only be allowed in VS Code.</p>{{end}}
+    {{range .Long}}<p class="prompt-field">{{.Name}}</p><pre tabindex="0">{{.Value}}</pre>{{end}}
+    {{with .Said}}<p class="prompt-field">description</p><p class="prompt-said">{{.}}</p>{{end}}
+    {{with .Short}}<dl class="prompt-short">{{range .}}<div><dt>{{.Name}}</dt><dd>{{.Value}}</dd></div>{{end}}</dl>{{end}}
+    <form method="post" action="/prompts/{{esc .ID}}"><input type="hidden" name="csrf" value="{{.Token}}">{{if not .TooLong}}<button class="btn" type="submit" name="answer" value="allow">Allow once</button>{{end}}<button class="btn-line" type="submit" name="answer" value="deny">Deny</button></form>
+  </div>{{end}}{{end}}
+  {{if or .WindowURL (and .CSRF (not .Prompts))}}<div class="detail-do">{{if .WindowURL}}<a class="{{if .Prompts}}plain-link{{else}}btn{{end}}" href="{{.WindowURL}}" data-chat="{{.ChatURL}}" title="Brings up its VS Code window. Click again to open the chat">Open chat</a>{{end}}{{if and .CSRF (not .Prompts)}}{{template "dismiss" .}}<button class="btn-line" type="submit">Dismiss</button></form>{{end}}<span class="run-again" role="status"></span></div>{{end}}
+</article>{{end}}
+{{define "content"}}{{with .Data}}
+<div class="home-h">
+  <h1 class="page-title">Sessions</h1>
+  <nav class="seg" aria-label="Length of the timeline">{{range .Scale.Choices}}<a href="{{.URL}}" data-open{{if .On}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav>
+</div>
+{{template "slow" .Notice}}
+<p class="notes mt-4" role="alert" id="not-sent" hidden></p>
+<section class="lanes" aria-label="Running sessions" data-hours="{{.Scale.Hours}}">
+{{if .Runs}}<div class="axis"><span>Session</span><div class="ticks">{{range .Scale.Ticks}}{{if .Ago}}<time data-ago="{{.Ago}}">{{.At.Format "15:04"}}</time>{{else}}<span>Now</span>{{end}}{{end}}</div><div class="key"><span><i class="busy"></i>Working</span><span><i class="waiting"></i>Waiting for you</span></div></div>
+<ul class="runs">{{range .Runs}}{{template "session" .}}{{end}}</ul>
+{{else}}<p class="px-7 py-6 text-dim">No session is working or has anything for you.</p>{{end}}
+{{if .Quiet}}<details class="hush" data-keep="quiet"{{range .Quiet}}{{if .Shown}} open{{end}}{{end}}>
+  <summary>{{plural (len .Quiet) "quiet session" "quiet sessions"}} <span>empty, or finished over 4 hours ago</span></summary>
+  <ul class="runs">{{range .Quiet}}{{template "session" .}}{{end}}</ul>
+</details>{{end}}
+</section>
+<div class="home">
+{{template "recent" .Feed}}
+<section class="free" aria-labelledby="free-h"><h2 id="free-h">Not being worked on</h2>
+{{if .Free}}<ul>{{range .Free}}<li data-move="free-{{.P.Repo}}-{{.P.Name}}"><a href="{{.URL}}"><b>{{.P.Name}}</b><span>{{with .Step.Label}}{{.}} {{end}}{{.Step.Name}}</span></a></li>{{end}}</ul>
+{{else}}<p class="text-dim">Every project with steps left has a session.</p>{{end}}</section>
+<div hidden data-blocked>{{range .Needs}}<i data-id="{{.ID}}" data-since="{{.Since.Unix}}" data-for="{{if eq .State "waiting"}}Waiting for {{with .For}}{{.}}{{else}}you{{end}}{{else}}Asked you something{{end}}">{{.Name}}</i>{{end}}</div>
+</div>
+<section class="stack" aria-label="Sessions to answer or open">{{range .Cards}}{{template "card" .}}{{end}}</section>
+{{end}}{{end}}

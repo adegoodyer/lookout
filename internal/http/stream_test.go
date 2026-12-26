@@ -108,14 +108,20 @@ func TestStream(t *testing.T) {
 func TestWorktreesDiffAndFeed(t *testing.T) {
 	s := worktreeServer(t)
 	body := get(t, s, "localhost:8686", "/worktrees").Body.String()
-	contains(t, "Worktrees", body, `<span class="pname">feature-pantry</span> <span class="pill s-live">active</span>`, "<code>feature/pantry</code>",
-		`href="/p/example/ledger?v=feature-pantry">ledger - 1 doc</a>`, "pantry - draft", "base", `sse-connect="/events?seen=`)
+	contains(t, "Worktrees", body, `<span class="pname">feature-certs</span> <span class="pill s-live">active</span>`, "<code>feature/certs</code>",
+		`href="/p/example/ledger?v=feature-certs">ledger - 1 doc</a>`, "certs - draft", "base", `sse-connect="/events?seen=`)
+	contains(t, "by repo", body, "<h2>example</h2>", `<a href="/worktrees" aria-current="page">By repo</a>`)
+	latest := get(t, s, "localhost:8686", "/worktrees?sort=latest").Body.String()
+	contains(t, "latest first", latest, `<span class="pname">feature-certs</span>`, `<a href="/worktrees?sort=latest" aria-current="page">Latest first</a>`, "example · ")
+	if strings.Contains(latest, "<h2>example</h2>") {
+		t.Error("latest first is one list, with no heading for each repo")
+	}
 	contains(t, "Activity", get(t, s, "localhost:8686", "/activity").Body.String(), "starts empty each time")
 
 	doc := "/p/example/ledger/doc/roadmap"
-	contains(t, "the doc", get(t, s, "localhost:8686", doc+"?v=feature-pantry").Body.String(), `href="`+doc+`?diff=1&amp;v=feature-pantry"`)
-	contains(t, "its changes", get(t, s, "localhost:8686", doc+"?diff=1&v=feature-pantry").Body.String(), "<del>⬜</del><ins>✅ 2026-12-23</ins>")
-	contains(t, "a new doc", get(t, s, "localhost:8686", "/p/example/pantry/doc/readme?diff=1&v=feature-pantry").Body.String(), "new in this worktree")
+	contains(t, "the doc", get(t, s, "localhost:8686", doc+"?v=feature-certs").Body.String(), `href="`+doc+`?diff=1&amp;v=feature-certs"`)
+	contains(t, "its changes", get(t, s, "localhost:8686", doc+"?diff=1&v=feature-certs").Body.String(), "<del>⬜</del><ins>✅ 2026-12-23</ins>")
+	contains(t, "a new doc", get(t, s, "localhost:8686", "/p/example/certs/doc/readme?diff=1&v=feature-certs").Body.String(), "new in this worktree")
 	if b := get(t, s, "localhost:8686", doc).Body.String(); strings.Contains(b, "diff=1") {
 		t.Error("the main checkout's doc has no changes to offer")
 	}

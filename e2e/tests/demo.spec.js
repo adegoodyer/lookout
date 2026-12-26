@@ -12,12 +12,12 @@ test.describe.configure({ mode: "serial" });
 const dir = process.env.LIVE_DIR;
 const base = `http://127.0.0.1:${process.env.LIVE_PORT}`;
 const edits = [
-  ["porch", "2.2", "2027-01-16"],
+  ["wallboard", "2.2", "2027-01-16"],
   ["ledger", "1.2", "2027-01-17"],
-  ["porch", "2.3", "2027-01-18"],
-  ["porch", "3.1", "2027-01-19"],
-  ["porch", "2.4", "2027-01-20"],
-  ["porch", "3.2", "2027-01-22"],
+  ["wallboard", "2.3", "2027-01-18"],
+  ["wallboard", "3.1", "2027-01-19"],
+  ["wallboard", "2.4", "2027-01-20"],
+  ["wallboard", "3.2", "2027-01-22"],
 ];
 const doc = (project) => path.join(dir, "apps", project, "docs/03-roadmap.md");
 
@@ -33,12 +33,12 @@ test.afterAll(() => server?.kill("SIGTERM"));
 
 for (const scheme of ["light", "dark"]) {
   test(`demo, ${scheme}`, async ({ page }) => {
-    const before = new Map(["porch", "ledger"].map((p) => [p, readFileSync(doc(p), "utf8")]));
+    const before = new Map(["wallboard", "ledger"].map((p) => [p, readFileSync(doc(p), "utf8")]));
     const out = path.join(process.env.DEMO_FRAMES, scheme);
     mkdirSync(out, { recursive: true });
     await page.emulateMedia({ colorScheme: scheme });
     const stream = page.waitForResponse((r) => r.url().includes("/events"));
-    await page.goto(`${base}/p/example/porch/phases/map`);
+    await page.goto(`${base}/p/example/wallboard/phases/map`);
     await stream;
     const map = page.locator(".map[data-drawn]");
     await expect(map).toBeVisible();
@@ -46,22 +46,22 @@ for (const scheme of ["light", "dark"]) {
     await page.evaluate(() => {
       const strip = document.createElement("p");
       strip.id = "demo";
-      Object.assign(strip.style, { font: "400 15px var(--font-mono)", padding: "14px 18px", marginTop: "12px", border: "1px solid var(--c-line)", borderRadius: "12px", background: "var(--c-surface)", whiteSpace: "pre" });
+      Object.assign(strip.style, { font: "400 13px var(--font-mono)", padding: "8px 18px", marginTop: "12px", border: "1px solid var(--c-line)", borderRadius: "12px", background: "var(--c-surface)", whiteSpace: "pre" });
       strip.append(document.createElement("span"), document.createElement("span"));
-      strip.firstChild.style.color = "var(--c-dim)";
-      Object.assign(strip.style, { position: "absolute", top: "0", left: "50%", transform: "translateX(-50%)", zIndex: "2" });
+      Object.assign(strip.firstChild.style, { color: "var(--c-dim)", display: "block" }); // on a line of its own: a long row would cover the buttons
+      Object.assign(strip.style, { position: "absolute", top: "0", right: "104px", zIndex: "2" });
       document.querySelector(".map").after(strip);
       document.getElementById("map-key").open = false;
     });
     const say = (file, row) =>
       page.locator("#demo").evaluate((el, [f, r]) => {
         el.children[0].textContent = f;
-        el.children[1].textContent = r;
+        el.children[1].textContent = r.trimStart();
       }, [file, row]);
 
     // the last run's edits have been put back, but the page may have been drawn just before that
     const drawn = () => map.evaluate((el) => JSON.stringify(el._cyreg.cy.nodes().map((n) => n.data("label"))));
-    await expect.poll(drawn, { timeout: 5000 }).toMatch(/2\.2 birthdays\\nto do/);
+    await expect.poll(drawn, { timeout: 5000 }).toMatch(/2\.2 on-call rota\\nto do/);
     await page.click("[data-map=fit]");
 
     let frame = 0;
@@ -73,7 +73,7 @@ for (const scheme of ["light", "dark"]) {
     };
 
     try {
-      await say("apps/porch/docs/03-roadmap.md", "   phase 2 is in progress");
+      await say("apps/wallboard/docs/03-roadmap.md", "   phase 2 is in progress");
       await shoot(2000);
       for (const [project, id, date] of edits) {
         const text = readFileSync(doc(project), "utf8");

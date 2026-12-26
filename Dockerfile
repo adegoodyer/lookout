@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
       -ldflags "-s -w -X main.release=${RELEASE} -X main.commit=${COMMIT}" -o /out/overwatch ./cmd/overwatch
 
-# runtime: distroless static, non-root by default - no shell, no package manager; nothing is written to disk.
+# runtime: distroless static, non-root by default - no shell, no package manager; the only writes are to OVERWATCH_STATE_DIR, when set.
 # Compose runs it as your own uid instead, so it can read repos only you can read.
 FROM gcr.io/distroless/static-debian12:nonroot
 

@@ -22,7 +22,7 @@
           "title": "the accounts page",
           "done": true,
           "done_on": "2027-01-04",
-          "description": "Lists each account with its balance. Criteria: 1.1",
+          "description": "Lists each account with its cost. Criteria: 1.1",
           "links": [
             {
               "name": "Roadmap step 1.1",
@@ -32,9 +32,9 @@
         },
         {
           "id": "step:1.2",
-          "title": "CSV import for the five banks",
+          "title": "CSV import for the five providers",
           "done": true,
-          "description": "Reads a bank's file and shows what it found before saving.\n\nCriteria: 1.2",
+          "description": "Reads a provider's file and shows what it found before saving.\n\nCriteria: 1.2",
           "links": [
             {
               "name": "Roadmap step 1.2",
@@ -50,7 +50,7 @@
           "checklist": [
             {
               "id": "uat:1.1",
-              "text": "Every account shows its balance",
+              "text": "Every account shows its cost",
               "done": true
             },
             {

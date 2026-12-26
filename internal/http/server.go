@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -24,6 +25,7 @@ import (
 	"github.com/adegoodyer/overwatch/internal/board"
 	"github.com/adegoodyer/overwatch/internal/boardsync"
 	"github.com/adegoodyer/overwatch/internal/hosts"
+	"github.com/adegoodyer/overwatch/internal/repoconfig"
 	"github.com/adegoodyer/overwatch/internal/repos"
 	"github.com/adegoodyer/overwatch/internal/version"
 	"github.com/adegoodyer/overwatch/web"
@@ -35,15 +37,26 @@ type Options struct {
 	Log          *slog.Logger
 	AllowedHosts hosts.List
 	Footer       string
-	Token        string       // the access token; empty means none is asked for
-	Boards       Boards       // the board the pages show
-	Images       Images       // the images docs show - nil serves none
-	Statuses     []string     // the vocabulary's statuses, in order, for sorting
-	Yours        string       // the word that marks a step as the reader's own
-	RepoInfo     []RepoInfo   // the config's repos, for About
-	Targets      []TargetInfo // the config's sync targets, for About
-	Sync         Syncs        // the board-sync service - nil when no target is configured
-	Web          fs.FS        // templates and static files - web.FS when nil
+	Token        string                  // the access token; empty means none is asked for
+	Boards       Boards                  // the board the pages show
+	Images       Images                  // the images docs show - nil serves none
+	LinkLabel    func(url string) string // what the site a link to a file goes to is called; nil goes by its host
+	Statuses     []string                // the vocabulary's statuses, in order, for sorting
+	Yours        string                  // the word that marks a step as the reader's own
+	RepoInfo     []RepoInfo              // the config's repos, for About
+	Targets      []TargetInfo            // the config's sync targets, for About
+	Sync         Syncs                   // the board-sync service - nil when no target is configured
+	Sessions     Sessions                // the running sessions - nil when no directory is configured
+	Prompts      Prompts                 // the permission prompts to answer - nil leaves them to Claude Code
+	Web          fs.FS                   // templates and static files - web.FS when nil
+}
+
+// site names where a link to a file goes, for "Open on GitHub".
+func (o Options) site(url string) string {
+	if o.LinkLabel != nil {
+		return o.LinkLabel(url)
+	}
+	return repoconfig.HostLabel(url)
 }
 
 // Server is the app's handler plus the shutdown state /readyz reports.
@@ -71,6 +84,9 @@ func New(o Options) (*Server, error) {
 	if o.Log == nil || len(o.AllowedHosts) == 0 || o.Boards == nil {
 		return nil, errors.New("http: no logger, allowed hosts or board")
 	}
+	if o.Prompts != nil && o.Token == "" {
+		return nil, errors.New("http: answering permission prompts needs an access token")
+	}
 	if o.Web == nil {
 		o.Web = web.FS
 	}
@@ -78,7 +94,7 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	pages, err := parsePages(o.Web, template.FuncMap{"asset": a.path})
+	pages, err := parsePages(o.Web, template.FuncMap{"asset": a.path, "site": o.site})
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +112,8 @@ func New(o Options) (*Server, error) {
 	reg := s.metrics()
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", s.yours)
+	mux.HandleFunc("GET /{$}", s.home)
+	mux.HandleFunc("GET /steps", s.yours)
 	mux.HandleFunc("GET /projects", s.index)
 	mux.HandleFunc("GET /p/{repo}/{project}", s.project)
 	mux.HandleFunc("GET /p/{repo}/{project}/decisions", s.decisions)
@@ -109,12 +126,14 @@ func New(o Options) (*Server, error) {
 		mux.HandleFunc("POST /p/{repo}/{project}/sync", s.syncAction(boardsync.Sync))
 		mux.HandleFunc("POST /p/{repo}/{project}/unbind", s.syncAction(boardsync.Unbind))
 	}
+	mux.HandleFunc("GET /roadmaps", s.roadmaps)
+	mux.HandleFunc("GET /roadmaps/{repo}/{project}", s.roadmaps)
 	mux.HandleFunc("GET /phases", s.portfolioList)
 	mux.HandleFunc("GET /phases/map", s.portfolioMap)
 	mux.HandleFunc("GET /graph.json", s.portfolioGraph)
 	mux.HandleFunc("GET /worktrees", s.worktrees)
 	mux.HandleFunc("GET /activity", s.activity)
-	mux.Handle("GET /yours", http.RedirectHandler("/", http.StatusMovedPermanently)) // where it was up to v0.6
+	mux.Handle("GET /yours", http.RedirectHandler("/steps", http.StatusMovedPermanently)) // where it was up to v0.6
 	// where the map and the list were up to v0.7
 	for old, now := range map[string]string{"map": "phases/map", "list": "phases"} {
 		mux.HandleFunc("GET /"+old, movedTo(old, now))
@@ -125,6 +144,13 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /events", s.events)
 	mux.HandleFunc("GET /about", s.about)
 	mux.HandleFunc("GET /settings", s.settings)
+	mux.HandleFunc("POST /settings/activity", s.keepActivity)
+	if o.Sessions != nil {
+		mux.HandleFunc("POST /sessions/{id}/dismiss", s.dismiss)
+	}
+	if o.Prompts != nil {
+		mux.HandleFunc("POST /prompts/{id}", s.answer)
+	}
 	mux.HandleFunc("GET /signin", s.signinForm)
 	mux.HandleFunc("POST /signin", s.signin)
 	mux.HandleFunc("POST /signout", s.signout)
@@ -194,17 +220,20 @@ func (s *Server) metrics() *prometheus.Registry {
 
 type page struct {
 	Title   string
+	Count   int // how many things wait for the reader, before the title
 	Footer  string
 	Version version.Info
 	Data    any
 	CSRF    string // for every form
+	Polls   bool   // changes are found by looking rather than by file events
 	Live    string // where the board was when a live page was made; empty for a page that never changes
 	Canvas  bool   // the page is a map that fills the window: no footer, no scrolling
+	Runs    bool   // the home page is the running sessions
 	Auth    bool   // a token is asked for, so there is a sign-out
 }
 
 func (s *Server) page(title string) page {
-	return page{Title: title, Footer: s.opts.Footer, Version: s.opts.Version, CSRF: s.csrf, Auth: s.auth != nil}
+	return page{Title: title, Footer: s.opts.Footer, Version: s.opts.Version, CSRF: s.csrf, Runs: s.opts.Sessions != nil, Auth: s.auth != nil}
 }
 
 // livePage is a page that keeps itself up to date. It must be made before the board is read: a change in between then
@@ -212,11 +241,38 @@ func (s *Server) page(title string) page {
 func (s *Server) livePage(title string) page {
 	p := s.page(title)
 	p.Live = s.position()
+	p.Polls = s.opts.Boards.Notice() != ""
 	return p
 }
 
 func (s *Server) settings(w http.ResponseWriter, _ *http.Request) {
-	s.render(w, "settings", s.page("Settings"))
+	p := s.page("Settings")
+	days, saved := s.opts.Boards.KeepDays()
+	p.Data = struct {
+		Days     int
+		Saved    bool
+		Choices  []int
+		Sessions bool
+	}{days, saved, board.KeepChoices, s.opts.Sessions != nil}
+	s.render(w, "settings", p)
+}
+
+// keepActivity changes how long the activity is kept, for everyone who opens this Overwatch.
+func (s *Server) keepActivity(w http.ResponseWriter, r *http.Request) {
+	if !s.formOK(w, r) {
+		return
+	}
+	days, err := strconv.Atoi(r.PostForm.Get("days"))
+	if _, saved := s.opts.Boards.KeepDays(); err != nil || !saved || !slices.Contains(board.KeepChoices, days) {
+		http.Error(w, "that isn't one of the choices", http.StatusBadRequest)
+		return
+	}
+	if err := s.opts.Boards.SetKeepDays(days); err != nil {
+		s.opts.Log.Error("the activity setting couldn't be saved", "error", err.Error())
+		http.Error(w, "the setting couldn't be saved - see Overwatch's log", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/settings#activity", http.StatusSeeOther)
 }
 
 // parsePages parses each page template with the layout, as a set of its own - every page defines "content".

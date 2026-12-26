@@ -32,11 +32,11 @@ func findings(cfg *repoconfig.Config, project string) map[string][]checks.Findin
 	return out
 }
 
-// Every rule finds its case in the example repo's parcel, at the right line, and ledger, whose docs are in order but
+// Every rule finds its case in the example repo's rollouts, at the right line, and ledger, whose docs are in order but
 // for one undecided decision and one open question, sets off nothing else (UAT 3.5).
 func TestEveryRuleFindsItsCase(t *testing.T) {
 	_, cfg := exampleRepo(t)
-	got := findings(cfg, "parcel")
+	got := findings(cfg, "rollouts")
 	for rule, want := range map[string]struct {
 		line int
 		text string
@@ -48,7 +48,7 @@ func TestEveryRuleFindsItsCase(t *testing.T) {
 		"duplicate-ids":         {10, "step 1.2 is on line 9 as well as line 10"},
 		"uat-refs":              {9, "criterion 1.9"},
 		"needs-refs":            {10, "needs 1.7"},
-		"internal-links":        {7, "adr/0004-carrier-adapters.md points at nothing"},
+		"internal-links":        {7, "adr/0004-cluster-adapters.md points at nothing"},
 		"design-gate-questions": {12, "question 1"},
 		"live-uat-ticked":       {3, "Tracking has 1 of 3"},
 		"step-date":             {9, "step 1.2"},
@@ -58,7 +58,7 @@ func TestEveryRuleFindsItsCase(t *testing.T) {
 		}
 	}
 	for _, r := range checks.Rules {
-		if r.Name != "status-behind" && len(got[r.Name]) == 0 { // parcel is live, so its status can't be behind - checks has that test
+		if r.Name != "status-behind" && len(got[r.Name]) == 0 { // rollouts is live, so its status can't be behind - checks has that test
 			t.Errorf("%s has no case in the example repo", r.Name)
 		}
 	}
@@ -75,7 +75,7 @@ func TestEveryRuleFindsItsCase(t *testing.T) {
 func TestDisableAndSeverity(t *testing.T) {
 	_, cfg := exampleRepo(t)
 	cfg.Checks = repoconfig.Checks{Disable: []string{"step-date"}, Severity: map[string]string{"uat-refs": "info"}}
-	got := findings(cfg, "parcel")
+	got := findings(cfg, "rollouts")
 	if len(got["step-date"]) != 0 {
 		t.Error("a disabled rule reported")
 	}
@@ -97,14 +97,14 @@ func TestLinks(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.MkdirAll(filepath.Join(root, "apps/pantry/src"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "apps/certs/src"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	write("guide.md", "# Guide\n\n## Set-up & café `x_y`\n\n<a id=\"here\"></a>\n")
-	write("apps/pantry/README.md", "# pantry\n\nStatus: **live**\n\n[ok](../../guide.md#set-up--café-x_y) [ok](../../guide.md#here) [ok](/guide.md) [ok](docs) [ok](#pantry)\n"+
+	write("apps/certs/README.md", "# certs\n\nStatus: **live**\n\n[ok](../../guide.md#set-up--café-x_y) [ok](../../guide.md#here) [ok](/guide.md) [ok](docs) [ok](#certs)\n"+
 		"[ok](src/main.go) [ok](https://example.com/x) `[no](nowhere.md)`\n\n[bad](nowhere.md)\n\n[bad](../../guide.md#nope)\n\n[bad](../../../out.md)\n")
 	var got []string
-	for _, f := range findings(cfg, "pantry")["internal-links"] {
+	for _, f := range findings(cfg, "certs")["internal-links"] {
 		got = append(got, f.Text)
 	}
 	want := []string{"nowhere.md points at nothing", "../../guide.md#nope names a heading that isn't there", "../../../out.md points outside the repo"}

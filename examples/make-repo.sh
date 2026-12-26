@@ -29,6 +29,7 @@ repos:
     projects: apps/*
     links:
       file: https://example.com/you/example/blob/master/{path}#L{line}
+      label: GitHub
 footer: "An example overwatch"
 YAML
 echo "example repo: $dest (config: $dest/overwatch.yaml)"

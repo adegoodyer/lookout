@@ -6,6 +6,13 @@ test.skip(!process.env.SCREENSHOTS, "set SCREENSHOTS=1 to retake the README's sc
 test.use({ viewport: { width: 1360, height: 560 }, deviceScaleFactor: 2 });
 
 for (const scheme of ["light", "dark"]) {
+  test(`sessions, ${scheme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 560 });
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/");
+    await page.waitForTimeout(1500); // the timeline's bars grow into place
+    await page.screenshot({ path: `../docs/images/sessions-${scheme}.png` });
+  });
   test(`overview, ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/projects");

@@ -95,7 +95,7 @@ func (s *Server) checkPost(next http.Handler) http.Handler {
 
 // formOK parses a small form and checks its CSRF token.
 func (s *Server) formOK(w http.ResponseWriter, r *http.Request) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "the form is too large or malformed", http.StatusBadRequest)
 		return false

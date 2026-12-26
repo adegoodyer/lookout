@@ -29,11 +29,15 @@ type Live struct {
 	poll time.Duration // 0: file events
 	add  func(w *fsnotify.Watcher, dir string) error
 
+	saving sync.Mutex // one save at a time
+
 	mu      sync.Mutex
 	cur     *Board
 	seq     uint64 // goes up with each board that differs from the last
 	feed    []Event
 	lastID  uint64
+	path    string // where the feed is saved; empty keeps it in memory only
+	days    int    // how long events are kept, 0 for no limit
 	notice  string // why it polls, for the pages
 	waiting map[chan struct{}]bool
 	watched uint64 // file events received
@@ -131,15 +135,26 @@ func (l *Live) rebuild() {
 	fresh := l.bl.changes(old, b)
 	differs := len(fresh) > 0 || !same(old, b)
 	l.mu.Lock()
-	defer l.mu.Unlock()
 	l.cur = b
-	if !differs {
-		return
+	most := MaxEvents
+	if l.path != "" {
+		most = MaxKept
 	}
-	l.seq++
-	l.feed = addEvents(l.feed, fresh, &l.lastID)
-	l.tell()
-	l.log.Info("board changed", "events", len(fresh), "ms", b.Took.Milliseconds())
+	l.feed = addEvents(l.feed, fresh, &l.lastID, most)
+	expired := l.expire(b.Built)
+	if differs || expired {
+		l.seq++
+		l.tell()
+	}
+	l.mu.Unlock()
+	if len(fresh) > 0 || expired {
+		if err := l.save(); err != nil {
+			l.log.Error("the activity couldn't be saved", "error", err.Error())
+		}
+	}
+	if differs {
+		l.log.Info("board changed", "events", len(fresh), "ms", b.Took.Milliseconds())
+	}
 }
 
 // same is whether two boards would show the same pages.

@@ -253,5 +253,7 @@ func (b boards) Events() []board.Event                { return nil }
 func (b boards) Notice() string                       { return "" }
 func (b boards) Subscribe() (<-chan struct{}, func()) { return nil, func() {} }
 func (b boards) Counts() (uint64, uint64)             { return 0, 0 }
+func (b boards) KeepDays() (int, bool)                { return 0, false }
+func (b boards) SetKeepDays(int) error                { return nil }
 
 func emptyBoard() boards { return boards{b: &board.Board{Built: time.Now()}} }

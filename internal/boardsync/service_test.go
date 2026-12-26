@@ -27,7 +27,7 @@ const (
 ## Phase 1 - Import
 | ✓ | # | Step | UAT |
 | - | - | ---- | --- |
-| ✅ 2027-01-04 | 1.1 | **the accounts page**: each account with its balance | 1.1 |
+| ✅ 2027-01-04 | 1.1 | **the accounts page**: each account with its cost | 1.1 |
 | ⬜ | 1.2 | CSV import | - |
 `
 	uat = `# Tests
@@ -35,7 +35,7 @@ const (
 ## 1 - Import
 | ✓ | # | Criterion |
 | - | - | --------- |
-| ✅ 2027-01-05 | 1.1 | Every account shows its balance |
+| ✅ 2027-01-05 | 1.1 | Every account shows its cost |
 | ⬜ | 1.2 | A file imports |
 
 ## Cross-Cutting
@@ -43,14 +43,14 @@ const (
 | - | - | --------- |
 | N/A | X.1 | Works offline |
 `
-	spec = "# Spec\n\n## Open Questions\n| # | Question | Answer |\n| - | - | - |\n| 1 | Which banks? | |\n"
+	spec = "# Spec\n\n## Open Questions\n| # | Question | Answer |\n| - | - | - |\n| 1 | Which providers? | |\n"
 )
 
 func view(roadmap, spec, adr string) *board.View {
 	v := &board.View{Checkout: board.MainCheckout, Branch: "main", Roadmap: docs.ParseRoadmap([]byte(roadmap), repoconfig.DefaultVocabulary),
-		UAT: docs.ParseUAT([]byte(uat), repoconfig.DefaultVocabulary), Spec: docs.ParseSpec([]byte(spec))}
+		UAT: docs.ParseUAT([]byte(uat), repoconfig.DefaultVocabulary), Spec: docs.ParseSpec([]byte(spec), repoconfig.DefaultVocabulary, docs.Place{Rel: "docs/01-specification.md", Records: "docs/adr/*.md"})}
 	v.Docs = []*board.Doc{{Key: "roadmap", Kind: "roadmap", Rel: "docs/03-roadmap.md"},
-		{Key: "adr-0003", Kind: "adr", ADR: &docs.ADR{Number: 3, Title: "Keep amounts in pence", Status: adr}}}
+		{Key: "adr-0003", Kind: "adr", ADR: &docs.ADR{Number: 3, Title: "Keep amounts in cents", Status: adr}}}
 	return v
 }
 
@@ -206,14 +206,14 @@ func TestExport(t *testing.T) {
 			got = append(got, fmt.Sprintf("%s | %s | %v %s", c.ID, c.Title, c.Done, c.DoneOn))
 		}
 	}
-	want := []string{"# Decisions", "adr:0003 | 0003 - Keep amounts in pence | false ", "# Questions", "question:1 | Which banks? | false ",
+	want := []string{"# Decisions", "adr:0003 | 0003 - Keep amounts in cents | false ", "# Questions", "question:1 | Which providers? | false ",
 		"# Phase 1 - Import", "step:1.1 | the accounts page | true 2027-01-04", "step:1.2 | CSV import | false ", "acceptance:1 | Phase 1 - acceptance | false ",
 		"# Acceptance", "acceptance:X | Cross-Cutting - acceptance | true "}
 	if b.Board.Title != "ledger" || !slices.Equal(got, want) {
 		t.Errorf("board %q\n%s\nwant\n%s", b.Board.Title, strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 	c, _ := r.target.card("step:1.1")
-	if c.Description != "the accounts page: each account with its balance\n\nCriteria: 1.1" || c.Links[0].URL != "http://127.0.0.1:8686/p/home/ledger#step-1.1" {
+	if c.Description != "the accounts page: each account with its cost\n\nCriteria: 1.1" || c.Links[0].URL != "http://127.0.0.1:8686/p/home/ledger#step-1.1" {
 		t.Errorf("step 1.1: %+v", c)
 	}
 	if c, _ := r.target.card("acceptance:1"); len(c.Checklist) != 2 || !c.Checklist[0].Done || c.Checklist[1].Done || c.Checklist[0].ID != "uat:1.1" {
@@ -225,7 +225,7 @@ func TestExport(t *testing.T) {
 func TestFollows(t *testing.T) {
 	r := newRig(t)
 	r.export()
-	r.boards.set(view(strings.Replace(roadmap, "| ⬜ | 1.2", "| ✅ 2027-01-06 | 1.2", 1), strings.Replace(spec, "Which banks? | |", "~~Which banks?~~ | closed: all |", 1), "accepted"))
+	r.boards.set(view(strings.Replace(roadmap, "| ⬜ | 1.2", "| ✅ 2027-01-06 | 1.2", 1), strings.Replace(spec, "Which providers? | |", "~~Which providers?~~ | closed: all |", 1), "accepted"))
 	r.until("step 1.2 done", func() bool { c, _ := r.target.card("step:1.2"); return c.Done && c.DoneOn == "2027-01-06" })
 	for _, id := range []string{"adr:0003", "question:1"} {
 		if _, archived := r.target.card(id); !archived {
@@ -390,7 +390,7 @@ func TestToken(t *testing.T) {
 	}
 	r.s.Ask("hub", "home", "ledger", Sync)
 	r.until("no file", func() bool { return strings.Contains(r.status().Problem, "can't read the token file") })
-	for _, never := range []string{token, "revoked-secret", "Which banks", "accounts page", r.token} {
+	for _, never := range []string{token, "revoked-secret", "Which providers", "accounts page", r.token} {
 		if strings.Contains(r.log.String(), never) {
 			t.Errorf("the log has %q:\n%s", never, r.log)
 		}

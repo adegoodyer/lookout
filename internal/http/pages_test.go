@@ -39,7 +39,7 @@ func pagesServer(t *testing.T) (*Server, string) {
 	writeTo(t, filepath.Join(root, "apps/ledger/docs/adr/0004-diagram.md"), "# 0004 - The architecture\n\n- Status: proposed\n\n<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"../diagrams/arch-dark.svg\">\n  <img alt=\"The architecture\" src=\"../diagrams/arch-light.svg\">\n</picture>\n\nSee the [roadmap](../03-roadmap.md#design).\n")
 	writeTo(t, filepath.Join(root, "apps/ledger/docs/diagrams/arch-light.svg"), `<svg xmlns="http://www.w3.org/2000/svg"/>`)
 	writeTo(t, filepath.Join(root, "apps/ledger/docs/diagrams/arch-dark.svg"), `<svg xmlns="http://www.w3.org/2000/svg"/>`)
-	writeTo(t, filepath.Join(root, "apps/pantry/README.md"), "# pantry\n\nStatus: **live** - since May\n")
+	writeTo(t, filepath.Join(root, "apps/certs/README.md"), "# certs\n\nStatus: **live** - since May\n")
 	cfg := &repoconfig.Config{Vocabulary: repoconfig.DefaultVocabulary, Repos: []repoconfig.Repo{{Name: "example", Path: root,
 		DefaultBranch: "master", Projects: "apps/*", Docs: repoconfig.DefaultDocs,
 		FileLink: "https://example.com/you/example/blob/master/{path}#L{line}"}}}
@@ -82,7 +82,7 @@ func TestOverview(t *testing.T) {
 	}
 	body := w.Body.String()
 	contains(t, "the overview", body,
-		`href="/p/example/ledger"`, `href="/p/example/pantry"`,
+		`href="/p/example/ledger"`, `href="/p/example/certs"`,
 		`<span class="pill s-building">building</span>`, `<span class="pill s-live">live</span>`,
 		"3 / 5",  // roadmap steps done, the fixture's own count
 		"4 / 7",  // criteria ticked, N/A counted
@@ -90,7 +90,7 @@ func TestOverview(t *testing.T) {
 		"1 proposed")
 	// filtered by status: only the live one
 	body = get(t, s, "localhost:8686", "/projects?status=live").Body.String()
-	if strings.Contains(body, `href="/p/example/ledger"`) || !strings.Contains(body, `href="/p/example/pantry"`) || !strings.Contains(body, "1 of 2 shown") {
+	if strings.Contains(body, `href="/p/example/ledger"`) || !strings.Contains(body, `href="/p/example/certs"`) || !strings.Contains(body, "1 of 2 shown") {
 		t.Error("the status filter didn't filter")
 	}
 }
@@ -134,10 +134,10 @@ func TestDocPage(t *testing.T) {
 func TestUnreadableNoted(t *testing.T) {
 	s, root := pagesServer(t)
 	_ = s
-	writeTo(t, filepath.Join(root, "apps/pantry/README.md"), "# pantry\n\nStatus: **paused**\n")
+	writeTo(t, filepath.Join(root, "apps/certs/README.md"), "# certs\n\nStatus: **paused**\n")
 	// a fresh server builds its board from the changed file
 	s, _ = pagesServerAt(t, root)
-	body := get(t, s, "localhost:8686", "/p/example/pantry/doc/readme").Body.String()
+	body := get(t, s, "localhost:8686", "/p/example/certs/doc/readme").Body.String()
 	contains(t, "the README page", body, "Couldn't read 1 part of this doc", `line 3: status &#34;paused&#34; isn&#39;t one of`, "Status: <strong>paused</strong>")
 }
 
@@ -164,5 +164,17 @@ func TestAboutAndNotFound(t *testing.T) {
 	w := get(t, s, "localhost:8686", "/no/such/page")
 	if w.Code != 404 || !strings.Contains(w.Body.String(), "Back to the projects") || !strings.Contains(w.Body.String(), "Overwatch · test") {
 		t.Errorf("404: %d", w.Code)
+	}
+}
+
+func TestRoadmaps(t *testing.T) {
+	s := worktreeServer(t)
+	page := get(t, s, "localhost:8686", "/roadmaps/example/ledger").Body.String()
+	contains(t, "a chosen roadmap", page, `<title>Roadmaps - Overwatch</title>`, `href="/roadmaps/example/ledger" aria-current="true"`, `aria-label="Roadmap of ledger"`)
+	if w := get(t, s, "localhost:8686", "/roadmaps/example/nothing"); w.Code != 404 {
+		t.Errorf("a project that isn't there: %d", w.Code)
+	}
+	if w := get(t, s, "localhost:8686", "/roadmaps/example/ledger?v=gone"); w.Code != 200 {
+		t.Errorf("a worktree that has gone: %d", w.Code)
 	}
 }

@@ -1,15 +1,15 @@
-# 0002 - Imports from bank CSV files
+# 0002 - Imports from billing CSV files
 
 - Status: proposed
 
 ## Context
-Typing every transaction is the reason the last spreadsheet stopped being used.
+Typing in every charge is the reason the last spreadsheet stopped being used.
 
 ## Decision
-Import the CSV each bank exports, with a small parser per bank.
+Import the CSV each provider exports, with a small parser per provider.
 
 ## Considered
-- An open-banking service - an account with a third party for a household tool.
+- Each provider's billing API - another set of credentials to keep for every account.
 
 ## Consequences
-A bank that changes its format breaks its import until the parser changes.
+A provider that changes its format breaks its import until the parser changes.

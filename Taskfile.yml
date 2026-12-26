@@ -27,6 +27,7 @@ tasks:
     desc: Run the tests with the race detector
     cmds:
       - go test -race ./...
+      - python3 -m unittest discover hooks
 
   lint:
     desc: Check formatting, go vet, golangci-lint and that go.mod is tidy

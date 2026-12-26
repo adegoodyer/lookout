@@ -31,6 +31,13 @@ type Config struct {
 	Token string
 	// URL is the address you open overwatch at, OVERWATCH_URL - for the links on synced cards. A container can't know it.
 	URL string
+	// SessionsDir is where the Claude Code hook writes, OVERWATCH_SESSIONS_DIR - empty leaves the sessions out.
+	SessionsDir string
+	// PromptsDir is where the hook asks for permissions and reads the answers, OVERWATCH_PROMPTS_DIR - empty leaves
+	// them to Claude Code. It needs a token: whoever opens the page can let a command run.
+	PromptsDir string
+	// StateDir is where the activity and its settings are saved, OVERWATCH_STATE_DIR - empty keeps them in memory.
+	StateDir string
 }
 
 // minToken is the shortest token overwatch accepts: long enough that guessing it over the network isn't a plan.
@@ -60,6 +67,8 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, fmt.Errorf("OVERWATCH_ALLOWED_HOSTS: %w", err)
 	}
 	c.ConfigFile = getenv("OVERWATCH_CONFIG")
+	c.SessionsDir = getenv("OVERWATCH_SESSIONS_DIR")
+	c.StateDir = getenv("OVERWATCH_STATE_DIR")
 	if v := getenv("OVERWATCH_POLL_INTERVAL"); v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil || (d != 0 && (d < minPoll || d > maxPoll)) {
@@ -81,6 +90,14 @@ func Load(getenv func(string) string) (Config, error) {
 	// another machine reaching overwatch must give a token (UAT 1.12)
 	if wide := l.NonLoopback(); len(wide) > 0 && c.Token == "" {
 		return Config{}, fmt.Errorf("OVERWATCH_ALLOWED_HOSTS: %s would let other machines reach overwatch, which needs an access token - set OVERWATCH_TOKEN_FILE to a file holding one", strings.Join(wide, ", "))
+	}
+	if c.PromptsDir = getenv("OVERWATCH_PROMPTS_DIR"); c.PromptsDir != "" {
+		if c.Token == "" {
+			return Config{}, fmt.Errorf("OVERWATCH_PROMPTS_DIR lets whoever opens Overwatch approve commands, which needs an access token - set OVERWATCH_TOKEN_FILE to a file holding one")
+		}
+		if c.SessionsDir == "" {
+			return Config{}, fmt.Errorf("OVERWATCH_PROMPTS_DIR needs OVERWATCH_SESSIONS_DIR: the prompts show with their sessions")
+		}
 	}
 	c.AllowedHosts = l
 	if v := getenv("OVERWATCH_URL"); v != "" {

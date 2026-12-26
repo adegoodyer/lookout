@@ -14,7 +14,7 @@
 {{define "content"}}{{with .Data}}
 <div class="list-head">
   <h1 class="page-title">Projects</h1>
-  <p class="font-mono text-[0.75rem] text-dim">{{if .Filters}}{{.Shown}} of {{.Total}} shown{{else}}{{.Total}}{{end}}</p>
+  <p class="font-ui text-[0.8rem] text-dim">{{if .Filters}}{{.Shown}} of {{.Total}} shown{{else}}{{.Total}}{{end}}</p>
   {{if .Repo}}<a class="chip" href="{{.Link "repo" ""}}">repo: {{.Repo}} <span aria-hidden="true">×</span><span class="sr-only">- remove this filter</span></a>{{end}}
   {{if .Status}}<a class="chip" href="{{.Link "status" ""}}">status: {{.Status}} <span aria-hidden="true">×</span><span class="sr-only">- remove this filter</span></a>{{end}}
   {{if .Warned}}<a class="chip" href="{{.Link "checks" ""}}">with warnings <span aria-hidden="true">×</span><span class="sr-only">- remove this filter</span></a>{{end}}
@@ -44,12 +44,14 @@
 
 {{if not .Shown}}<p class="panel mt-4 px-4 py-3.5">No projects match - <a href="/projects">show all</a>.</p>{{end}}
 {{if .Rows}}<div class="panel mt-4">
+<div class="panel-h"><h2 id="tracked-h">With a plan</h2><span class="count">{{len .Rows}}</span></div>
+<p class="panel-note">Something you are building or running, whose docs have a status, a roadmap or acceptance tests. Overwatch follows its progress from those.</p>
 <table class="board cards projects">
   {{template "heads" .Cols}}
   <tbody>
   {{range .Rows}}{{$p := .P}}{{$q := ""}}{{if .V.Worktree}}{{$q = printf "?v=%s" (qesc .V.Checkout)}}{{end}}<tr class="row-link">
     {{template "row-name" .}}
-    <td data-label="Status"{{if not .S.Status}} class="nil"{{end}}>{{if .S.Status}}<span class="pill s-{{.S.Status}}">{{.S.Status}}</span>{{else}}{{template "nil" "no status"}}{{end}}</td>
+    <td data-label="Status"{{if not .S.Status}} class="nil"{{end}}>{{if .S.Status}}<span class="pill s-{{.S.Stage}}">{{.S.Status}}</span>{{else}}{{template "nil" "no status"}}{{end}}</td>
     <td data-label="Phase"{{if not .S.StepsTotal}} class="nil"{{end}}>{{if .S.PhaseID}}{{with phaseid .S.PhaseID}}<span class="font-mono text-[0.78rem] text-dim">{{.}}</span> {{end}}{{.S.PhaseTitle}}{{with .S.Next}}
       <a class="next-step" title="{{.Short}}" href="/p/{{esc $p.Repo}}/{{esc $p.Name}}{{$q}}#{{.Anchor}}"><span>{{with .Label}}<span class="item-id">{{.}}</span> {{end}}{{if .Yours}}<b>yours</b> {{end}}{{.Short}}</span></a>{{end}}{{else if .S.StepsTotal}}<span class="text-dim">all steps done</span>{{else}}{{template "nil" "no roadmap"}}{{end}}</td>
     <td data-label="Steps"{{if not .S.StepsTotal}} class="nil"{{end}}>{{if .S.StepsTotal}}{{pie .S.StepsDone .S.StepsTotal "steps done"}}{{else}}{{template "nil" "no steps"}}{{end}}</td>
@@ -64,7 +66,8 @@
 
 {{if .Others}}<section class="mt-6" aria-labelledby="others-h">
 <div class="panel">
-<div class="panel-h"><h2 id="others-h">Other projects</h2><p class="text-[0.8rem] text-dim">no status, roadmap or acceptance tests</p></div>
+<div class="panel-h"><h2 id="others-h">Without a plan</h2><span class="count">{{len .Others}}</span></div>
+<p class="panel-note">A repo or folder with a README or decision records but no status, roadmap or acceptance tests, so there is no progress to show. It is often a finished tool, or the code of a project whose plan is kept in another repo. Give it a roadmap and it moves up.</p>
 <table class="board cards others">
   {{template "heads" .OtherCols}}
   <tbody>

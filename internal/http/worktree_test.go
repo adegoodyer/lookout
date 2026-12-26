@@ -39,18 +39,18 @@ func worktreeServer(t *testing.T) *Server {
 	run(root, "init", "-q")
 	run(root, "add", ".")
 	run(root, "commit", "-q", "-m", "base")
-	run(root, "worktree", "add", "-q", "-b", "feature/pantry", ".worktrees/feature-pantry")
-	wt := filepath.Join(root, ".worktrees/feature-pantry")
+	run(root, "worktree", "add", "-q", "-b", "feature/certs", ".worktrees/feature-certs")
+	wt := filepath.Join(root, ".worktrees/feature-certs")
 	writeTo(t, filepath.Join(wt, "apps/ledger/docs/03-roadmap.md"), "# Roadmap\n\n## Phase 1 - A\n| ✓ | # | Step |\n| - | - | ---- |\n| ✅ 2026-12-23 | 1.1 | a |\n")
-	writeTo(t, filepath.Join(wt, "apps/pantry/README.md"), "# pantry\n\nStatus: **specification**\n")
-	writeTo(t, filepath.Join(other, "README.md"), "# tally\n\nA score keeper.\n")
+	writeTo(t, filepath.Join(wt, "apps/certs/README.md"), "# certs\n\nStatus: **specification**\n")
+	writeTo(t, filepath.Join(other, "README.md"), "# drills\n\nA log of restore drills.\n")
 	run(other, "init", "-q")
 	run(other, "add", ".")
 	run(other, "commit", "-q", "-m", "base")
 
 	cfg := &repoconfig.Config{Vocabulary: repoconfig.DefaultVocabulary, Repos: []repoconfig.Repo{
 		{Name: "example", Path: root, DefaultBranch: "master", Worktrees: ".worktrees/*", Projects: "apps/*", Docs: repoconfig.DefaultDocs},
-		{Name: "tally", Path: other, DefaultBranch: "master", Projects: ".", Docs: repoconfig.DefaultDocs},
+		{Name: "drills", Path: other, DefaultBranch: "master", Projects: ".", Docs: repoconfig.DefaultDocs},
 	}}
 	live := board.NewLive(cfg, 0, slog.New(slog.DiscardHandler))
 	allowed, _ := hosts.Parse(hosts.DefaultAllowed)
@@ -66,14 +66,14 @@ func worktreeServer(t *testing.T) *Server {
 func TestWorktreeVersion(t *testing.T) {
 	s := worktreeServer(t)
 	body := get(t, s, "localhost:8686", "/projects").Body.String()
-	contains(t, "the overview", body, `href="/p/example/ledger?v=feature-pantry">changed in feature-pantry</a>`)
-	body = get(t, s, "localhost:8686", "/p/example/ledger?v=feature-pantry").Body.String()
+	contains(t, "the overview", body, `href="/p/example/ledger?v=feature-certs">changed in feature-certs</a>`)
+	body = get(t, s, "localhost:8686", "/p/example/ledger?v=feature-certs").Body.String()
 	contains(t, "the worktree version", body,
 		`<a href="/p/example/ledger">main checkout</a>`,
-		`aria-current="true">feature-pantry <span class="n">1 doc changed</span>`,
+		`aria-current="true">feature-certs <span class="n">1 doc changed</span>`,
 		`Roadmap <span class="changed-mark">changed</span>`,
 		"1 / 1 steps", // the worktree ticked it
-		"<code>feature/pantry</code>")
+		"<code>feature/certs</code>")
 	body = get(t, s, "localhost:8686", "/p/example/ledger").Body.String()
 	contains(t, "the main version", body, "0 / 1 steps")
 }
@@ -83,7 +83,7 @@ func TestWorktreeVersion(t *testing.T) {
 func TestWorktreeVersionGone(t *testing.T) {
 	s := worktreeServer(t)
 	root := s.opts.Boards.Current().Checkouts[0].Path
-	wt := filepath.Join(root, ".worktrees/feature-pantry")
+	wt := filepath.Join(root, ".worktrees/feature-certs")
 	live := s.opts.Boards.(*board.Live)
 	ctx, cancel := context.WithCancel(context.Background())
 	ended := make(chan struct{})
@@ -108,8 +108,8 @@ func TestWorktreeVersionGone(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeTo(t, filepath.Join(wt, "apps/ledger/docs/03-roadmap.md"), string(b)) // undone
-	for _, u := range []string{"/p/example/ledger?v=feature-pantry", "/p/example/ledger/doc/roadmap?v=feature-pantry", "/p/example/ledger/doc/roadmap?diff=1&v=feature-pantry"} {
-		shows(u, "<b>feature-pantry</b> has no changes to this project now")
+	for _, u := range []string{"/p/example/ledger?v=feature-certs", "/p/example/ledger/doc/roadmap?v=feature-certs", "/p/example/ledger/doc/roadmap?diff=1&v=feature-certs"} {
+		shows(u, "<b>feature-certs</b> has no changes to this project now")
 	}
 	for _, e := range live.Events() {
 		if e.URL != "" {
@@ -121,8 +121,8 @@ func TestWorktreeVersionGone(t *testing.T) {
 	if err := os.RemoveAll(wt); err != nil {
 		t.Fatal(err)
 	}
-	shows("/p/example/ledger?v=feature-pantry", "There is no worktree <b>feature-pantry</b> now")
-	if c := get(t, s, "localhost:8686", "/p/example/pantry?v=feature-pantry").Code; c != 404 {
+	shows("/p/example/ledger?v=feature-certs", "There is no worktree <b>feature-certs</b> now")
+	if c := get(t, s, "localhost:8686", "/p/example/certs?v=feature-certs").Code; c != 404 {
 		t.Errorf("a draft that went with its worktree: %d", c)
 	}
 }
@@ -130,8 +130,8 @@ func TestWorktreeVersionGone(t *testing.T) {
 // UAT 1.7: a project only in a worktree is a draft, with its branch.
 func TestDraftProject(t *testing.T) {
 	s := worktreeServer(t)
-	contains(t, "the overview", get(t, s, "localhost:8686", "/projects").Body.String(), `<span class="pill">draft in feature-pantry</span>`)
-	w := get(t, s, "localhost:8686", "/p/example/pantry")
+	contains(t, "the overview", get(t, s, "localhost:8686", "/projects").Body.String(), `<span class="pill">draft in feature-certs</span>`)
+	w := get(t, s, "localhost:8686", "/p/example/certs")
 	if w.Code != 200 {
 		t.Fatalf("draft page: %d", w.Code)
 	}
@@ -142,9 +142,9 @@ func TestDraftProject(t *testing.T) {
 func TestSecondRepo(t *testing.T) {
 	s := worktreeServer(t)
 	body := get(t, s, "localhost:8686", "/projects").Body.String()
-	contains(t, "the overview", body, `href="/p/tally/tally"`, `<span class="filter-label">Repo</span>`, `href="/projects?repo=tally"`)
-	body = get(t, s, "localhost:8686", "/projects?repo=tally").Body.String()
-	if strings.Contains(body, `class="pname" href="/p/example/ledger"`) || !strings.Contains(body, `href="/p/tally/tally"`) {
+	contains(t, "the overview", body, `href="/p/drills/drills"`, `<span class="filter-label">Repo</span>`, `href="/projects?repo=drills"`)
+	body = get(t, s, "localhost:8686", "/projects?repo=drills").Body.String()
+	if strings.Contains(body, `class="pname" href="/p/example/ledger"`) || !strings.Contains(body, `href="/p/drills/drills"`) {
 		t.Error("the repo filter didn't filter")
 	}
 }
@@ -155,10 +155,10 @@ func TestOtherProjectsAndStrip(t *testing.T) {
 	body := get(t, s, "localhost:8686", "/projects").Body.String()
 	contains(t, "the overview", body, `aria-label="At a glance"`, `class="latest"`)
 	main, others, ok := strings.Cut(body, `id="others-h"`)
-	if !ok || strings.Contains(main, `class="pname" href="/p/tally/tally"`) || !strings.Contains(others, `class="pname" href="/p/tally/tally"`) {
-		t.Error("tally has only a README, so it belongs under Other projects")
+	if !ok || strings.Contains(main, `class="pname" href="/p/drills/drills"`) || !strings.Contains(others, `class="pname" href="/p/drills/drills"`) {
+		t.Error("drills has only a README, so it belongs under Without a plan")
 	}
 	if strings.Contains(others, `class="pname" href="/p/example/ledger"`) || strings.Contains(others, `data-label="Steps"`) {
-		t.Error("Other projects has more than it should")
+		t.Error("Without a plan has more than it should")
 	}
 }

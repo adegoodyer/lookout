@@ -76,7 +76,7 @@ func TestFixtures(t *testing.T) {
 			check("docs/03-roadmap.md", lines, done, r.Unreadable, fmt.Sprintf("roadmap %d / %d in %d phases", n, total, len(r.Phases)))
 		}
 		if b, err := os.ReadFile(filepath.Join(app, "docs/01-specification.md")); err == nil {
-			s := ParseSpec(b)
+			s := ParseSpec(b, vocab, Place{Rel: "docs/01-specification.md", Records: "docs/adr/*.md"})
 			open := 0
 			for _, q := range s.Questions {
 				if !q.Closed {

@@ -145,3 +145,12 @@ func TestNoTokenNoSignIn(t *testing.T) {
 		t.Errorf("signin without a token: %d", w.Code)
 	}
 }
+
+func httptestGet(s *Server, path string, cookie *http.Cookie) string {
+	r := httptest.NewRequest(http.MethodGet, path, nil)
+	r.Host = "overwatch.lan:8686"
+	r.AddCookie(cookie)
+	w := httptest.NewRecorder()
+	s.Handler().ServeHTTP(w, r)
+	return w.Body.String()
+}

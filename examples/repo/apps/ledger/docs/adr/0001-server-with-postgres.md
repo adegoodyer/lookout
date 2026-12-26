@@ -3,13 +3,13 @@
 - Status: accepted (2027-01-02)
 
 ## Context
-Two people enter spending on two phones.
+Two teams set budgets, each from their own machines.
 
 ## Decision
 A server keeps the data in Postgres.
 
 ## Considered
-- Data on one device - the second phone wouldn't see it.
+- Data on one machine - the other team wouldn't see it.
 
 ## Consequences
 A database to back up.

@@ -1,7 +1,7 @@
 # Specification
 
 ## Purpose
-Know which bike light needs charging.
+Know which service has stopped answering.
 
 ## Open Questions
-1. Phone app or a page?
+1. Check from inside the cluster or outside it?

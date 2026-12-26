@@ -2,6 +2,40 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
+### Added
+- the home page can show your running Claude Code sessions, those that need you first, then those that finished, then those working. Each has a timeline of when it worked and when it waited for you, over the last 1, 4 or 12 hours, and a row you click opens a card with its last message. Sessions quiet for over 4 hours are folded away, and the projects without a session are listed beside the latest changes. A hook, `hooks/claude-sessions.py`, tells Overwatch about them through the folder in `OVERWATCH_SESSIONS_DIR` ([how to set it up](docs/sessions.md)). Without it the home page is your steps, as before
+- a session you have finished with can be dismissed from the home page. It comes back when it next does something. Sessions that finished their turn over 4 hours ago move to **Quiet** by themselves, and so does an empty chat, such as one you ran `/clear` in
+- a session in VS Code can be reached from the home page: **Open chat** brings up its window and a second click opens the chat
+- the title of the home page starts with how many sessions need you, and **Settings** can turn on a desktop notification for each
+- the activity outlives a restart when `OVERWATCH_STATE_DIR` names a folder Overwatch can write to. **Settings** has how long to keep it, 90 days at first, and there are never more than 10,000 changes
+- **Activity** has 50 changes to a page
+- a mark at the top right says whether the page is getting live updates. Click it for when it connected, when the last update came and how changes are found
+- **Roadmaps** in the menu has every project's roadmap to read, with a searchable list of them beside it and a switch to the version in a worktree that changed it
+- filters for the changes: by kind wherever they are listed, and by project on Activity
+- `overwatch init` looks at your repos and writes a first `overwatch.yaml` for them
+- `overwatch check` lists what it read from each project and what it couldn't: a file under another name, a table without the columns it needs, a decision record with no number or status
+- a roadmap or acceptance tests can be a list of checkboxes (`- [ ]`) in place of a table
+- decision records can keep their status in front matter or under a **Status** heading, have any number of digits in their name and be `rejected` or `deprecated`
+- `vocabulary` in `overwatch.yaml` takes your own names for columns, phase headings and the open questions, and `stages` says which of your statuses mean specified, building, live and retired
+- `links.label` names the site a repo is hosted on. Without it the name comes from the address, so a link to GitLab no longer says GitHub
+- Claude Code's permission prompts can be allowed or denied from the home page, and the questions of its question tool answered there, on cards that open by themselves, for sessions in VS Code. It is off until you [set it up](docs/sessions.md#answering-permission-prompts-and-questions) and needs an access token
+
+### Changed
+- the example projects are DevOps ones: a cloud cost tracker, certificates, rollouts, a wallboard, restore drills and an uptime checker
+- your steps have a page of their own, **Your steps** (`/steps`), in two groups. **Ready for you** has those with nothing unfinished in the way. **Coming up** has the rest, each with what it waits for, such as "after 2.2 the importer", marked **yours** when that is your step too. It shows the nearest step of each project and folds the rest under it. They replace "Waiting on you now", "Later in the current phase" and "In later phases", which followed the order of the roadmap and ignored its `Needs` column
+- **Phases** has a row per phase or step with its state as an icon: finished ones have a green tick and fade, and the current one is lit. Finished phases of a project fold. A project's page shows its roadmap and acceptance tests the same way
+- each project on Phases switches between the list and a small map of its own, which this browser remembers. The map of every project together is a link away
+- the current phase and step follow the latest dated tick, in place of the first step left, so a step put off in an early phase is no longer called current. This changes the Projects page and the maps too
+- **Worktrees** lists them by repo, both in alphabetical order. **Latest first** has the order it had before. A repo's worktrees hang from it on a line, as in a file tree
+- a repo with no `worktrees` setting now shows its worktrees, wherever they are, because git says where to look. Set `worktrees: none` to leave them out
+- front matter at the top of a doc is no longer shown as a heading
+- a new look: white or deep slate with thin lines in place of boxes, and one sans-serif, Schibsted Grotesk. Colour is only for meaning: orange for what waits for you, blue for work under way and green for done. The menu is down the left in named groups, which a button collapses to icons, or along the top of a narrow window, and pages use the whole width
+- what changes on the home page moves to its new place, and pages fade from one to the next. Neither happens if your system asks for less motion
+- **Projects** says what its two tables hold, now called **With a plan** and **Without a plan**
+- a step on Your steps is its name with your part of it below, on one line, in place of the start of its whole text
+
 ## [0.8.0] - 2026-12-26
 
 ### Added

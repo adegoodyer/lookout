@@ -56,6 +56,8 @@ func (c Checkout) Label(defaultBranch string) string {
 type Doc struct {
 	Kind string // readme, spec, uat, roadmap, adr
 	Rel  string // relative to the checkout, with / separators
+
+	Records string // for a specification: the glob its project's decision records match, relative to the checkout
 }
 
 // Version is a project as it is in one checkout.
@@ -161,29 +163,26 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 		s.warn("%s: no branch %s, so worktree changes can't be compared with it", r.Name, r.DefaultBranch)
 	}
 	checkouts := []*Checkout{main}
-	if r.Worktrees != "" {
-		dirs, _ := filepath.Glob(filepath.Join(r.Path, filepath.FromSlash(r.Worktrees)))
-		sort.Strings(dirs)
-		for _, d := range dirs {
-			if st, err := os.Stat(filepath.Join(d, ".git")); err != nil || st.IsDir() {
-				continue // a linked worktree has a .git file, not a directory
-			}
-			// its commits are read through the main checkout's handle: worktrees share one object store, and opening
-			// its packs once per worktree is most of the cost
-			wt, _, closeWT, err := open(r.Name, Worktree, filepath.Base(d), d, gr)
-			if err != nil {
-				if mountedElsewhere(r.Path, d) {
-					// the repo has this worktree's git data, but the path its .git file names isn't here: the repo is
-					// mounted at a different path than on the machine that made the worktree (ADR 0005)
-					s.warn("%s: worktree %s can't be read - the repo is mounted at a different path here than on your machine; mount it at the same path (%s)", r.Name, filepath.Base(d), r.Path)
-					continue
-				}
-				s.warn("%s: worktree %s can't be read: %v", r.Name, filepath.Base(d), err)
+	dirs, names := s.worktrees(r)
+	for i, d := range dirs {
+		if st, err := os.Stat(filepath.Join(d, ".git")); err != nil || st.IsDir() {
+			continue // a linked worktree has a .git file, not a directory
+		}
+		// its commits are read through the main checkout's handle: worktrees share one object store, and opening
+		// its packs once per worktree is most of the cost
+		wt, _, closeWT, err := open(r.Name, Worktree, names[i], d, gr)
+		if err != nil {
+			if mountedElsewhere(r.Path, d) {
+				// the repo has this worktree's git data, but the path its .git file names isn't here: the repo is
+				// mounted at a different path than on the machine that made the worktree (ADR 0005)
+				s.warn("%s: worktree %s can't be read - the repo is mounted at a different path here than on your machine; mount it at the same path (%s)", r.Name, filepath.Base(d), r.Path)
 				continue
 			}
-			closeWT()
-			checkouts = append(checkouts, wt)
+			s.warn("%s: worktree %s can't be read: %v", r.Name, filepath.Base(d), err)
+			continue
 		}
+		closeWT()
+		checkouts = append(checkouts, wt)
 	}
 	// where each branch left the default branch: slow the first time, so it runs while the docs are listed and hashed.
 	// Only this goroutine uses the repo's handle until based is closed
@@ -195,7 +194,14 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 		}
 	}()
 	s.Checkouts = append(s.Checkouts, checkouts...)
-	if r.Worktrees != "" {
+	switch r.Worktrees {
+	case repoconfig.NoWorktrees:
+	case "":
+		if admin := worktreeAdmin(r.Path); admin != "" {
+			s.watch(filepath.Dir(admin)) // the first worktree makes the folder inside it
+			s.watch(admin)
+		}
+	default:
 		s.watch(filepath.Dir(filepath.Join(r.Path, filepath.FromSlash(r.Worktrees))))
 	}
 	for _, c := range checkouts {
@@ -246,6 +252,69 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 	for _, n := range order {
 		s.Projects = append(s.Projects, byName[n])
 	}
+}
+
+// worktrees lists where a repo's linked worktrees are and what to call each: the config's glob, or git's own list of them
+// without one.
+func (s *Snapshot) worktrees(r repoconfig.Repo) (dirs, names []string) {
+	if r.Worktrees == repoconfig.NoWorktrees {
+		return nil, nil
+	}
+	if r.Worktrees != "" {
+		dirs, _ = filepath.Glob(filepath.Join(r.Path, filepath.FromSlash(r.Worktrees)))
+		sort.Strings(dirs)
+		for _, d := range dirs {
+			names = append(names, filepath.Base(d))
+		}
+		return dirs, names
+	}
+	admin := worktreeAdmin(r.Path)
+	entries, err := os.ReadDir(admin)
+	if admin == "" || err != nil {
+		return nil, nil
+	}
+	taken := map[string]bool{}
+	for _, e := range entries {
+		b, err := os.ReadFile(filepath.Join(admin, e.Name(), "gitdir"))
+		if err != nil {
+			continue
+		}
+		dir := strings.TrimSpace(string(b)) // where its .git file is
+		if !filepath.IsAbs(dir) {
+			dir = filepath.Join(admin, e.Name(), dir)
+		}
+		dir = filepath.Dir(dir)
+		if dir == filepath.Clean(r.Path) {
+			continue // the config's path is itself a worktree
+		}
+		if _, err := os.Stat(dir); err != nil {
+			if inside, err := filepath.Rel(r.Path, dir); err != nil || strings.HasPrefix(inside, "..") {
+				// under the repo it is a deleted worktree git still lists; elsewhere it may only not be mounted
+				s.warn("%s: worktree %s isn't here - its folder is %s. Mount it at the same path, or run git worktree prune if it is gone", r.Name, e.Name(), dir)
+			}
+			continue
+		}
+		// a folder names it, as with a glob; two folders of one name need git's own, which is unique
+		name := filepath.Base(dir)
+		if taken[name] {
+			name = e.Name()
+		}
+		taken[name] = true
+		dirs, names = append(dirs, dir), append(names, name)
+	}
+	return dirs, names
+}
+
+// worktreeAdmin is the folder in which git keeps what it knows of a repo's linked worktrees; "" when dir isn't a repo.
+func worktreeAdmin(dir string) string {
+	gitdir, common, err := gitDirs(dir)
+	if err != nil {
+		return ""
+	}
+	if common != "" {
+		gitdir = common
+	}
+	return filepath.Join(gitdir, "worktrees")
 }
 
 // mountedElsewhere reports whether a worktree's .git file names a git directory that isn't here while the repo holds
@@ -306,7 +375,11 @@ func (s *Snapshot) docs(r repoconfig.Repo, c *Checkout, f projectDir) []Doc {
 			return
 		}
 		if st, err := os.Stat(filepath.Join(c.Path, filepath.FromSlash(rel))); err == nil && st.Mode().IsRegular() {
-			out = append(out, Doc{Kind: kind, Rel: rel})
+			d := Doc{Kind: kind, Rel: rel}
+			if kind == "spec" {
+				d.Records = path.Clean(path.Join(f.dir, f.layout.ADRs))
+			}
+			out = append(out, d)
 		}
 	}
 	add("readme", f.layout.Readme)

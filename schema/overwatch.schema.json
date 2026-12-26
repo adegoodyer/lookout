@@ -53,7 +53,7 @@
         "name": { "$ref": "#/$defs/name" },
         "path": { "type": "string", "pattern": "^/", "description": "The repo's absolute path on this machine - and inside the container, where it must be mounted at the same path." },
         "default_branch": { "type": "string", "minLength": 1, "description": "The branch whose checkout is a project's main version - default main." },
-        "worktrees": { "type": "string", "minLength": 1, "description": "A glob, relative to path, of linked worktrees to read too (.worktrees/*)." },
+        "worktrees": { "type": "string", "minLength": 1, "description": "Linked worktrees to read too. Left out, git says where they are. A glob relative to path (.worktrees/*) reads only those, and none reads the main checkout only." },
         "projects": { "type": "string", "minLength": 1, "description": "A glob, relative to path, of project directories - default apps/*. A single . makes the repo one project." },
         "docs": { "$ref": "#/$defs/docs" },
         "extra_projects": {
@@ -79,7 +79,8 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "file": { "type": "string", "pattern": "^https?://.*\\{path\\}", "description": "A URL for a file, with {path} and optionally {line} - shown as open on GitHub." }
+            "file": { "type": "string", "pattern": "^https?://.*\\{path\\}", "description": "A URL for a file, with {path} and optionally {line} - shown as a link to where the repo is hosted." },
+            "label": { "type": "string", "minLength": 1, "maxLength": 40, "description": "What that place is called in the link: Open on GitHub. Default: from the URL's host." }
           }
         }
       }
@@ -106,9 +107,47 @@
         "done": { "type": "string", "minLength": 1, "description": "The mark of a ticked step or criterion - default ✅." },
         "todo": { "type": "string", "minLength": 1, "description": "The mark of an unticked one - default ⬜." },
         "automated": { "type": "string", "minLength": 1, "description": "The marker of an automated criterion - default [A]." },
-        "yours": { "type": "string", "minLength": 1, "description": "The word that marks a step as yours to do, in bold: **you - try it** - default you. Upper and lower case are the same." }
+        "yours": { "type": "string", "minLength": 1, "description": "The word that marks a step as yours to do, in bold: **you - try it** - default you. Upper and lower case are the same." },
+        "stages": {
+          "type": "object",
+          "description": "Which of your statuses mean specified, being built, live and retired - for the checks, the colours and the home page. Each one left out is the status of that name, when there is one.",
+          "additionalProperties": false,
+          "properties": {
+            "specification": { "type": "string", "minLength": 1 },
+            "building": { "type": "string", "minLength": 1 },
+            "live": { "type": "string", "minLength": 1 },
+            "retired": { "type": "string", "minLength": 1 }
+          }
+        },
+        "columns": {
+          "type": "object",
+          "description": "More names for the columns of your tables, read as well as the built-in ones. Upper and lower case are the same.",
+          "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/words", "description": "The number of a step, criterion or question - built in: #." },
+            "done": { "$ref": "#/$defs/words", "description": "The mark - built in: ✓, Done, Status." },
+            "step": { "$ref": "#/$defs/words", "description": "A roadmap step - built in: Step." },
+            "criterion": { "$ref": "#/$defs/words", "description": "An acceptance criterion - built in: Criterion, Case." },
+            "uat": { "$ref": "#/$defs/words", "description": "The criteria a step should meet - built in: UAT." },
+            "needs": { "$ref": "#/$defs/words", "description": "The steps that must be done first - built in: Needs." },
+            "topic": { "$ref": "#/$defs/words", "description": "What a decision is about - built in: Topic." },
+            "decision": { "$ref": "#/$defs/words", "description": "What was decided - built in: Decision." },
+            "why": { "$ref": "#/$defs/words", "description": "The reason - built in: Why." },
+            "question": { "$ref": "#/$defs/words", "description": "An open question - built in: Question." }
+          }
+        },
+        "headings": {
+          "type": "object",
+          "description": "More words for the headings Overwatch looks for, read as well as the built-in ones.",
+          "additionalProperties": false,
+          "properties": {
+            "phase": { "$ref": "#/$defs/words", "description": "The word before a phase's number, as in Milestone 2 - Imports - built in: Phase, Step, Part." },
+            "questions": { "$ref": "#/$defs/words", "description": "The section of open questions - built in: Open Questions." }
+          }
+        }
       }
     },
+    "words": { "type": "array", "items": { "type": "string", "minLength": 1, "pattern": "\\S" }, "uniqueItems": true },
     "rule": {
       "enum": ["unreadable", "docs-for-status", "adr-in-decisions", "adr-status", "design-gate-questions", "live-uat-ticked", "step-date", "uat-refs", "needs-refs", "duplicate-ids", "internal-links", "status-behind"]
     },

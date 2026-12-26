@@ -131,3 +131,37 @@ func TestCheckConfig(t *testing.T) {
 		t.Errorf("bad: %v %q", err, out.String())
 	}
 }
+
+// init's file loads, and a second run doesn't write over it.
+func TestInit(t *testing.T) {
+	repoDir := filepath.Join(t.TempDir(), "shop")
+	if _, err := git.PlainInit(repoDir, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repoDir, "ROADMAP.md"), []byte("- [ ] a\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "overwatch.yaml")
+	run := func(args ...string) (string, error) {
+		var out bytes.Buffer
+		c := initCmd()
+		c.SilenceErrors, c.SilenceUsage = true, true
+		c.SetArgs(args)
+		c.SetOut(&out)
+		c.SetErr(&out)
+		err := c.Execute()
+		return out.String(), err
+	}
+	if out, err := run(repoDir); err != nil || !strings.Contains(out, "roadmap: ROADMAP.md") {
+		t.Errorf("printed: %v %s", err, out)
+	}
+	if out, err := run(repoDir, "--out", file); err != nil {
+		t.Errorf("written: %v %s", err, out)
+	}
+	if _, err := loadRepos(file); err != nil {
+		t.Error(err)
+	}
+	if out, err := run(repoDir, "-o", file); err == nil || !strings.Contains(out, "is there already") {
+		t.Errorf("again: %v %s", err, out)
+	}
+}

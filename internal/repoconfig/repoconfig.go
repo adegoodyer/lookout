@@ -5,6 +5,7 @@ package repoconfig
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 )
 
@@ -24,8 +25,12 @@ var (
 		Todo:      "⬜",
 		Automated: "[A]",
 		Yours:     "you",
+		Stages:    Stages{Specification: "specification", Building: "building", Live: "live", Retired: "retired"},
 	}
 )
+
+// NoWorktrees, as a repo's worktrees setting, reads its main checkout only.
+const NoWorktrees = "none"
 
 const (
 	defaultBranch   = "main"
@@ -47,12 +52,13 @@ type Repo struct {
 	Name          string
 	Path          string
 	DefaultBranch string
-	Worktrees     string // a glob relative to Path; empty means the main checkout only
+	Worktrees     string // a glob relative to Path; empty asks git for them, NoWorktrees reads none
 	Projects      string // a glob relative to Path, or "."
 	Docs          Docs
 	ExtraProjects []ExtraProject
 	Exclude       []string
-	FileLink      string // a URL pattern with {path} and {line}; empty means no "open on GitHub"
+	FileLink      string // a URL pattern with {path} and {line}; empty means no link to where the repo is hosted
+	LinkLabel     string // what that place is called: "Open on <this>"
 }
 
 // ExtraProject is a project outside the projects glob, with its own layout.
@@ -86,6 +92,76 @@ type Vocabulary struct {
 	Todo      string
 	Automated string
 	Yours     string // in bold at the start of what a step leaves to the reader
+
+	Stages   Stages
+	Columns  Columns
+	Headings Headings
+}
+
+// Stages says which of the statuses mean what the checks, the colours and the home page act on. An empty one is a stage
+// the statuses don't have.
+type Stages struct{ Specification, Building, Live, Retired string }
+
+// Stage is what a status means: specification, building, live, retired, or "" when it is none of them.
+func (v Vocabulary) Stage(status string) string {
+	switch status {
+	case "":
+		return ""
+	case v.Stages.Specification:
+		return "specification"
+	case v.Stages.Building:
+		return "building"
+	case v.Stages.Live:
+		return "live"
+	case v.Stages.Retired:
+		return "retired"
+	}
+	return ""
+}
+
+// Columns are more names for a table's columns, read as well as the built-in ones. They are lower case.
+type Columns struct {
+	ID        []string `yaml:"id"`
+	Done      []string `yaml:"done"`
+	Step      []string `yaml:"step"`
+	Criterion []string `yaml:"criterion"`
+	UAT       []string `yaml:"uat"`
+	Needs     []string `yaml:"needs"`
+	Topic     []string `yaml:"topic"`
+	Decision  []string `yaml:"decision"`
+	Why       []string `yaml:"why"`
+	Question  []string `yaml:"question"`
+}
+
+// Headings are more words for the headings overwatch looks for, read as well as the built-in ones.
+type Headings struct {
+	Phase     []string `yaml:"phase"`     // before a phase's number: Milestone, for "Milestone 2 - Imports"
+	Questions []string `yaml:"questions"` // the section of open questions
+}
+
+// LinkLabel is what the place a link to a file goes to is called: GitHub, or what the config says.
+func (c *Config) LinkLabel(link string) string {
+	for _, r := range c.Repos {
+		if before, _, ok := strings.Cut(r.FileLink, "{path}"); ok && r.LinkLabel != "" && strings.HasPrefix(link, before) {
+			return r.LinkLabel
+		}
+	}
+	return HostLabel(link)
+}
+
+// HostLabel names the site a link goes to, from its host.
+func HostLabel(link string) string {
+	u, err := url.Parse(link)
+	if err != nil || u.Hostname() == "" {
+		return "the web"
+	}
+	host := strings.TrimPrefix(u.Hostname(), "www.")
+	for _, known := range []struct{ host, name string }{{"github", "GitHub"}, {"gitlab", "GitLab"}, {"bitbucket", "Bitbucket"}, {"codeberg", "Codeberg"}} {
+		if first, _, _ := strings.Cut(host, "."); first == known.host {
+			return known.name
+		}
+	}
+	return host
 }
 
 // Checks says which conformance checks run and how loudly.

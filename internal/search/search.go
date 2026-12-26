@@ -89,7 +89,7 @@ func New(b *board.Board) *Index {
 			}
 			for _, ph := range v.UAT.Phases {
 				for _, c := range ph.Criteria {
-					add(v, first, Entry{Kind: KindCriterion, ID: c.ID, State: state(c.Ticked, c.NA, "ticked", "N/A"), Text: c.Text, URL: page + "#" + c.Anchor})
+					add(v, first, Entry{Kind: KindCriterion, ID: c.Label(), State: state(c.Ticked, c.NA, "ticked", "N/A"), Text: c.Text, URL: page + "#" + c.Anchor})
 				}
 			}
 			for _, q := range v.Spec.Questions {

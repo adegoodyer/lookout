@@ -92,6 +92,7 @@ func Run(ctx context.Context, cfg *repoconfig.Config, o Options) Report {
 	for _, w := range snap.Warnings {
 		r.add(Warn, "%s", w)
 	}
+	projectsRead(&r, cfg, snap)
 	watches(ctx, &r, snap, o.Events)
 	targets(ctx, &r, cfg.Targets, o.Client)
 	return r

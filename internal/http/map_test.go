@@ -48,10 +48,14 @@ func TestMapPages(t *testing.T) {
 	s, _ := pagesServerAt(t, root)
 	body := get(t, s, "localhost:8686", "/p/example/ledger/phases/map").Body.String()
 	contains(t, "map", body, `data-graph="/p/example/ledger/graph.json"`, "/static/dist/map.", `href="/p/example/ledger/phases"`, `data-map="criteria"`, `class="canvas"`)
-	contains(t, "list", get(t, s, "localhost:8686", "/p/example/ledger/phases").Body.String(), "blocked", "needs 1.2, parcel 1.1", `href="/p/example/ledger/phases/map"`, "<footer")
+	contains(t, "list", get(t, s, "localhost:8686", "/p/example/ledger/phases").Body.String(), "blocked", "needs 1.2, rollouts 1.1", `href="/p/example/ledger/phases/map"`, "<footer")
+	list := get(t, s, "localhost:8686", "/p/example/ledger/phases").Body.String()
+	if n := strings.Count(list, `<li class="now">`); n != 1 || !strings.Contains(list, `<li class="finished">`) {
+		t.Errorf("the list has %d current steps, want 1, and its finished ones marked", n)
+	}
 	all := get(t, s, "localhost:8686", "/phases/map").Body.String()
 	contains(t, "portfolio map", all, `data-graph="/graph.json"`)
-	contains(t, "portfolio list", get(t, s, "localhost:8686", "/phases").Body.String(), "pantry", "parcel")
+	contains(t, "portfolio list", get(t, s, "localhost:8686", "/phases").Body.String(), "certs", "rollouts")
 	if strings.Contains(all, `data-map="criteria"`) {
 		t.Error("the portfolio offers criteria, and has none")
 	}

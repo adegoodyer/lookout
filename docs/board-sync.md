@@ -78,7 +78,7 @@ This is a short but complete board, for a made-up project called ledger. It has 
         {
           "id": "step:1.1",
           "title": "the accounts page",
-          "description": "Lists each account with its balance.",
+          "description": "Lists each account with its cost.",
           "done": true,
           "done_on": "2027-01-04",
           "links": [{ "name": "Roadmap step 1.1", "url": "http://127.0.0.1:8686/p/home/ledger#step-1.1" }]
@@ -87,7 +87,7 @@ This is a short but complete board, for a made-up project called ledger. It has 
           "id": "acceptance:1",
           "title": "Phase 1 - acceptance",
           "done": false,
-          "checklist": [{ "id": "uat:1.1", "text": "Every account shows its balance", "done": true }]
+          "checklist": [{ "id": "uat:1.1", "text": "Every account shows its cost", "done": true }]
         }
       ]
     }

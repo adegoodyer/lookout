@@ -12,7 +12,7 @@
 | ✓ | # | Criterion |
 | - | - | --------- |
 | ✅ 2027-01-10 | 1.1 | An account can be added and renamed `[A]` |
-| ⬜ | 1.2 | A bank CSV imports with every row in the right month `[A]` |
+| ⬜ | 1.2 | A billing CSV imports with every row in the right month `[A]` |
 | ⬜ | 1.3 | A second import of the same file adds nothing |
 
 ## Cross-Cutting

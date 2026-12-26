@@ -20,6 +20,8 @@ type Boards interface {
 	Notice() string
 	Subscribe() (changed <-chan struct{}, done func())
 	Counts() (watched, polled uint64)
+	KeepDays() (days int, saved bool)
+	SetKeepDays(days int) error
 }
 
 // RepoInfo and TargetInfo are what About shows of the config: paths and hosts, never a token.
@@ -140,7 +142,7 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	o.Shown = len(o.Rows) + len(o.Others)
-	o.Feed = s.feed(b, onOverview, nil)
+	o.Feed = s.feed(r, b, onOverview, nil)
 	if len(o.Feed.Events) > 0 { // what changed says more than when a file was saved
 		e := o.Feed.Events[0]
 		o.Latest = latest{Time: e.Time, Name: e.Project, Text: e.Text, URL: e.URL}
@@ -192,7 +194,7 @@ func (s *Server) project(w http.ResponseWriter, r *http.Request) {
 	}
 	p := pp.live
 	p.Title = pp.P.Name
-	pp.Feed = s.feed(s.opts.Boards.Current(), onOverview, func(e board.Event) bool { return e.Repo == pp.P.Repo && e.Project == pp.P.Name })
+	pp.Feed = s.feed(r, s.opts.Boards.Current(), onOverview, func(e board.Event) bool { return e.Repo == pp.P.Repo && e.Project == pp.P.Name })
 	pp.Feed.Repos, pp.Feed.One = false, true
 	if s.opts.Sync != nil && pp.P.Main != nil && !pp.V.Worktree {
 		pp.Sync, pp.CSRF = s.opts.Sync.Status(pp.P.Repo, pp.P.Name), s.csrf

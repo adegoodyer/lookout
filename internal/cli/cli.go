@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -21,8 +22,12 @@ import (
 	"github.com/adegoodyer/overwatch/internal/boardsync"
 	"github.com/adegoodyer/overwatch/internal/config"
 	"github.com/adegoodyer/overwatch/internal/http"
+	"github.com/adegoodyer/overwatch/internal/prompts"
 	"github.com/adegoodyer/overwatch/internal/repoconfig"
 	"github.com/adegoodyer/overwatch/internal/selfcheck"
+	"github.com/adegoodyer/overwatch/internal/sessions"
+	"github.com/adegoodyer/overwatch/internal/setup"
+	"github.com/adegoodyer/overwatch/internal/statefile"
 	"github.com/adegoodyer/overwatch/internal/version"
 )
 
@@ -37,7 +42,7 @@ func New(v version.Info) *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	root.AddCommand(serveCmd(v), versionCmd(v), healthcheckCmd(os.Getenv), checkCmd(os.Getenv))
+	root.AddCommand(serveCmd(v), versionCmd(v), healthcheckCmd(os.Getenv), checkCmd(os.Getenv), initCmd())
 	return root
 }
 
@@ -60,7 +65,7 @@ func checkCmd(getenv func(string) string) *cobra.Command {
 		Use:   "check [overwatch.yaml]",
 		Short: "Check overwatch's settings, its config file and the setup: repos, mounts, file events, sync targets",
 		Long: `Check overwatch's settings and its config file - every problem, with its line - then what the config
-describes: each repo it can read and why not, whether repos are mounted at the same path as on your machine,
+describes: each repo it can read and why not, what it read from each project and what it couldn't, whether repos are mounted at the same path as on your machine,
 whether file events can arrive and whether the sync targets answer. It changes nothing. With --events it waits
 for a file event while you save a doc. The exit code is 1 when anything is a problem; warnings leave it 0.`,
 		Args:          cobra.MaximumNArgs(1),
@@ -114,6 +119,52 @@ for a file event while you save a doc. The exit code is 1 when anything is a pro
 	}
 	cmd.Flags().BoolVar(&events, "events", false, "wait for a file event while you save a doc")
 	cmd.Flags().DurationVar(&wait, "wait", 30*time.Second, "how long --events waits")
+	return cmd
+}
+
+// initCmd writes a first overwatch.yaml for repos it looks at.
+func initCmd() *cobra.Command {
+	var file string
+	cmd := &cobra.Command{
+		Use:   "init <repo>...",
+		Short: "Look at your repos and write an overwatch.yaml for them",
+		Long: `Look at one or more git repos and print an overwatch.yaml for them: where their projects, roadmaps,
+specifications, acceptance tests and decision records are and where they are hosted. It reads only the names of
+files and changes nothing in a repo. With --out it writes a file, unless there is one of that name already.`,
+		Args: cobra.MinimumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			fail := func(err error) error {
+				fmt.Fprintln(cmd.ErrOrStderr(), "overwatch:", err)
+				return err
+			}
+			b, notes, err := setup.Write(args)
+			if err != nil {
+				return fail(err)
+			}
+			if file == "" {
+				_, err = cmd.OutOrStdout().Write(b)
+			} else {
+				var f *os.File
+				if f, err = os.OpenFile(file, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644); err == nil { //nolint:gosec // it holds no secrets, and the container's user must read it
+					_, err = f.Write(b)
+					err = errors.Join(err, f.Close())
+				} else if errors.Is(err, os.ErrExist) {
+					err = fmt.Errorf("%s is there already - move it, or name another file with --out", file)
+				}
+			}
+			if err != nil {
+				return fail(err)
+			}
+			for _, n := range notes {
+				fmt.Fprintln(cmd.ErrOrStderr(), "note:", n)
+			}
+			if file != "" {
+				fmt.Fprintf(cmd.ErrOrStderr(), "wrote %s - read it through, then run: overwatch check %s\n", file, file)
+			}
+			return nil
+		},
+	}
+	cmd.Flags().StringVarP(&file, "out", "o", "", "the file to write, instead of printing it")
 	return cmd
 }
 
@@ -242,11 +293,39 @@ func serveCmd(v version.Info) *cobra.Command {
 func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v version.Info, log *slog.Logger) error {
 	start := time.Now()
 	live := board.NewLive(rc, cfg.Poll, log)
+	if cfg.StateDir != "" {
+		if err := statefile.Check(cfg.StateDir); err != nil {
+			log.Error("config", "error", "OVERWATCH_STATE_DIR can't be written to - is it mounted, and yours?")
+			return fmt.Errorf("OVERWATCH_STATE_DIR: can't write there - is it mounted, and does it belong to the user Overwatch runs as? (%w)", err)
+		}
+		if err := live.Remember(filepath.Join(cfg.StateDir, "activity.json")); err != nil {
+			log.Error("the saved activity can't be read", "error", err.Error())
+		}
+	}
 	sync := boardsync.New(boardsync.Options{Config: rc, Boards: live, Self: cfg.URL, Log: log, Changed: live.Touch})
 	b := live.Current()
 	log.Info("board built", "projects", len(b.Projects), "warnings", len(b.Warnings), "ms", time.Since(start).Milliseconds())
-	opts := http.Options{Version: v, Log: log, AllowedHosts: cfg.AllowedHosts, Footer: rc.Footer, Token: cfg.Token,
+	opts := http.Options{Version: v, Log: log, AllowedHosts: cfg.AllowedHosts, Footer: rc.Footer, LinkLabel: rc.LinkLabel, Token: cfg.Token,
 		Boards: live, Images: live, Statuses: rc.Vocabulary.Statuses, Yours: rc.Vocabulary.Yours, RepoInfo: repoInfo(rc), Targets: targetInfo(rc)}
+	var running *sessions.Reader
+	if cfg.SessionsDir != "" {
+		running = sessions.New(cfg.SessionsDir, log, live.Touch)
+		if cfg.StateDir != "" {
+			if err := running.Remember(filepath.Join(cfg.StateDir, "dismissed.json")); err != nil {
+				log.Error("the dismissed sessions can't be read", "error", err.Error())
+			}
+		}
+		opts.Sessions = running
+	}
+	var asking *prompts.Reader
+	if cfg.PromptsDir != "" {
+		if err := statefile.Check(filepath.Join(cfg.PromptsDir, "answers")); err != nil {
+			log.Error("config", "error", "OVERWATCH_PROMPTS_DIR has no answers folder that can be written to")
+			return fmt.Errorf("OVERWATCH_PROMPTS_DIR: can't write to its answers folder (%w)", err)
+		}
+		asking = prompts.New(cfg.PromptsDir, log, live.Touch)
+		opts.Prompts = asking
+	}
 	if sync != nil { // a nil *Service in the interface wouldn't be nil
 		opts.Sync = sync
 	}
@@ -264,6 +343,12 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 	log.Info("serving", "addr", cfg.Listen, "version", v.Release, "commit", v.Commit, "repos", len(rc.Repos))
 
 	go live.Run(ctx)
+	if running != nil {
+		go running.Run(ctx)
+	}
+	if asking != nil {
+		go asking.Run(ctx)
+	}
 	if sync != nil {
 		go sync.Run(ctx)
 	}

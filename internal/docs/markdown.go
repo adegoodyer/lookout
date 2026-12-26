@@ -59,6 +59,72 @@ type item struct {
 	Under []section
 }
 
+// box is a checkbox in a list: - [ ] import a file. One inside another is a detail of it, and isn't kept.
+type box struct {
+	item
+	Mark byte // ' ', 'x' or '-'
+}
+
+var boxLine = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+\[([ xX-])\]\s+(.*)$`)
+
+func (p *parsed) checkboxes(list *ast.List, open []section) {
+	for li := list.FirstChild(); li != nil; li = li.NextSibling() {
+		line := p.lineOf(li)
+		if m := boxLine.FindStringSubmatch(p.rawLine(line)); m != nil {
+			p.boxes = append(p.boxes, box{item: item{Line: line, Text: m[2], Under: copySections(open)}, Mark: strings.ToLower(m[1])[0]})
+			continue
+		}
+		for c := li.FirstChild(); c != nil; c = c.NextSibling() {
+			if in, ok := c.(*ast.List); ok {
+				p.checkboxes(in, open)
+			}
+		}
+	}
+}
+
+// frontMatter splits off the YAML some tools keep at the top of a file, between two lines of ---. The body has blank
+// lines in its place, so every line keeps its number.
+func frontMatter(src []byte) (front []item, body []byte) {
+	first, rest, ok := bytes.Cut(src, []byte("\n"))
+	if !ok || strings.TrimRight(string(first), " \r") != "---" {
+		return nil, src
+	}
+	for n := 2; n < 100; n++ {
+		line, after, more := bytes.Cut(rest, []byte("\n"))
+		text := strings.TrimRight(string(line), " \r")
+		if text == "---" {
+			return front, append(bytes.Repeat([]byte("\n"), n), after...)
+		}
+		if n == 2 && !frontField.MatchString(text) && !strings.HasPrefix(text, "#") {
+			return nil, src // a rule across the page, not front matter
+		}
+		if !more {
+			return nil, src
+		}
+		front = append(front, item{Line: n, Text: text})
+		rest = after
+	}
+	return nil, src
+}
+
+var frontField = regexp.MustCompile(`^([A-Za-z][\w-]*):\s*(.*)$`)
+
+// frontValue is one field of the front matter and its line, or 0 when it isn't there.
+func frontValue(front []item, name string) (string, int) {
+	for _, l := range front {
+		if m := frontField.FindStringSubmatch(l.Text); m != nil && strings.EqualFold(m[1], name) {
+			return strings.Trim(strings.TrimSpace(m[2]), `"'`), l.Line
+		}
+	}
+	return "", 0
+}
+
+// Body is a doc without its front matter, each line still at its number.
+func Body(src []byte) []byte {
+	_, body := frontMatter(src)
+	return body
+}
+
 // parsed is a doc's headings, tables, list items and paragraphs in order.
 type parsed struct {
 	src        []byte
@@ -66,13 +132,16 @@ type parsed struct {
 	sections   []section
 	tables     []table
 	items      []item
-	paragraphs []item
+	paragraphs []item // each paragraph's first line
+	lines      []item // every line of every paragraph
+	boxes      []box
 	strays     []item // lines that look like table rows but aren't in a table - after a blank line, for one
 }
 
 var md = goldmark.New(goldmark.WithExtensions(extension.Table, extension.Strikethrough))
 
 func parse(src []byte) *parsed {
+	src = Body(src)
 	p := &parsed{src: src, starts: lineStarts(src)}
 	doc := md.Parser().Parse(text.NewReader(src))
 	var open []section // the heading path at this point
@@ -89,6 +158,7 @@ func parse(src []byte) *parsed {
 		case *extast.Table:
 			p.tables = append(p.tables, p.table(n, open))
 		case *ast.List:
+			p.checkboxes(n, open)
 			for li := n.FirstChild(); li != nil; li = li.NextSibling() {
 				if line := p.lineOf(li); line > 0 {
 					p.items = append(p.items, item{Line: line, Text: p.rawLine(line), Under: copySections(open)})
@@ -101,7 +171,9 @@ func parse(src []byte) *parsed {
 			// a blank line ends a table, so rows after one are a paragraph of pipes - GitHub shows them as text
 			for i := 0; i < n.Lines().Len(); i++ {
 				seg := n.Lines().At(i)
-				if l := p.lineAt(seg.Start); strings.HasPrefix(strings.TrimSpace(p.rawLine(l)), "|") {
+				l := p.lineAt(seg.Start)
+				p.lines = append(p.lines, item{Line: l, Text: p.rawLine(l), Under: copySections(open)})
+				if strings.HasPrefix(strings.TrimSpace(p.rawLine(l)), "|") {
 					p.strays = append(p.strays, item{Line: l, Text: p.rawLine(l), Under: copySections(open)})
 				}
 			}
@@ -222,8 +294,15 @@ func normalise(s string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-// col finds a header cell; -1 when there is none.
-func (t table) col(names ...string) int {
+// col finds a header cell by its built-in names or the config's own; -1 when there is none.
+func (t table) col(own []string, names ...string) int {
+	if i := t.named(names); i >= 0 {
+		return i
+	}
+	return t.named(own)
+}
+
+func (t table) named(names []string) int {
 	for i, h := range t.Header {
 		for _, n := range names {
 			if h == n {

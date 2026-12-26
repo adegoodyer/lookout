@@ -171,7 +171,7 @@ func TestWorktreesComeAndGo(t *testing.T) {
 
 	r.git("worktree", "add", "-q", "-b", "feature/y", ".worktrees/feature-y")
 	event(t, l, "worktree-opened", "feature-y", "worktree opened on feature/y")
-	r.write(".worktrees/feature-y/apps/pantry/README.md", "# pantry\n") // a folder made after the watches
+	r.write(".worktrees/feature-y/apps/certs/README.md", "# certs\n") // a folder made after the watches
 	event(t, l, "project-added", "feature-y", "project added")
 	r.git("worktree", "remove", ".worktrees/feature-x")
 	event(t, l, "worktree-removed", "feature-x", "worktree removed")
@@ -235,7 +235,7 @@ func TestQuiet(t *testing.T) {
 	var id uint64
 	var feed []Event
 	for i := 0; i < MaxEvents+5; i++ {
-		feed = addEvents(feed, []Event{{Kind: "commit"}}, &id)
+		feed = addEvents(feed, []Event{{Kind: "commit"}}, &id, MaxEvents)
 	}
 	if len(feed) != MaxEvents || feed[0].ID != MaxEvents+5 {
 		t.Errorf("%d events, newest %d", len(feed), feed[0].ID)

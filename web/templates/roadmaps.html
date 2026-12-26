@@ -1,0 +1,19 @@
+{{define "content"}}{{with .Data}}
+<h1 class="page-title">Roadmaps</h1>
+<p class="mt-2 text-[0.88rem] text-dim">Every project's roadmap as it is written. <a href="/phases">Phases</a> has the same steps as a list or a map.</p>
+{{if .All}}<div class="reader mt-4{{if .Picked}} picked{{end}}">
+<nav class="panel reader-list" aria-label="Roadmaps">
+  <form action="/search" method="get" role="search" data-draft="roadmaps"><input class="own" type="text" name="q" maxlength="200" autocomplete="off" spellcheck="false" aria-label="Find a roadmap" placeholder="Find a roadmap" data-filter></form>
+  <ul>{{range .All}}<li><a href="{{.URL}}"{{if .On}} aria-current="true"{{end}}><span class="reader-name">{{.P.Name}}<span class="{{if .Twin}}reader-repo{{else}}sr-only{{end}}"> {{.P.Repo}}</span></span>{{pie .V.Summary.StepsDone .V.Summary.StepsTotal "steps done"}}{{with .V.Summary.Next}}<span class="reader-now">{{with .Label}}{{.}} {{end}}{{.Name}}</span>{{end}}</a></li>{{end}}</ul>
+  <p role="status" data-filter-none></p>
+</nav>
+<div class="reader-doc">
+  <a class="reader-back btn-line" href="/roadmaps">All roadmaps</a>
+  {{with .Open}}<article class="panel px-5 py-5 sm:px-8" aria-label="Roadmap of {{.P.Name}}">
+    <div class="doc-meta"><code>{{.Doc.Rel}}</code><a href="{{.ProjectURL}}">Open the project</a>{{with .Doc.FileURL}}<a class="open-gh whole" href="{{.}}" rel="noopener noreferrer">Open on {{site .}}</a>{{end}}</div>
+    {{if .Versions}}<nav class="versions mb-5" aria-label="Versions of this roadmap"><span class="filter-label">Version</span>{{range .Versions}}<a href="{{.URL}}"{{if .On}} aria-current="true"{{end}}>{{.Name}}</a>{{end}}</nav>{{end}}
+    {{if .Doc.Problem}}<p class="notes" role="note">This doc is {{.Doc.Problem}}.</p>{{else}}<div class="prose">{{html .Doc.HTML}}</div>{{end}}
+  </article>{{end}}
+</div>
+</div>{{else}}<p class="panel mt-4 px-4 py-3.5 text-dim">No project has a roadmap.</p>{{end}}
+{{end}}{{end}}

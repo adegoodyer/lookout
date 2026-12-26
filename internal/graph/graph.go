@@ -58,6 +58,7 @@ type Node struct {
 	Cycle   bool     `json:"cycle,omitempty"` // it waits on itself, through the steps it needs
 	Yours   bool     `json:"yours,omitempty"`
 	Finish  bool     `json:"finished,omitempty"`
+	Now     bool     `json:"-"`               // where the work is
 	Count   string   `json:"count,omitempty"` // a phase's steps done: "3 / 5"
 	URL     string   `json:"url"`
 	Doc     string   `json:"doc"`               // the roadmap it is in
@@ -228,13 +229,16 @@ func Project(b *board.Board, p *board.Project, v *board.View) Graph {
 	x := read(b, p, v)
 	g := empty()
 	mine := x.steps[p.ID]
+	phase, now := v.Roadmap.Current()
 	for i, ph := range v.Roadmap.Phases {
-		box := Box{ID: boxID(p, i), Label: phaseLabel(ph), Project: p.Name, Group: p.ID, Current: i == current(v)}
+		box := Box{ID: boxID(p, i), Label: phaseLabel(ph), Project: p.Name, Group: p.ID, Current: i == phase}
 		box.Done, box.Total = progress(ph)
 		g.Boxes = append(g.Boxes, box)
 	}
 	for _, s := range mine {
-		g.Nodes = append(g.Nodes, s.node(boxID(p, s.phase)))
+		n := s.node(boxID(p, s.phase))
+		n.Now = s.phase == phase && s.Anchor == v.Roadmap.Phases[phase].Steps[now].Anchor
+		g.Nodes = append(g.Nodes, n)
 	}
 
 	others := map[*step]bool{}
@@ -315,7 +319,7 @@ func (g *Graph) criteria(p *board.Project, v *board.View, steps []*step) {
 			key := p.ID + "#" + c.Anchor
 			if !added[key] {
 				added[key] = true
-				g.Criteria = append(g.Criteria, Crit{ID: key, Label: c.ID, Text: c.Text, Done: c.Ticked || c.NA, URL: board.PageURL(p, v, "") + "#" + c.Anchor})
+				g.Criteria = append(g.Criteria, Crit{ID: key, Label: c.Label(), Text: c.Text, Done: c.Ticked || c.NA, URL: board.PageURL(p, v, "") + "#" + c.Anchor})
 			}
 			g.Edges = append(g.Edges, Edge{From: key, To: s.key, Kind: Criterion})
 		}
@@ -337,7 +341,7 @@ func Portfolio(b *board.Board) Graph {
 			continue
 		}
 		v := steps[0].v
-		now := current(v)
+		now, _ := v.Roadmap.Current()
 		box := Box{ID: "project:" + p.ID, Label: p.Name, Project: p.Name, Group: p.ID}
 		for i, ph := range v.Roadmap.Phases {
 			done, total := progress(ph)
@@ -348,7 +352,7 @@ func Portfolio(b *board.Board) Graph {
 			if n.Finish {
 				n.State = Done
 			} else if i == now {
-				n.State = Current
+				n.State, n.Now = Current, true
 			}
 			g.Nodes = append(g.Nodes, n)
 		}
@@ -407,18 +411,6 @@ func (s *step) node(box string) Node {
 }
 
 func boxID(p *board.Project, phase int) string { return p.ID + "#phase-" + strconv.Itoa(phase) }
-
-// current is the first phase with something left to do, or -1.
-func current(v *board.View) int {
-	for i, ph := range v.Roadmap.Phases {
-		for _, s := range ph.Steps {
-			if s.Open() {
-				return i
-			}
-		}
-	}
-	return -1
-}
 
 func progress(ph docs.Phase) (done, total int) {
 	for _, s := range ph.Steps {

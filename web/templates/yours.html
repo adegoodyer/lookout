@@ -1,22 +1,21 @@
-{{define "mine-row"}}<li class="row-link"><a href="{{.URL}}"><span class="mine-what"><b>{{.P.Name}}</b> {{with .Step.Label}}<span class="item-id">{{.}}</span> {{end}}{{.Step.Short}}</span></a><span class="mine-where">{{.Phase}}</span></li>{{end}}
+{{define "mine-row"}}<div class="row-link"><a href="{{.URL}}"><span class="mine-what"><b>{{.P.Name}}</b> {{with .Step.Label}}<span class="item-id">{{.}}</span> {{end}}<span class="mine-name">{{.Step.Name}}</span></span>{{with .Step.Part}}<span class="mine-part">{{.}}</span>{{end}}</a>
+  {{- if or .After .Step.Notes}}<span class="mine-where">{{range .After}}<span class="mine-after"><span>after {{with .Project}}{{.}} {{end}}{{with .Step.Label}}{{.}} {{end}}{{.Step.Name}}</span>{{if .Step.Yours}} <span class="pill acc">yours</span>{{end}}</span>{{end}}{{range .Step.Notes}}<span class="mine-after"><span>needs {{.}}</span></span>{{end}}</span>{{end}}</div>{{end}}
 {{define "content"}}{{with .Data}}
-<h1 class="page-title">Next steps</h1>
+<h1 class="page-title">Your steps</h1>
 <p class="mt-2 max-w-prose text-[0.88rem] text-dim">Every open roadmap step marked <b>{{.Word}}</b> in bold, in every project{{if .Total}} - {{.Total}} in all{{end}}.</p>
 {{template "slow" .Notice}}
 <div class="home mt-4">
 <div class="space-y-6">
-{{if .Total}}<section class="panel" aria-labelledby="now-h">
-  <div class="panel-h"><h2 id="now-h">Waiting on you now</h2><span class="count">{{len .Now}}</span></div>
-  {{if .Now}}<ul class="adrs mine">{{range .Now}}{{template "mine-row" .}}{{end}}</ul>{{else}}<p class="px-4 py-3 text-dim">No project's next step is yours.</p>{{end}}
+{{if .Total}}<section class="panel" aria-labelledby="ready-h">
+  <div class="panel-h"><h2 id="ready-h">Ready for you</h2><span class="count">{{len .Ready}}</span></div>
+  {{if .Ready}}<ul class="adrs mine">{{range .Ready}}<li>{{template "mine-row" .}}</li>{{end}}</ul>{{else}}<p class="px-4 py-3 text-dim">Nothing yet: every step of yours waits for another to finish.</p>{{end}}
 </section>
-{{if .Soon}}<section class="panel" aria-labelledby="soon-h">
-  <div class="panel-h"><h2 id="soon-h">Later in the current phase</h2><span class="count">{{len .Soon}}</span></div>
-  <ul class="adrs mine">{{range .Soon}}{{template "mine-row" .}}{{end}}</ul>
+{{if .Coming}}<section class="panel" aria-labelledby="coming-h">
+  <div class="panel-h"><h2 id="coming-h">Coming up</h2><span class="count">{{.Waits}}</span></div>
+  <ul class="adrs mine">{{range .Coming}}<li>{{template "mine-row" .Next}}
+    {{with .More}}<details data-keep="coming-{{(index . 0).P.ID}}"><summary>{{len .}} more<span class="sr-only"> in {{(index . 0).P.Name}}</span></summary>
+    <ul>{{$phase := ""}}{{range .}}{{if ne .Phase $phase}}{{$phase = .Phase}}<li class="mine-phase">{{.Phase}}</li>{{end}}<li>{{template "mine-row" .}}</li>{{end}}</ul></details>{{end}}</li>{{end}}</ul>
 </section>{{end}}
-{{if .Later}}<details class="panel" data-keep="later">
-  <summary class="panel-sum">In later phases <span class="count">{{len .Later}}</span></summary>
-  <ul class="adrs mine">{{range .Later}}{{template "mine-row" .}}{{end}}</ul>
-</details>{{end}}
 {{else}}<p class="panel px-4 py-3.5">None. Start something in bold with "{{.Word}}" in a roadmap step, such as <code>**{{.Word}} - try the release**</code>, and it shows here until it is ticked.</p>{{end}}
 </div>
 {{template "recent" .Feed}}

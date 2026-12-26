@@ -27,6 +27,8 @@ type mapList struct {
 
 type mapRow struct {
 	graph.Node
+	After string   // what joins it to the row before it: graph.Order, graph.Needs or nothing
+	Far   []string // what it needs apart from the row before it, which an arrow shows
 	Needs []string // what it needs, by number, with the project's name when it is another's
 }
 
@@ -115,8 +117,18 @@ func listed(g graph.Graph) []mapList {
 	for _, n := range g.Nodes {
 		nodes[n.ID] = n
 	}
-	needs := map[string][]string{}
+	needs, far := map[string][]string{}, map[string][]string{}
+	above, after := map[string]string{}, map[string]string{} // the row before each, and what joins them
+	for i := 1; i < len(g.Nodes); i++ {
+		if g.Nodes[i].Box == g.Nodes[i-1].Box {
+			above[g.Nodes[i].ID] = g.Nodes[i-1].ID
+		}
+	}
 	for _, e := range g.Edges {
+		joins := above[e.To] == e.From && e.From != ""
+		if joins && (e.Kind == graph.Needs || e.Kind == graph.Order) {
+			after[e.To] = e.Kind
+		}
 		if e.Kind != graph.Needs {
 			continue
 		}
@@ -129,10 +141,13 @@ func listed(g graph.Graph) []mapList {
 			name = a.Project + " " + name
 		}
 		needs[e.To] = append(needs[e.To], name)
+		if !joins {
+			far[e.To] = append(far[e.To], name)
+		}
 	}
 	for _, n := range g.Nodes {
 		l := &boxes[box[n.Box]]
-		l.Rows = append(l.Rows, mapRow{Node: n, Needs: append(needs[n.ID], n.Missing...)})
+		l.Rows = append(l.Rows, mapRow{Node: n, After: after[n.ID], Far: far[n.ID], Needs: append(needs[n.ID], n.Missing...)})
 	}
 	return boxes
 }

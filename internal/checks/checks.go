@@ -79,12 +79,13 @@ type Project struct {
 type run struct {
 	p        Project
 	statuses []string
+	stages   repoconfig.Stages
 	out      []Finding
 }
 
 // Run checks a project, with the config's choice of rules and severities.
 func Run(p Project, v repoconfig.Vocabulary, c repoconfig.Checks) []Finding {
-	r := &run{p: p, statuses: v.Statuses}
+	r := &run{p: p, statuses: v.Statuses, stages: v.Stages}
 	r.unreadable()
 	r.docsForStatus()
 	r.statusBehind()
@@ -142,7 +143,7 @@ func (r *run) doc(kind string) *Doc {
 }
 
 // reached is whether the project's status is at or past one, in the vocabulary's order. A project with no status, or
-// one that is retired, has reached none: nobody is going to finish its docs.
+// one that is retired, has reached none, and so has any for a stage the config's statuses don't have: nobody is going to finish its docs.
 func (r *run) reached(status string) bool {
 	at, want := -1, -1
 	for i, s := range r.statuses {
@@ -153,7 +154,7 @@ func (r *run) reached(status string) bool {
 			want = i
 		}
 	}
-	return at >= 0 && want >= 0 && at >= want && r.p.Readme.Status != "retired"
+	return status != "" && at >= 0 && want >= 0 && at >= want && r.p.Readme.Status != r.stages.Retired
 }
 
 func (r *run) past(status string) bool { return r.reached(status) && r.p.Readme.Status != status }
@@ -182,10 +183,10 @@ func (r *run) docsForStatus() {
 		r.add("docs-for-status", nil, 0, "no %s (%s), which a project that is %s should have", name, file, r.p.Readme.Status)
 	}
 	l := r.p.Layout
-	need("specification", "spec", "specification", l.Spec)
-	need("specification", "uat", "acceptance tests", l.UAT)
-	need("building", "roadmap", "roadmap", l.Roadmap)
-	need("live", "runbook", "runbook", l.Runbook)
+	need(r.stages.Specification, "spec", "specification", l.Spec)
+	need(r.stages.Specification, "uat", "acceptance tests", l.UAT)
+	need(r.stages.Building, "roadmap", "roadmap", l.Roadmap)
+	need(r.stages.Live, "runbook", "runbook", l.Runbook)
 }
 
 func (r *run) decisions() {
@@ -210,7 +211,7 @@ func (r *run) decisions() {
 	}
 	for i := range r.p.Docs {
 		d := &r.p.Docs[i]
-		if d.ADR != nil && !linked[d.ADR.Number] && d.ADR.Status != "superseded" && d.ADR.Status != "withdrawn" {
+		if d.ADR != nil && !linked[d.ADR.Number] && !d.ADR.Settled() {
 			r.add("adr-in-decisions", d, 1, "decision %04d isn't in the specification's decisions table", d.ADR.Number)
 		}
 	}
@@ -222,10 +223,10 @@ func (r *run) adrStatus() {
 		switch {
 		case d.ADR == nil:
 		case d.ADR.StatusLine == 0:
-			r.add("adr-status", d, 1, "decision %04d has no Status line", d.ADR.Number)
+			r.add("adr-status", d, 1, "decision %04d has no status", d.ADR.Number)
 		case d.ADR.Status == "":
-			r.add("adr-status", d, d.ADR.StatusLine, "decision %04d's status isn't proposed, accepted, superseded or withdrawn", d.ADR.Number)
-		case d.ADR.Status == "proposed" && r.past("specification"):
+			r.add("adr-status", d, d.ADR.StatusLine, "decision %04d's status isn't %s", d.ADR.Number, docs.ADRStatusList())
+		case d.ADR.Status == "proposed" && r.past(r.stages.Specification):
 			r.add("adr-status", d, d.ADR.StatusLine, "decision %04d is still proposed, though the project is %s", d.ADR.Number, r.p.Readme.Status)
 		}
 	}
@@ -327,7 +328,7 @@ func (r *run) links() {
 }
 
 func (r *run) questions() {
-	if !r.past("specification") {
+	if !r.past(r.stages.Specification) {
 		return
 	}
 	for _, q := range r.p.Spec.Questions {
@@ -339,7 +340,7 @@ func (r *run) questions() {
 
 // liveUAT finds the phases of a live project with fewer than half their criteria ticked.
 func (r *run) liveUAT() {
-	if !r.reached("live") {
+	if !r.reached(r.stages.Live) {
 		return
 	}
 	for _, ph := range r.p.UAT.Phases {
@@ -360,28 +361,29 @@ func (r *run) liveUAT() {
 func (r *run) statusBehind() {
 	done, total := r.p.Roadmap.Progress()
 	st := r.p.Readme.Status
-	if total == 0 || !slices.Contains(r.statuses, st) || st == "retired" {
+	if total == 0 || !slices.Contains(r.statuses, st) || st == r.stages.Retired {
 		return
 	}
 	switch before := func(s string) bool { return slices.Contains(r.statuses, s) && !r.reached(s) }; {
-	case done == total && before("live"):
+	case done == total && before(r.stages.Live):
 		r.add("status-behind", r.doc("readme"), 0, "every step is done (%d), but the status is still %s", total, st)
-	case done*2 >= total && before("building"):
+	case done*2 >= total && before(r.stages.Building):
 		r.add("status-behind", r.doc("readme"), 0, "%d of %d steps are done, but the status is still %s", done, total, st)
 	}
 }
 
+// dates finds ticks with no date. A list of checkboxes rarely has any, so they aren't looked for there.
 func (r *run) dates() {
 	for _, ph := range r.p.Roadmap.Phases {
 		for _, s := range ph.Steps {
-			if s.Done && s.Date == "" {
+			if s.Done && s.Date == "" && !r.p.Roadmap.Boxes {
 				r.add("step-date", r.doc("roadmap"), s.Line, "step %s is done but has no date", s.ID)
 			}
 		}
 	}
 	for _, ph := range r.p.UAT.Phases {
 		for _, c := range ph.Criteria {
-			if c.Ticked && c.Date == "" {
+			if c.Ticked && c.Date == "" && !r.p.UAT.Boxes {
 				r.add("step-date", r.doc("uat"), c.Line, "criterion %s is ticked but has no date", c.ID)
 			}
 		}
