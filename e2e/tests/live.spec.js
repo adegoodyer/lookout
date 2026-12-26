@@ -92,7 +92,7 @@ test("ticking a step in a worktree updates its map", async ({ page }) => {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
   const stream = page.waitForResponse((r) => r.url().includes("/events"));
-  await page.goto(base + "/p/example/ledger/map?v=feature-search");
+  await page.goto(base + "/p/example/ledger/phases/map?v=feature-search");
   await stream;
   const map = page.locator(".map[data-drawn]");
   const label = (id) => map.evaluate((el, n) => el._cyreg.cy.nodes().filter((x) => (x.data("label") || "").replace("✓ ", "").startsWith(n)).first().data("label"), id);

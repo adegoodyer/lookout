@@ -1,3 +1,3 @@
 {{define "steps-view"}}<nav class="seg" aria-label="Show as">
-  <a href="{{.MapURL}}"{{if eq .View "map"}} aria-current="page"{{end}}>Map</a><a href="{{.ListURL}}"{{if eq .View "list"}} aria-current="page"{{end}}>List</a>
+  <a href="{{.ListURL}}"{{if eq .View "list"}} aria-current="page"{{end}}>List</a><a href="{{.MapURL}}"{{if eq .View "map"}} aria-current="page"{{end}}>Map</a>
 </nav>{{end}}

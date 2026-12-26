@@ -172,7 +172,7 @@ test("your steps are in one list, those a project waits on first", async ({ page
   await page.locator(".site-nav").getByRole("link", { name: "Projects" }).click();
   await page.locator(".brand").click();
   await expect(page.locator("h1")).toHaveText("Next steps");
-  await expect(page.locator(".site-nav")).toHaveText(/^\s*Projects\s*Map\s*Worktrees\s*Activity\s*$/);
+  await expect(page.locator(".site-nav")).toHaveText(/^\s*Projects\s*Phases\s*Worktrees\s*Activity\s*$/);
   await expect(page.getByRole("heading", { name: "Recent changes" })).toBeVisible();
   const part = (name) => page.locator("section").filter({ has: page.getByRole("heading", { name }) });
   await expect(part("Waiting on you now").locator("li")).toHaveCount(1);

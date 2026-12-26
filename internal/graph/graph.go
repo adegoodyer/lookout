@@ -394,7 +394,7 @@ func MapURL(p *board.Project, v *board.View) string {
 	if query != "" {
 		query = "?" + query
 	}
-	return page + "/map" + query
+	return page + "/phases/map" + query
 }
 
 func empty() Graph {

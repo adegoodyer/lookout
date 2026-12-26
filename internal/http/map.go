@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/adegoodyer/overwatch/internal/board"
 	"github.com/adegoodyer/overwatch/internal/graph"
 )
 
@@ -32,34 +33,52 @@ type mapRow struct {
 func (s *Server) projectMap(w http.ResponseWriter, r *http.Request)  { s.projectSteps(w, r, "map") }
 func (s *Server) projectList(w http.ResponseWriter, r *http.Request) { s.projectSteps(w, r, "list") }
 
+// movedTo leads from a page's old last part to its new one, in the same version of the project.
+func movedTo(old, now string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		to := strings.TrimSuffix(r.URL.EscapedPath(), old) + now
+		if r.URL.RawQuery != "" {
+			to += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, to, http.StatusMovedPermanently)
+	}
+}
+
 func (s *Server) projectSteps(w http.ResponseWriter, r *http.Request, view string) {
 	pp, ok := s.lookup(w, r)
 	if !ok {
 		return
 	}
-	pp.Map = true
+	pp.Phases = true
 	g := graph.Project(s.opts.Boards.Current(), pp.P, pp.V)
 	at := func(page string) string {
-		path, query, found := strings.Cut(graph.MapURL(pp.P, pp.V), "?")
+		path, query, found := strings.Cut(board.PageURL(pp.P, pp.V, ""), "?")
 		if found {
 			query = "?" + query
 		}
-		return strings.TrimSuffix(path, "map") + page + query
+		return path + "/" + page + query
 	}
 	p := pp.live
-	p.Title = strings.ToUpper(view[:1]) + view[1:] + " - " + pp.P.Name
-	s.renderSteps(w, view, p, mapPage{MapURL: at("map"), ListURL: at("list"), GraphURL: at("graph.json"), Criteria: len(g.Criteria) > 0, List: listed(g), projectPage: pp})
+	p.Title = phasesTitle(view) + " - " + pp.P.Name
+	s.renderSteps(w, view, p, mapPage{MapURL: at("phases/map"), ListURL: at("phases"), GraphURL: at("graph.json"), Criteria: len(g.Criteria) > 0, List: listed(g), projectPage: pp})
 }
 
 func (s *Server) portfolioMap(w http.ResponseWriter, _ *http.Request) {
-	s.portfolioPhases(w, "map", s.livePage("Map"))
+	s.portfolioPhases(w, "map", s.livePage(phasesTitle("map")))
 }
 func (s *Server) portfolioList(w http.ResponseWriter, _ *http.Request) {
-	s.portfolioPhases(w, "list", s.livePage("List"))
+	s.portfolioPhases(w, "list", s.livePage(phasesTitle("list")))
 }
 
 func (s *Server) portfolioPhases(w http.ResponseWriter, view string, p page) {
-	s.renderSteps(w, view, p, mapPage{MapURL: "/map", ListURL: "/list", GraphURL: "/graph.json", List: listed(graph.Portfolio(s.opts.Boards.Current()))})
+	s.renderSteps(w, view, p, mapPage{MapURL: "/phases/map", ListURL: "/phases", GraphURL: "/graph.json", List: listed(graph.Portfolio(s.opts.Boards.Current()))})
+}
+
+func phasesTitle(view string) string {
+	if view == "map" {
+		return "Phases map"
+	}
+	return "Phases"
 }
 
 func (s *Server) renderSteps(w http.ResponseWriter, view string, p page, d mapPage) {

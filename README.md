@@ -32,7 +32,7 @@ It runs as a container on your own machine with your repos mounted read-only. It
 - [Licence](#licence)
 
 ## Status
-**Work in progress - v0.7 is out: the board, live, with search, checks, what to do next, a map of what needs what and board sync to another app.** It reads your repos and their worktrees, shows every project, updates open pages as the files change, finds anything in them and points out docs that have drifted. Each release added one of the parts below:
+**Work in progress - v0.8 is out: the board, live, with search, checks, what to do next, a map of what needs what and board sync to another app.** It reads your repos and their worktrees, shows every project, updates open pages as the files change, finds anything in them and points out docs that have drifted. Each release added one of the parts below:
 
 | Release | Adds |
 | ------- | ---- |
@@ -43,6 +43,7 @@ It runs as a container on your own machine with your repos mounted read-only. It
 | v0.5 (out) | a dependency map of phases and steps, across projects too |
 | v0.6 (out) | [board sync](docs/board-sync.md): bind a project to a kanban board in another app, so its steps become cards that follow the docs |
 | v0.7 (out) | the new name (it was called lookout), your next steps as the home page and a map that fills the window |
+| v0.8 (out) | phases as a list first with the map beside it, docs laid out as GitHub shows them and an icon |
 
 ## What It Does
 | Feature | What you get |
@@ -54,7 +55,7 @@ It runs as a container on your own machine with your repos mounted read-only. It
 | activity feed | changes as they happen, written as what changed ("step 1.4 done in feature-search"), not as file events |
 | search | Ctrl+K over everything Overwatch has read |
 | checks | warnings when a doc doesn't match the layout it's meant to follow, such as a decision record the specification doesn't list |
-| dependency map | phases, steps and criteria as a graph that fills the window, which you can pan and zoom, or as a list, from an optional [`Needs` column](docs/doc-layout.md#the-needs-column) in a roadmap |
+| phases | phases, steps and criteria as a list or as a dependency map, a graph that fills the window and that you can pan and zoom, from an optional [`Needs` column](docs/doc-layout.md#the-needs-column) in a roadmap |
 | board sync | one-way: the docs win and the receiving app makes its board match, through [a documented interface](docs/board-sync.md) that any app can implement |
 | nothing stored | no database and no files written: every page is built from your repos, so a restart shows the same board |
 
@@ -103,7 +104,7 @@ examples/make-repo.sh /tmp/overwatch-example
 # the example repo mounted read-only at its own path, the config beside it; open http://127.0.0.1:8686
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
   -v /tmp/overwatch-example:/tmp/overwatch-example:ro -e OVERWATCH_CONFIG=/tmp/overwatch-example/overwatch.yaml \
-  ghcr.io/adegoodyer/overwatch:0.7.0
+  ghcr.io/adegoodyer/overwatch:0.8.0
 
 cd -
 ```

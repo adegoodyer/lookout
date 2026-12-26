@@ -14,7 +14,7 @@
           <ul class="items">{{range .Steps}}<li id="{{.Anchor}}">
             <span class="tick {{if .Done}}done{{else if .Skipped}}skipped{{else}}todo{{end}}">{{if .Done}}done{{else if .Skipped}}set aside{{else}}to do{{end}}</span>
             {{with .Label}}<span class="item-id">{{.}}</span> {{end}}<span class="item-text">{{.Text}}</span>{{if and .Yours .Open}} <span class="pill acc">yours</span>{{end}}
-            {{with $v.Link "roadmap" .Line}}<a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}
+            {{with $v.Link "roadmap" .Line}}{{template "open-gh" .}}{{end}}
           </li>{{end}}</ul>
         </details></li>
       {{end}}</ul>{{else}}<p class="px-4 py-3.5 text-dim">No roadmap steps found.</p>{{end}}
@@ -30,7 +30,7 @@
           <ul class="items">{{range .Criteria}}<li id="{{.Anchor}}">
             <span class="tick {{if .Ticked}}done{{else if .NA}}skipped{{else}}todo{{end}}">{{if .Ticked}}ticked{{else if .NA}}N/A{{else}}to do{{end}}</span>
             <span class="item-id">{{.ID}}</span> <span class="item-text">{{.Text}}</span>{{if .Automated}} <span class="auto">automated</span>{{end}}
-            {{with $v.Link "uat" .Line}}<a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}
+            {{with $v.Link "uat" .Line}}{{template "open-gh" .}}{{end}}
           </li>{{end}}</ul>
         </details></li>
       {{end}}</ul>{{else}}<p class="px-4 py-3.5 text-dim">No acceptance criteria found.</p>{{end}}
@@ -47,7 +47,7 @@
       <ul class="phases">{{range .V.FindingGroups}}<li><details data-keep="check-{{.Rule}}"{{if and (eq .Severity "warning") (le (len .Findings) 5)}} open{{end}}>
         <summary><span class="sev {{.Severity}}">{{if eq .Severity "warning"}}warning{{else}}note{{end}}</span> <span class="ph-title">{{.Title}}</span> <span class="ph-count count">{{len .Findings}}</span></summary>
         <ul class="findings">{{range .Findings}}<li>{{.Text}}{{if .Key}}{{$d := $v.Doc .Key}}
-          <span class="where"><a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}/doc/{{.Key}}{{$q}}{{with $d.Heading .Line}}#{{.}}{{end}}">{{$d.Rel}}</a> line {{.Line}}{{with $v.LineURL $d .Line}} <a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}</span>{{end}}</li>{{end}}</ul>
+          <span class="where"><a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}/doc/{{.Key}}{{$q}}{{with $d.Heading .Line}}#{{.}}{{end}}">{{$d.Rel}}</a> line {{.Line}}{{with $v.LineURL $d .Line}} {{template "open-gh" .}}{{end}}</span>{{end}}</li>{{end}}</ul>
       </details></li>{{end}}</ul>
     </section>{{end}}
 
@@ -58,7 +58,7 @@
 
     <section class="panel" aria-labelledby="q-h">
       <div class="panel-h"><h2 id="q-h">Open questions</h2><span class="count">{{$s.QuestionsOpen}} of {{len .V.Spec.Questions}}</span></div>
-      {{if $s.QuestionsOpen}}<ul class="items px-4 py-2">{{range .V.Spec.Questions}}{{if not .Closed}}<li id="{{.Anchor}}"><span class="item-id">{{.Number}}</span> <span class="item-text">{{.Text}}</span>{{with $v.Link "spec" .Line}} <a class="open-gh" href="{{.}}" rel="noopener noreferrer">open on GitHub</a>{{end}}</li>{{end}}{{end}}</ul>
+      {{if $s.QuestionsOpen}}<ul class="items px-4 py-2">{{range .V.Spec.Questions}}{{if not .Closed}}<li id="{{.Anchor}}"><span class="item-id">{{.Number}}</span> <span class="item-text">{{.Text}}</span>{{with $v.Link "spec" .Line}} {{template "open-gh" .}}{{end}}</li>{{end}}{{end}}</ul>
       {{else}}<p class="px-4 py-3 text-dim">None open.</p>{{end}}
     </section>
 

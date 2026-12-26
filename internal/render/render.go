@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/microcosm-cc/bluemonday"
 	"github.com/yuin/goldmark"
@@ -85,11 +86,39 @@ func (w *walker) walk(n *html.Node) {
 			w.img(n)
 		case atom.A:
 			w.link(n)
+		case atom.Td, atom.Th:
+			w.cell(n)
 		}
 	}
 	for c := n.FirstChild; c != nil; c = c.NextSibling {
 		w.walk(c)
 	}
+}
+
+// A cell this short stays on one line, so a date or a number is never split. A long one gets room to read in.
+const (
+	shortCell = 14
+	longCell  = 80
+)
+
+func (w *walker) cell(n *html.Node) {
+	switch l := utf8.RuneCountInString(strings.TrimSpace(text(n))); {
+	case l <= shortCell:
+		setAttr(n, "class", "short")
+	case l > longCell:
+		setAttr(n, "class", "long")
+	}
+}
+
+func text(n *html.Node) string {
+	if n.Type == html.TextNode {
+		return n.Data
+	}
+	var b strings.Builder
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		b.WriteString(text(c))
+	}
+	return b.String()
 }
 
 // local resolves a link written in the doc to a repo-relative path; "" for another site, an anchor or a path that
@@ -222,6 +251,7 @@ var policy = func() *bluemonday.Policy {
 	p.AllowElements("h1", "h2", "h3", "h4", "h5", "h6")
 	p.AllowAttrs("align").Matching(regexp.MustCompile(`^(left|center|right)$`)).OnElements("th", "td", "div", "p")
 	p.AllowElements("th", "td")
+	p.AllowAttrs("class").Matching(regexp.MustCompile(`^(short|long)$`)).OnElements("th", "td")
 	p.AllowAttrs("href").OnElements("a")
 	p.AllowAttrs("rel").Matching(regexp.MustCompile(`^noopener noreferrer$`)).OnElements("a")
 	p.AllowElements("a")

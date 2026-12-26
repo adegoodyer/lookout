@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { pages } = require("./pages");
 
-const ledger = "/p/example/ledger/map";
+const ledger = "/p/example/ledger/phases/map";
 // what Cytoscape holds: the drawing itself is a canvas
 const drawn = (page, f, arg) => page.locator(".map").evaluate((el, [body, a]) => new Function("cy", "a", `return (${body})(cy, a)`)(el._cyreg.cy, a), [f.toString(), arg]);
 const seen = (page, selector) => drawn(page, (cy, s) => cy.$(s).filter((e) => e.visible()).length, selector);
@@ -109,7 +109,7 @@ test("an arrow between finished steps shows only when one is selected", async ({
   expect(await seen(page, "edge.needs")).toBeGreaterThan(all);
 });
 
-for (const path of [ledger, "/p/example/porch/map", "/p/example/parcel/map", "/map"]) {
+for (const path of [ledger, "/p/example/porch/phases/map", "/p/example/parcel/phases/map", "/phases/map"]) {
   test(`no arrow runs behind a step it doesn't join: ${path}`, async ({ page }) => {
     await open(page, path);
     const check = (cy) => {
@@ -219,12 +219,12 @@ test("the map follows the theme", async ({ page }) => {
 
 // UAT 4.8, and the portfolio.
 test("a roadmap with no Needs column, and every project, still draw", async ({ page }) => {
-  await open(page, "/p/example/pantry/map");
+  await open(page, "/p/example/pantry/phases/map");
   await expect(page.locator("#map-panel")).toContainText("Everything is finished");
   await page.click("[data-map=finished]");
   expect(await seen(page, "edge.order")).toBe(1);
   expect(await seen(page, "edge.needs")).toBe(0);
-  await open(page, "/map");
+  await open(page, "/phases/map");
   expect(await seen(page, "edge.needs")).toBeGreaterThan(0);
   await page.locator(".map").focus();
   await page.keyboard.press("n");
@@ -301,14 +301,26 @@ test("fitting the map leaves nothing behind the key", async ({ page }) => {
 test("the map and the list are pages of their own, and each leads to the other in the same version", async ({ page }) => {
   await page.goto(ledger + "?v=feature-search");
   await page.locator(".map-head").getByRole("link", { name: "List" }).click();
-  await expect(page).toHaveURL(/\/ledger\/list\?v=feature-search$/);
+  await expect(page).toHaveURL(/\/ledger\/phases\?v=feature-search$/);
   await expect(page.locator(".map-list li").filter({ hasText: "CSV import" })).toHaveCount(1);
   await expect(page.locator(".map")).toHaveCount(0);
   await page.getByRole("link", { name: "Map", exact: true }).and(page.locator(".seg a")).click();
-  await expect(page).toHaveURL(/\/ledger\/map\?v=feature-search$/);
+  await expect(page).toHaveURL(/\/ledger\/phases\/map\?v=feature-search$/);
   await page.locator(".map-versions summary").click();
   await page.getByRole("link", { name: "main checkout" }).click();
-  await expect(page).toHaveURL(/\/ledger\/map$/);
+  await expect(page).toHaveURL(/\/ledger\/phases\/map$/);
+});
+
+test("Phases opens on the list, for every project and for one", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".site-nav").getByRole("link", { name: "Phases" }).click();
+  await expect(page).toHaveURL(/:\d+\/phases$/);
+  await expect(page.locator(".seg [aria-current]")).toHaveText("List");
+  await expect(page.locator(".site-nav [aria-current]")).toHaveText("Phases");
+  await page.goto("/p/example/ledger");
+  await page.locator(".tabs").getByRole("link", { name: "Phases" }).click();
+  await expect(page).toHaveURL(/\/ledger\/phases$/);
+  await expect(page.locator(".seg [aria-current]")).toHaveText("List");
 });
 
 test("on a phone a tapped step stays in sight above its sheet", async ({ page }) => {

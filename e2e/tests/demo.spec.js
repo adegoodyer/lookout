@@ -38,7 +38,7 @@ for (const scheme of ["light", "dark"]) {
     mkdirSync(out, { recursive: true });
     await page.emulateMedia({ colorScheme: scheme });
     const stream = page.waitForResponse((r) => r.url().includes("/events"));
-    await page.goto(`${base}/p/example/porch/map`);
+    await page.goto(`${base}/p/example/porch/phases/map`);
     await stream;
     const map = page.locator(".map[data-drawn]");
     await expect(map).toBeVisible();

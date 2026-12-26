@@ -101,20 +101,25 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /p/{repo}/{project}", s.project)
 	mux.HandleFunc("GET /p/{repo}/{project}/decisions", s.decisions)
 	mux.HandleFunc("GET /p/{repo}/{project}/doc/{key}", s.doc)
-	mux.HandleFunc("GET /p/{repo}/{project}/map", s.projectMap)
-	mux.HandleFunc("GET /p/{repo}/{project}/list", s.projectList)
+	mux.HandleFunc("GET /p/{repo}/{project}/phases", s.projectList)
+	mux.HandleFunc("GET /p/{repo}/{project}/phases/map", s.projectMap)
 	mux.HandleFunc("GET /p/{repo}/{project}/graph.json", s.projectGraph)
 	if o.Sync != nil {
 		mux.HandleFunc("POST /p/{repo}/{project}/bind", s.syncAction(boardsync.Export))
 		mux.HandleFunc("POST /p/{repo}/{project}/sync", s.syncAction(boardsync.Sync))
 		mux.HandleFunc("POST /p/{repo}/{project}/unbind", s.syncAction(boardsync.Unbind))
 	}
-	mux.HandleFunc("GET /map", s.portfolioMap)
-	mux.HandleFunc("GET /list", s.portfolioList)
+	mux.HandleFunc("GET /phases", s.portfolioList)
+	mux.HandleFunc("GET /phases/map", s.portfolioMap)
 	mux.HandleFunc("GET /graph.json", s.portfolioGraph)
 	mux.HandleFunc("GET /worktrees", s.worktrees)
 	mux.HandleFunc("GET /activity", s.activity)
 	mux.Handle("GET /yours", http.RedirectHandler("/", http.StatusMovedPermanently)) // where it was up to v0.6
+	// where the map and the list were up to v0.7
+	for old, now := range map[string]string{"map": "phases/map", "list": "phases"} {
+		mux.HandleFunc("GET /"+old, movedTo(old, now))
+		mux.HandleFunc("GET /p/{repo}/{project}/"+old, movedTo(old, now))
+	}
 	mux.HandleFunc("GET /search", s.searchPage)
 	mux.HandleFunc("POST /search", s.searchResults)
 	mux.HandleFunc("GET /events", s.events)

@@ -167,7 +167,7 @@ type projectPage struct {
 	Sync []boardsync.Status // how it stands with each sync target; none for a worktree's version, which is never sent
 	CSRF string
 
-	Map        bool       // the map is open
+	Phases     bool       // its phases are open, as a list or the map
 	Decisions  bool       // the list of decision records is open
 	Prev, Next *board.Doc // the records either side of the open one
 }

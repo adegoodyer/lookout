@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
+### Added
+- an icon, for the browser's tab and for Overwatch installed as an app from the browser
+
+### Changed
+- the Map page is called **Phases** and opens on the list, with the map one click away: `/phases` and `/phases/map`, and the same for each project. The old addresses lead to the new ones
+- a doc is centred and wider, close to how GitHub shows it
+- the link to a doc on GitHub is a button with GitHub's mark, and beside each step, criterion and finding it is the mark alone
+- on a wider window the menu is on the right of the header, beside Search
+
+### Fixed
+- a table in a doc no longer splits its dates, numbers and short words over several lines. A table with no room for its columns scrolls sideways
+
 ## [0.7.0] - 2026-12-25
 
 lookout is now called Overwatch. To move from v0.6: rename `lookout.yaml` to `overwatch.yaml`, change the `LOOKOUT_` at the start of each environment variable to `OVERWATCH_` and use the image `ghcr.io/adegoodyer/overwatch`. Boards already made by board sync carry on, because their ids are unchanged.

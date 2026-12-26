@@ -114,3 +114,16 @@ func TestFileLink(t *testing.T) {
 		t.Error("no pattern means no link")
 	}
 }
+
+func TestTableCellWidths(t *testing.T) {
+	src := "| ✓ | # | Step |\n| - | - | - |\n| ✅ 2026-12-23 | **1.1** | a step of middling length |\n| ⬜ | 1.2 | " + strings.Repeat("long ", 30) + "|\n"
+	r, err := Render([]byte(src), "docs/roadmap.md", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`<td class="short">✅ 2026-12-23</td>`, `<td class="short"><strong>1.1</strong></td>`, `<td>a step of middling length</td>`, `<td class="long">long `} {
+		if !strings.Contains(string(r.HTML), want) {
+			t.Errorf("no %s in %s", want, r.HTML)
+		}
+	}
+}
