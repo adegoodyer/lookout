@@ -112,7 +112,7 @@ examples/make-repo.sh /tmp/overwatch-example
 # the example repo mounted read-only at its own path, the config beside it; open http://127.0.0.1:8686
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
   -v /tmp/overwatch-example:/tmp/overwatch-example:ro -e OVERWATCH_CONFIG=/tmp/overwatch-example/overwatch.yaml \
-  ghcr.io/adegoodyer/overwatch:0.9.1
+  ghcr.io/adegoodyer/overwatch:0.9.2
 
 cd -
 ```
@@ -122,7 +122,7 @@ Overwatch needs a config file, `overwatch.yaml`, that names your repos and says 
 
 ```bash
 repo=/home/you/src/shop
-docker run --rm -v "$repo:$repo:ro" --user "$(id -u):$(id -g)" ghcr.io/adegoodyer/overwatch:0.9.1 init "$repo" > overwatch.yaml
+docker run --rm -v "$repo:$repo:ro" --user "$(id -u):$(id -g)" ghcr.io/adegoodyer/overwatch:0.9.2 init "$repo" > overwatch.yaml
 ```
 
 For a repo with a `ROADMAP.md` and a folder of decision records, the file looks like this:

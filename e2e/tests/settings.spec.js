@@ -26,7 +26,7 @@ test("the theme is on before first paint - from the inline script, not the page 
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const bg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--c-page").trim());
-  expect(bg).toBe("#10161c");
+  expect(bg).toBe("#282c34");
 });
 
 test("the menu collapses to its icons and back, and stays that way from page to page", async ({ page }) => {

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-26
+
+### Changed
+
+- the dark theme has a lighter, softer background, with a slightly darker menu. The light theme is as it was
+
 ## [0.9.1] - 2026-12-26
 
 The app is the same as in 0.9.0, which has a container image but no downloads because its release stopped at the tests.

@@ -37,20 +37,20 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --c-page: #10161c; --c-surface: #10161c; --c-sunken: #1a232c; --c-raised: #18212a; --c-side: #10161c;
-    --c-line: #24303b; --c-line-firm: #3a4a59; --c-sel: #18212a; --c-on: #2a3743;
-    --c-hl: #e9eff5; --c-body: #c3ced9; --c-dim: #97a6b6;
-    --c-brand: #e9eff5; --c-acc: #7fb0e0; --c-busy: #486c90; --c-wait: #ff9d5c;
-    --c-ok: #7cc795; --c-warn: #e6cb62; --c-warn-bg: #2b2917; --c-bad: #f2938a; --c-bad-bg: rgb(242 147 138 / 0.1); --c-unknown: #6d7c8b; --c-info: #ff9d5c; --c-info-bg: #33241b;
+    --c-page: #282c34; --c-surface: #282c34; --c-sunken: #21252b; --c-raised: #2f343e; --c-side: #21252b;
+    --c-line: #3b414d; --c-line-firm: #596273; --c-sel: #2f343e; --c-on: #414855;
+    --c-hl: #e9eff5; --c-body: #cdd5de; --c-dim: #a9b4c2;
+    --c-brand: #e9eff5; --c-acc: #7fb0e0; --c-busy: #5b83ab; --c-wait: #ff9d5c;
+    --c-ok: #7cc795; --c-warn: #e6cb62; --c-warn-bg: #3a3828; --c-bad: #f2938a; --c-bad-bg: rgb(242 147 138 / 0.1); --c-unknown: #6d7c8b; --c-info: #ff9d5c; --c-info-bg: #45342b;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --c-page: #10161c; --c-surface: #10161c; --c-sunken: #1a232c; --c-raised: #18212a; --c-side: #10161c;
-  --c-line: #24303b; --c-line-firm: #3a4a59; --c-sel: #18212a; --c-on: #2a3743;
-  --c-hl: #e9eff5; --c-body: #c3ced9; --c-dim: #97a6b6;
-  --c-brand: #e9eff5; --c-acc: #7fb0e0; --c-busy: #486c90; --c-wait: #ff9d5c;
-  --c-ok: #7cc795; --c-warn: #e6cb62; --c-warn-bg: #2b2917; --c-bad: #f2938a; --c-bad-bg: rgb(242 147 138 / 0.1); --c-unknown: #6d7c8b; --c-info: #ff9d5c; --c-info-bg: #33241b;
+  --c-page: #282c34; --c-surface: #282c34; --c-sunken: #21252b; --c-raised: #2f343e; --c-side: #21252b;
+  --c-line: #3b414d; --c-line-firm: #596273; --c-sel: #2f343e; --c-on: #414855;
+  --c-hl: #e9eff5; --c-body: #cdd5de; --c-dim: #a9b4c2;
+  --c-brand: #e9eff5; --c-acc: #7fb0e0; --c-busy: #5b83ab; --c-wait: #ff9d5c;
+  --c-ok: #7cc795; --c-warn: #e6cb62; --c-warn-bg: #3a3828; --c-bad: #f2938a; --c-bad-bg: rgb(242 147 138 / 0.1); --c-unknown: #6d7c8b; --c-info: #ff9d5c; --c-info-bg: #45342b;
   color-scheme: dark;
 }
 /* the menu is in one place on every page: short pages have a scrollbar too, and a map, which has none, leaves its width free */
