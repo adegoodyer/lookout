@@ -140,12 +140,13 @@ func TestManySavesOneEvent(t *testing.T) {
 	event(t, l, "step-done", "feature-x", "step 1.1 done")
 	n := 0
 	for _, e := range l.Events() {
-		if e.Kind == "doc-changed" {
+		// not the roadmap's: a build may fall while it is half written, and its event is right to say it changed
+		if e.Kind == "doc-changed" && strings.HasPrefix(e.Text, "Specification") {
 			n++
 		}
 	}
 	if n != 1 {
-		t.Errorf("%d doc-changed events, want 1: %+v", n, l.Events())
+		t.Errorf("%d events for the specification's 15 saves, want 1: %+v", n, l.Events())
 	}
 	v := l.Current().Project("example", "ledger").Version("feature-x")
 	if v == nil || v.Summary.StepsDone != 1 || v.Summary.StepsTotal != 2 {

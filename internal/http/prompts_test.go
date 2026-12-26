@@ -38,7 +38,6 @@ func TestAnsweringQuestions(t *testing.T) {
 		{ID: "p1", Session: "a", Questions: []prompts.Question{{Question: "Which <colour>?", Options: opts}}},
 		{ID: "p2", Session: "a", Questions: []prompts.Question{{Question: "One?", Options: opts}, {Question: "Many?", Multi: true, Options: opts}}},
 	}, &given}
-	o.Web = nil
 	s, err := New(o)
 	if err != nil {
 		t.Fatal(err)
@@ -78,7 +77,6 @@ func TestAnsweringPrompts(t *testing.T) {
 		{ID: "p1", Session: "a", Tool: "Bash", Since: time.Now(), Fields: []prompts.Field{{Name: "command", Value: "rm -r <old>"}}},
 		{ID: "p2", Session: "a", Tool: "Write", Since: time.Now(), TooLong: true},
 	}, &given}
-	o.Web = nil
 	bare := o
 	bare.Token = ""
 	if _, err := New(bare); err == nil {

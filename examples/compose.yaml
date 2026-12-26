@@ -4,7 +4,7 @@ name: overwatch
 
 services:
   overwatch:
-    image: ghcr.io/adegoodyer/overwatch:0.9.0   # Renovate or you move it to each new release
+    image: ghcr.io/adegoodyer/overwatch:0.9.1   # Renovate or you move it to each new release
     user: "1000:1000"                         # your uid and gid (id -u, id -g), so overwatch can read your repos
     read_only: true
     cap_drop: [ALL]

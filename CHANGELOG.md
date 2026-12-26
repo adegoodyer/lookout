@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-26
+
+The app is the same as in 0.9.0, which has a container image but no downloads because its release stopped at the tests.
+
+### Fixed
+
+- two tests needed the built CSS and JavaScript, so they failed in the release's fresh checkout. They now use a stand-in, like the other tests
+- a test of many quick saves could fail on a slow machine, when a build fell while the test had a file half written
+
 ## [0.9.0] - 2026-12-26
 
 ### Added
